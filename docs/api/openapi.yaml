@@ -73,11 +73,33 @@ paths:
         Deletes the account at once and for good (ADR-0028): the user, profile,
         contacts, projects, screenshots with their files, repository links and
         sessions. Shared GitHub repositories stay. Clears the session cookie.
+        The consent events stay, with ACCOUNT_DELETED added (ADR-0030).
         Signing in again creates a new, empty account.
       responses:
         "204": {description: Account deleted}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/OriginInvalid"}
+        "500": {$ref: "#/components/responses/InternalError"}
+  /auth/me/terms:
+    post:
+      security: [{cookieAuth: []}]
+      summary: Accept the terms of use
+      description: >-
+        Records TERMS_ACCEPTED with the version the client has shown (ADR-0030).
+        Again with the accepted version records nothing. Until the current
+        version is accepted, every change under /profile, /projects and
+        /integrations/github answers 403 TERMS_NOT_ACCEPTED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/TermsAcceptance"}
+      responses:
+        "204": {description: Accepted}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "409": {$ref: "#/components/responses/ConsentVersionOutdated"}
+        "422": {$ref: "#/components/responses/ValidationError"}
         "500": {$ref: "#/components/responses/InternalError"}
   /profile:
     get:
@@ -106,7 +128,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "422":
           description: >-
             VALIDATION_ERROR (see ValidationError), or PROFILE_INCOMPLETE when
@@ -118,23 +140,41 @@ paths:
   /profile/publish:
     post:
       security: [{cookieAuth: []}]
-      summary: Publish profile
-      description: Idempotent; requires non-empty display_name and headline.
+      summary: Publish profile with the consent to distribution
+      description: >-
+        Publication is the consent to distribution (ADR-0030): recorded with
+        PUBLISHED in one transaction. Checks in order: version (409),
+        required categories DISPLAY_NAME, HEADLINE, GITHUB_LOGIN (422
+        CONSENT_CATEGORIES_REQUIRED, details.missing_categories), non-empty
+        display_name and headline (422 PROFILE_INCOMPLETE). The same consent as
+        the one in force records nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: "#/components/schemas/DistributionGrant"}
       responses:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
-        "422": {$ref: "#/components/responses/ProfileIncomplete"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
+        "409": {$ref: "#/components/responses/ConsentVersionOutdated"}
+        "422":
+          description: VALIDATION_ERROR, CONSENT_CATEGORIES_REQUIRED or PROFILE_INCOMPLETE
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Error"}
         "500": {$ref: "#/components/responses/InternalError"}
   /profile/unpublish:
     post:
       security: [{cookieAuth: []}]
       summary: Unpublish profile
-      description: Idempotent; returns the profile to PRIVATE.
+      description: >-
+        Idempotent; returns the profile to PRIVATE and records the withdrawal
+        of the consent to distribution when one is in force (ADR-0030).
       responses:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "500": {$ref: "#/components/responses/InternalError"}
   /public/profiles/{slug}:
     get:
@@ -146,6 +186,8 @@ paths:
         profile's PUBLISHED + PUBLIC projects as `featured` and `other`
         (ADR-015); each project carries a nullable `github` object (ADR-019).
         `contacts` lists EMAIL and PHONE without value and url (ADR-020).
+        Every field passes the filter of the consent in force (ADR-0030); a
+        published profile without a consent returns 404.
       parameters:
         - name: slug
           in: path
@@ -172,8 +214,9 @@ paths:
         One PUBLISHED + PUBLIC project of a PUBLISHED profile (step 4.3), with
         its screenshots and the same nullable github object as the cards
         (ADR-019). A private or missing profile, another user's project, a
-        draft, archived or hidden project and a malformed id return the same
-        404 as an unknown URL. No GitHub call.
+        draft, archived or hidden project, a malformed id and a consent
+        without PROJECTS return the same 404 as an unknown URL. owner.avatar_url
+        is null without AVATAR (ADR-0030). No GitHub call.
       parameters:
         - name: slug
           in: path
@@ -203,7 +246,8 @@ paths:
       description: >-
         The value of one EMAIL or PHONE contact, requested by a click (ADR-020).
         No session; Cache-Control no-store. A private, missing or malformed
-        profile, or a profile without that contact, returns the same 404 as
+        profile, a profile without that contact or a consent without its
+        category (ADR-0030) returns the same 404 as
         GET /public/profiles/{slug}. At most 10 requests a minute and 50 an
         hour from one IP, 404s included (ADR-024).
       parameters:
@@ -269,7 +313,7 @@ paths:
       responses:
         "201": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "409":
           description: PROJECT_LIMIT_REACHED — the user already has 50 projects
           content:
@@ -312,7 +356,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "422":
           description: >-
@@ -333,7 +377,7 @@ paths:
       responses:
         "204": {description: Deleted}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "500": {$ref: "#/components/responses/InternalError"}
   /projects/{id}/publish:
@@ -349,7 +393,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "422": {$ref: "#/components/responses/ProjectIncomplete"}
         "500": {$ref: "#/components/responses/InternalError"}
@@ -365,7 +409,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/ProjectTransitionInvalid"}
         "500": {$ref: "#/components/responses/InternalError"}
@@ -386,7 +430,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/ProjectTransitionInvalid"}
         "422": {$ref: "#/components/responses/ValidationError"}
@@ -404,7 +448,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/FeaturedProjects"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409":
           description: >-
@@ -438,7 +482,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/FeaturedProjects"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "500": {$ref: "#/components/responses/InternalError"}
   /profile/featured-projects/reorder:
@@ -455,7 +499,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/FeaturedProjects"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "409":
           description: >-
             FEATURED_ORDER_MISMATCH — the list is not the current featured set;
@@ -499,7 +543,7 @@ paths:
       responses:
         "201": {$ref: "#/components/responses/Screenshots"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409":
           description: >-
@@ -532,7 +576,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Screenshots"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "422": {$ref: "#/components/responses/ValidationError"}
         "500": {$ref: "#/components/responses/InternalError"}
@@ -545,7 +589,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Screenshots"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "500": {$ref: "#/components/responses/InternalError"}
   /projects/{id}/screenshots/reorder:
@@ -563,7 +607,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Screenshots"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409":
           description: >-
@@ -596,7 +640,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "409": {$ref: "#/components/responses/GitHubRepositoryAlreadyLinked"}
         "422":
@@ -621,7 +665,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404": {$ref: "#/components/responses/NotFound"}
         "500": {$ref: "#/components/responses/InternalError"}
   /integrations/github/repositories:
@@ -668,7 +712,7 @@ paths:
       responses:
         "201": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404":
           description: >-
             NOT_FOUND — malformed id, or the repository does not exist or is
@@ -711,7 +755,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/GitHubSync"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
         "404":
           description: >-
             NOT_FOUND — malformed id, or none of the user's projects links
@@ -944,12 +988,65 @@ components:
               description: Same value as the X-Request-ID response header.
     MeResponse:
       type: object
-      required: [id, github_login, email, profile_slug]
+      required: [id, github_login, email, profile_slug, terms_accepted]
       properties:
         id: {type: string, format: uuid}
         github_login: {type: string}
         email: {type: string, nullable: true}
         profile_slug: {type: string, nullable: true}
+        terms_accepted:
+          type: boolean
+          description: The current version of the terms of use is accepted (ADR-0030).
+    TermsAcceptance:
+      type: object
+      additionalProperties: false
+      required: [version]
+      properties:
+        version: {type: string, example: "1"}
+    ConsentCategory:
+      type: string
+      enum: [DISPLAY_NAME, HEADLINE, GITHUB_LOGIN, AVATAR, BIO, LOCATION, LINKS, EMAIL, PHONE, PROJECTS]
+    Restrictions:
+      description: >-
+        Restrictions of distribution (ч. 9 ст. 10.1 152-ФЗ, ADR-0030): NONE said
+        explicitly, or SET with at least one of the three.
+      oneOf:
+        - type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode: {type: string, enum: [NONE]}
+        - type: object
+          additionalProperties: false
+          required: [mode]
+          properties:
+            mode: {type: string, enum: [SET]}
+            no_transfer: {type: boolean, default: false}
+            no_processing: {type: boolean, default: false}
+            conditions: {type: string, maxLength: 500, nullable: true}
+      discriminator: {propertyName: mode}
+    DistributionGrant:
+      type: object
+      additionalProperties: false
+      required: [version, categories, restrictions]
+      properties:
+        version: {type: string, example: "1"}
+        categories:
+          type: array
+          uniqueItems: true
+          items: {$ref: "#/components/schemas/ConsentCategory"}
+        restrictions: {$ref: "#/components/schemas/Restrictions"}
+    OwnDistribution:
+      type: object
+      required: [version, categories, restrictions, granted_at]
+      properties:
+        version: {type: string}
+        categories:
+          type: array
+          description: In the order of ConsentCategory.
+          items: {$ref: "#/components/schemas/ConsentCategory"}
+        restrictions: {$ref: "#/components/schemas/Restrictions"}
+        granted_at: {type: string, format: date-time}
     ProfileUpdate:
       type: object
       additionalProperties: false
@@ -1028,7 +1125,7 @@ components:
         url: {type: string, description: "mailto: or tel: link"}
     OwnProfileResponse:
       type: object
-      required: [slug, status, display_name, headline, bio, location, avatar_url, github_login, contacts]
+      required: [slug, status, display_name, headline, bio, location, avatar_url, github_login, contacts, distribution]
       properties:
         slug: {type: string}
         status: {type: string, enum: [PRIVATE, PUBLISHED]}
@@ -1042,9 +1139,13 @@ components:
           type: array
           description: Contacts in the developer's order.
           items: {$ref: "#/components/schemas/Contact"}
+        distribution:
+          description: The consent in force; null for a private profile (ADR-0030).
+          nullable: true
+          allOf: [{$ref: "#/components/schemas/OwnDistribution"}]
     PublicProfileResponse:
       type: object
-      required: [slug, display_name, headline, bio, location, avatar_url, github_login, contacts, featured, other]
+      required: [slug, display_name, headline, bio, location, avatar_url, github_login, contacts, featured, other, distribution]
       properties:
         slug: {type: string}
         display_name: {type: string, nullable: true}
@@ -1067,6 +1168,12 @@ components:
           type: array
           description: The remaining PUBLISHED + PUBLIC projects, newest first.
           items: {$ref: "#/components/schemas/PublicProject"}
+        distribution:
+          type: object
+          required: [restrictions]
+          description: The published conditions of distribution (ADR-0030).
+          properties:
+            restrictions: {$ref: "#/components/schemas/Restrictions"}
     PublicProject:
       type: object
       description: Public project whitelist (ADR-015); nothing else is returned.
@@ -1504,6 +1611,21 @@ components:
               message: Action is not allowed in the current project state
               details: {status: DRAFT}
               request_id: 3f1c2a9e-8f7b-4c1d-9a7e-2b6f0c4d5e61
+    CabinetForbidden:
+      description: >-
+        CSRF_ORIGIN_INVALID — the Origin header is missing or is not the
+        frontend origin; or TERMS_NOT_ACCEPTED — the current terms of use are
+        not accepted (ADR-0030).
+      headers:
+        X-Request-ID: {$ref: "#/components/headers/X-Request-ID"}
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    ConsentVersionOutdated:
+      description: CONSENT_VERSION_OUTDATED — the text version shown is not the current one
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
     OwnProfile:
       description: Own profile
       content:

@@ -32,6 +32,9 @@ github_commits            (отложено, не V1 — ADR-0010, ADR-0018)
 
 -- Аналитика
 analytics_daily_counts    (V1.1)
+
+-- Согласия
+consent_events            (V1, шаг 9.9b)
 ```
 
 Нет отдельной сущности `PROJECT_CONTRIBUTION`: поля `role` и `contribution` — обычные текстовые поля `projects` (ADR-0004).
@@ -47,6 +50,7 @@ users 1:1 profiles
 users 1:N auth_sessions
 users 1:1 github_accounts
 users 1:N projects (owner)
+users 0:N consent_events   (ON DELETE SET NULL: события переживают аккаунт)
 
 profiles 0:N profile_contacts
 profiles 1:N featured_projects (0..3)
@@ -322,6 +326,7 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 | `unavailable_since` — факт репозитория, не статус джобы | [ADR-0018](../release/v1/adr/0018-github-sync-v1.md) |
 | Контакты в отдельной таблице; один стандартный тип через partial unique index; email/phone отдаются по клику | [ADR-0020](../release/v1/adr/0020-contacts-separate-table.md) |
 | Демо — столбец `projects.demo_url`, не таблица `project_demos`; CHECK в базе только грубый | [ADR-0023](../release/v1/adr/0023-demo-link-without-iframe.md) |
+| Согласия — журнал `consent_events`, строки только добавляются и переживают аккаунт (`user_id` → NULL); текущее согласие — последнее событие | [ADR-0030](../release/v1/adr/0030-consent-to-distribution.md) |
 | Скриншоты: в базе только `storage_key` и размер, файл — в томе `media`; лимит 6 держат CHECK и отложенный UNIQUE позиции | [ADR-0022](../release/v1/adr/0022-media-on-host-volume.md) |
 
 ## Статус миграций
@@ -336,6 +341,7 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 | `c4d8a2f6e913_project_demo_url` | `projects.demo_url`, `ck_projects_demo_url` | нет |
 | `d5e9b3a7f204_project_screenshots` | `project_screenshots` | нет |
 | `e7a1c5d93b62_analytics_daily_counts` | `analytics_daily_counts` | нет |
+| `f3b8d1e6a925_consent_events` | `consent_events` | нет |
 
 ## Аналитика
 
@@ -355,6 +361,26 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 - Что проект принадлежит профилю, проверяет сервис, а не база.
 
 Данных о посетителе нет, поэтому нет и срока хранения: строки живут, пока жив профиль или проект ([ADR-0029](../release/v1/adr/0029-analytics-anonymous-daily-counters.md)). Прежнее название `analytics_events` заменено: сырые события не хранятся.
+
+## Согласия
+
+### `consent_events` (V1, шаг 9.9b)
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `id` | UUID PK | |
+| `user_id` | UUID FK → users | Nullable, ON DELETE SET NULL: после удаления аккаунта строки остаются без пользователя |
+| `github_user_id` | BIGINT NOT NULL | На момент события: связывает запись с человеком после удаления аккаунта |
+| `github_login` | VARCHAR(255) NOT NULL | На момент события |
+| `kind` | VARCHAR(30) NOT NULL | `TERMS_ACCEPTED` / `DISTRIBUTION_GRANTED` / `DISTRIBUTION_REVOKED` / `ACCOUNT_DELETED` (`ck_consent_events_kind`) |
+| `text_version` | VARCHAR(20) | Только и обязательно у `TERMS_ACCEPTED` и `DISTRIBUTION_GRANTED` (`ck_consent_events_text_version`) |
+| `categories` | VARCHAR(30)[] | Только и обязательно у `DISTRIBUTION_GRANTED`, в порядке категорий ADR-0030 (`ck_consent_events_distribution`) |
+| `restrictions` | JSONB | Только и обязательно у `DISTRIBUTION_GRANTED`: `{"mode": "NONE"}` или `{"mode": "SET", "no_transfer", "no_processing", "conditions"}` |
+| `created_at` | TIMESTAMP NOT NULL | UTC без зоны, как остальные метки схемы; пишет приложение |
+
+- Индексы: `ix_consent_events_user_kind (user_id, kind, created_at)` — текущее состояние, последнее событие вида; `ix_consent_events_github_user_id` — очистка по сроку.
+- `UPDATE` и `DELETE` из приложения нет, кроме `SET NULL` каскада и очистки: при каждом входе удаляются строки без `user_id`, у которых есть `ACCOUNT_DELETED` того же `github_user_id` не раньше них и старше 3 лет.
+- Состояние «опубликован без согласия» схема не запрещает; публичные ручки отвечают на него 404.
 
 ## Приоритеты индексов
 

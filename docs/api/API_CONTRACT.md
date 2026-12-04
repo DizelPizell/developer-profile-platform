@@ -9,6 +9,7 @@ GET  /auth/github/login
 GET  /auth/github/callback
 POST /auth/logout
 GET  /auth/me
+POST /auth/me/terms
 DELETE /auth/me
 ```
 
@@ -18,7 +19,8 @@ DELETE /auth/me
 | `GET /auth/github/callback` | 302 to the frontend, sets the session cookie | 302 to `{FRONTEND_URL}/login?error=<CODE>`, no JSON body (see below) |
 | `POST /auth/logout` | 204, deletes the session and clears the cookie | 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 | `GET /auth/me` | 200 `MeResponse` | 401 `UNAUTHORIZED`; 500 `INTERNAL_ERROR` |
-| `DELETE /auth/me` | 204, deletes the account and everything it owns (shared GitHub repositories stay) and clears the cookie (ADR-0028) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
+| `POST /auth/me/terms` | 204, accepts the terms of use in `{"version": "1"}`; again with the accepted version records nothing (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
+| `DELETE /auth/me` | 204, deletes the account and everything it owns (shared GitHub repositories stay) and clears the cookie (ADR-0028); the consent events stay, with `ACCOUNT_DELETED` added (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 
 The session is an HttpOnly cookie set by the callback (ADR-012). Its name comes from `SESSION_COOKIE_NAME`: `developer_session` in `.env.example`, `session` when the variable is unset. OpenAPI declares it as the `cookieAuth` security scheme. Login, callback, logout, `GET /public/profiles/{slug}`, `GET /public/profiles/{slug}/projects/{id}` and `GET /public/profiles/{slug}/contacts` need no session (logout clears one if present); every other implemented endpoint requires it and answers 401 `UNAUTHORIZED` without it.
 
@@ -45,9 +47,12 @@ Nothing from the request or from GitHub is copied into the redirect URL. No sess
   "id": "uuid",
   "github_login": "string",
   "email": "string | null",
-  "profile_slug": "string | null"
+  "profile_slug": "string | null",
+  "terms_accepted": false
 }
 ```
+
+`terms_accepted` is true when the current version of the terms of use is accepted (ADR-0030). Until then every `POST`, `PATCH` and `DELETE` under `/profile`, `/projects` and `/integrations/github` answers 403 `TERMS_NOT_ACCEPTED`; reads, `POST /auth/logout` and `DELETE /auth/me` work without the terms. A new version of the terms makes it false again.
 
 ## Profile
 
@@ -64,8 +69,8 @@ All four require a session and act on the current user's profile; there is no id
 |---|---|---|
 | `GET /profile` | 200 `OwnProfileResponse` | 401 `UNAUTHORIZED` |
 | `PATCH /profile` | 200 `OwnProfileResponse` | 401; 403 `CSRF_ORIGIN_INVALID`; 422 `VALIDATION_ERROR`; 422 `PROFILE_INCOMPLETE` (clearing `display_name`/`headline` of a published profile) |
-| `POST /profile/publish` | 200 `OwnProfileResponse` (idempotent) | 401; 403 `CSRF_ORIGIN_INVALID`; 422 `PROFILE_INCOMPLETE` |
-| `POST /profile/unpublish` | 200 `OwnProfileResponse` (idempotent) | 401; 403 `CSRF_ORIGIN_INVALID` |
+| `POST /profile/publish` | 200 `OwnProfileResponse`; body `DistributionGrant` | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 422 `CONSENT_CATEGORIES_REQUIRED`; 422 `PROFILE_INCOMPLETE` |
+| `POST /profile/unpublish` | 200 `OwnProfileResponse` (idempotent); revokes the consent | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED` |
 
 Every endpoint may also return 500 `INTERNAL_ERROR`.
 
@@ -105,9 +110,29 @@ A blank `value` gives `string_too_short`; a `label` on a standard type gives `la
   "location": "string | null",
   "avatar_url": "string | null",
   "github_login": "string",
-  "contacts": [{"type": "string", "value": "string", "label": "string | null", "url": "string"}]
+  "contacts": [{"type": "string", "value": "string", "label": "string | null", "url": "string"}],
+  "distribution": {
+    "version": "string",
+    "categories": ["DISPLAY_NAME"],
+    "restrictions": "Restrictions",
+    "granted_at": "date-time"
+  }
 }
 ```
+
+`distribution` is the consent in force, `null` for a private profile (ADR-0030). The cabinet marks data outside `categories` as not published.
+
+`DistributionGrant` (body of `POST /profile/publish`, ADR-0030) — publication is the consent to distribution:
+
+```json
+{
+  "version": "1",
+  "categories": ["DISPLAY_NAME", "HEADLINE", "GITHUB_LOGIN", "AVATAR", "BIO", "LOCATION", "LINKS", "EMAIL", "PHONE", "PROJECTS"],
+  "restrictions": {"mode": "NONE"}
+}
+```
+
+`Restrictions` is `{"mode": "NONE"}` or `{"mode": "SET", "no_transfer": bool, "no_processing": bool, "conditions": "string (≤ 500, plain text, newlines allowed) | null"}`; with `SET` at least one of them is required (`restrictions_empty`). Categories are unique (`duplicate_category`); an unknown category, mode or field gives 422 `VALIDATION_ERROR`. The checks run in order: 409 `CONSENT_VERSION_OUTDATED` (`version` is not the current text), 422 `CONSENT_CATEGORIES_REQUIRED` (`details.missing_categories` of `DISPLAY_NAME`, `HEADLINE`, `GITHUB_LOGIN`), 422 `PROFILE_INCOMPLETE`. The consent is recorded with `PUBLISHED` in one transaction under the profile lock; the same version, categories and restrictions as the consent in force record nothing, anything else records a new consent. Categories are stored in the order above. `POST /profile/unpublish` of a published profile records the withdrawal and returns it to `PRIVATE`.
 
 `PROFILE_INCOMPLETE` details: `{"missing_fields": ["display_name", "headline"]}` (only the missing ones).
 
@@ -125,13 +150,13 @@ GET /public/profiles/{slug}/projects/{id}
 | `GET /public/profiles/{slug}/projects/{id}` | 200 `PublicProjectPage` | 404 `NOT_FOUND`; 500 `INTERNAL_ERROR` |
 | `GET /public/profiles/{slug}/contacts` | 200 `{type, value, url}`, `Cache-Control: no-store` | 404 `NOT_FOUND`; 422 `VALIDATION_ERROR` (`type` missing or not `EMAIL`/`PHONE`, `loc` `["query", "type"]`); 429 `RATE_LIMITED` with `Retry-After`; 500 `INTERNAL_ERROR` |
 
-No session needed. Only `PUBLISHED` profiles; the slug is case-insensitive. A private profile, a missing profile and a malformed slug return the same 404 body as an unknown URL (only `request_id` differs). The contacts endpoint returns that same 404 when the profile has no contact of the requested type. It allows 10 requests a minute and 50 an hour from one IP, 404s included; past that it answers 429 `RATE_LIMITED` with `Retry-After` in seconds (ADR-024). The counters live in the backend process and reset on its restart.
+No session needed. Only `PUBLISHED` profiles with a consent to distribution in force (ADR-0030); the slug is case-insensitive. A private profile, a missing profile and a malformed slug return the same 404 body as an unknown URL (only `request_id` differs). The contacts endpoint returns that same 404 when the profile has no contact of the requested type or the consent lacks its category (`EMAIL`, `PHONE`). It allows 10 requests a minute and 50 an hour from one IP, 404s included; past that it answers 429 `RATE_LIMITED` with `Retry-After` in seconds (ADR-024). The counters live in the backend process and reset on its restart.
 
 ```json
 {"type": "EMAIL | PHONE", "value": "string", "url": "mailto:… | tel:…"}
 ```
 
-`PublicProfileResponse` (whitelist — never `users.email`, internal user/profile ids or status). `contacts` are the ones the developer entered (ADR-020), in their order; `EMAIL` and `PHONE` appear with `value`, `label` and `url` equal to `null`, so the page knows they exist and requests the value on a click. The response takes one query for any number of contacts.
+`PublicProfileResponse` (whitelist — never `users.email`, internal user/profile ids or status). Every field passes the filter of the consent (ADR-0030, `app/consent/public.py`): `avatar_url`, `bio` and `location` are `null` without `AVATAR`, `BIO`, `LOCATION`; a contact is left out without its category (`LINKS` for `TELEGRAM`, `LINKEDIN`, `OTHER`; `EMAIL`; `PHONE`); `featured` and `other` are empty without `PROJECTS`. `display_name`, `headline` and `github_login` are required categories. `distribution.restrictions` are the published conditions of distribution. `contacts` are the ones the developer entered (ADR-020), in their order; `EMAIL` and `PHONE` appear with `value`, `label` and `url` equal to `null`, so the page knows they exist and requests the value on a click. The response takes one query for any number of contacts.
 
 ```json
 {
@@ -163,7 +188,8 @@ No session needed. Only `PUBLISHED` profiles; the slug is case-insensitive. A pr
       "technologies": ["string"],
       "github": "PublicGitHub | null"
     }
-  ]
+  ],
+  "distribution": {"restrictions": "Restrictions"}
 }
 ```
 
@@ -190,7 +216,7 @@ No session needed. Only `PUBLISHED` profiles; the slug is case-insensitive. A pr
 
 ### Public project page
 
-`GET /public/profiles/{slug}/projects/{id}` (step 4.3) — the page `/u/{slug}/projects/{id}` on the frontend. No session, no `Cache-Control`, no GitHub call. The same 404 `NOT_FOUND` as an unknown URL when the profile is not published or missing, the project belongs to another user, the project is not `PUBLISHED` + `PUBLIC` (a draft, an archived or a hidden one), or `id` is not a canonical UUID. Five queries for any number of screenshots and technologies.
+`GET /public/profiles/{slug}/projects/{id}` (step 4.3) — the page `/u/{slug}/projects/{id}` on the frontend. No session, no `Cache-Control`, no GitHub call. The same 404 `NOT_FOUND` as an unknown URL when the profile is not published or missing, the project belongs to another user, the project is not `PUBLISHED` + `PUBLIC` (a draft, an archived or a hidden one), or `id` is not a canonical UUID, or the consent lacks `PROJECTS`. `owner.avatar_url` is `null` without `AVATAR`. Six queries for any number of screenshots and technologies.
 
 `PublicProjectPage` (whitelist — never `status`, `visibility`, `featured_position`, the owner's id, storage keys, screenshot ids or timestamps):
 
@@ -511,6 +537,9 @@ Every error response, including framework errors, uses this shape:
 - 404 / 405 and other HTTP errors: `code` is the HTTP status name (`NOT_FOUND`, `METHOD_NOT_ALLOWED`).
 - 403 `CSRF_ORIGIN_INVALID`: missing or foreign `Origin` on a state-changing request. The response has `Vary: Origin` and `X-Request-ID` but no `Access-Control-Allow-Origin`.
 - 422 `PROFILE_INCOMPLETE`: `details.missing_fields` lists the fields required for publication that are empty.
+- 403 `TERMS_NOT_ACCEPTED`: a change in the cabinet before the current terms of use are accepted (ADR-0030).
+- 409 `CONSENT_VERSION_OUTDATED`: the version of the terms or of the consent text is not the current one; the client shows the new text.
+- 422 `CONSENT_CATEGORIES_REQUIRED`: the consent lacks required categories; `details.missing_categories`.
 - 422 `PROJECT_INCOMPLETE`: `details.missing_fields` lists the project fields required for publication that are empty (ADR-015).
 - 409 `PROJECT_LIMIT_REACHED`: the user already has the maximum number of projects; `details.limit` (50).
 - 409 `PROJECT_TRANSITION_INVALID`: the action is not allowed in the project's current state; `details.status`.
