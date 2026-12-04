@@ -60,6 +60,9 @@ class GitHubAccount(Base):
     )
     # GitHub data, refreshed on every login.
     avatar_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    # The copy in the media volume, avatars/{uuid}/{uuid}.webp (ADR-0032): the
+    # only avatar the API gives out. avatar_url is only the source of the copy.
+    avatar_key: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False
     )

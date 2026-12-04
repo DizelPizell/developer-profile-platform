@@ -3,6 +3,12 @@
 
 server_tokens off;
 
+# Access log without the client's address and without the query string (ADR-0031,
+# п. 4): it may carry type=EMAIL and OAuth codes. The image's own access_log
+# line in nginx.conf is removed (Dockerfile), so every server uses this one.
+log_format noip '$time_iso8601 "$request_method $uri" $status $body_bytes_sent $request_time';
+access_log /var/log/nginx/access.log noip;
+
 # Docker's DNS, re-asked every 10 seconds: a backend or frontend recreated by
 # `docker compose up -d --build` gets a new address, and nginx must not keep
 # the old one until its own restart.
@@ -78,13 +84,16 @@ server {
         proxy_pass $backend;
     }
 
-    # Screenshots from the media volume (ADR-0022), mounted read-only. Only a
-    # stored key's shape is served: no listing, no temporary files.
+    # Screenshots (ADR-0022) and avatars (ADR-0032) from the media volume,
+    # mounted read-only. Only a stored key's shape is served: no listing, no
+    # temporary files.
     location /media/ {
         return 404;
     }
 
-    location ~ "^/media/(projects/[0-9a-f-]{36}/[0-9a-f-]{36}\.webp)$" {
+    location ~ "^/media/((?:projects|avatars)/[0-9a-f-]{36}/[0-9a-f-]{36}\.webp)$" {
+        # A missing file would log the client's address in the error log (ADR-0031).
+        log_not_found off;
         alias /srv/media/$1;
         # A name never gets other content: a new upload gets a new name.
         # add_header here drops the server's ones, so they are all repeated.

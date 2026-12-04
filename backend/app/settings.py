@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     github_periodic_sync_batch: int = Field(default=30, ge=1)
     # The media volume: screenshots written by the API, served by Nginx (ADR-0022).
     media_root: Path = Path("/srv/media")
+    # Deleted accounts, one line each, in a volume apart from the database: a
+    # restore deletes them again (ADR-0031, п. 5).
+    deletions_journal: Path = Path("/srv/deletions/deletions.log")
     # The worker's dead-man's switch (ADR-0027): a GET after a good iteration, at
     # most every 5 minutes. Empty turns it off; production requires it. A secret:
     # anyone with the URL can report the worker alive.

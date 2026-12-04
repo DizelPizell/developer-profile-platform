@@ -32,6 +32,20 @@ from app.consent.service import CATEGORIES, DISTRIBUTION_VERSION, TERMS_VERSION 
 
 _BACKEND_DIR = Path(__file__).parent.parent
 
+
+def _png(size: tuple[int, int]) -> bytes:
+    from io import BytesIO
+
+    from PIL import Image
+
+    out = BytesIO()
+    Image.new("RGB", size, "blue").save(out, "PNG")
+    return out.getvalue()
+
+
+# What the mocked GitHub serves as the avatar: larger than the stored 256 px.
+AVATAR_PNG = _png((460, 460))
+
 # Cookies are Secure outside development; the cookie jar sends them only over https.
 HTTPS_BASE_URL = "https://testserver"
 
@@ -156,6 +170,7 @@ def make_github_transport(
     code_error: str | None = None,
     token_response: GitHubResponder | None = None,
     user_response: GitHubResponder | None = None,
+    avatar_response: GitHubResponder | None = None,
 ) -> _MockTransport:
     """
     Returns a synchronous mock transport that handles GitHub OAuth and user API calls.
@@ -163,7 +178,8 @@ def make_github_transport(
     Pass code_error to simulate GitHub returning an error body on code exchange (e.g.
     'bad_verification_code'). token_response / user_response replace the default
     responses entirely; they may also raise httpx exceptions (e.g. ReadTimeout).
-    avatar_url=None omits the field from the user response.
+    avatar_url=None omits the field from the user response. The avatar itself is a
+    small PNG unless avatar_response replaces it (ADR-0032).
     """
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -174,6 +190,10 @@ def make_github_transport(
             if code_error:
                 return httpx.Response(200, json={"error": code_error})
             return httpx.Response(200, json={"access_token": access_token})
+        if url.startswith("https://avatars.githubusercontent.com/"):
+            if avatar_response is not None:
+                return avatar_response(request)
+            return httpx.Response(200, content=AVATAR_PNG)
         if "api.github.com/user" in url:
             if user_response is not None:
                 return user_response(request)
@@ -267,6 +287,16 @@ def login(client: TestClient, *, accept_terms: bool = True) -> str:
 def auth_client(make_auth_client) -> TestClient:
     """TestClient with the default GitHub mock (user id=10001, login='testuser')."""
     return make_auth_client()
+
+
+@pytest.fixture(autouse=True)
+def _files_in_tmp(tmp_path, monkeypatch) -> None:
+    """Every sign-in copies the avatar and every deletion is journaled: never
+    into /srv. A test's own media_root fixture sets the same directory."""
+    from app.settings import settings
+
+    monkeypatch.setattr(settings, "media_root", tmp_path)
+    monkeypatch.setattr(settings, "deletions_journal", tmp_path / "deletions.log")
 
 
 @pytest.fixture(autouse=True)

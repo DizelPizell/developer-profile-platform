@@ -19,6 +19,12 @@ def screenshot_key(project_id: uuid.UUID) -> str:
     return f"projects/{project_id}/{uuid.uuid4()}.webp"
 
 
+def avatar_key() -> str:
+    # A new name per copy, as for screenshots (ADR-0032). The directory is random
+    # too: the key is public and must not name the internal user id.
+    return f"avatars/{uuid.uuid4()}/{uuid.uuid4()}.webp"
+
+
 def url(key: str) -> str:
     """The address on the site's own origin."""
     return f"/media/{key}"

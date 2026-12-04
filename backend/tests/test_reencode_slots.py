@@ -11,7 +11,7 @@ def test_third_reencode_waits_for_a_slot(monkeypatch):
     lock = threading.Lock()
     two_inside = threading.Event()
 
-    def slow(data):
+    def slow(data, max_side):
         with lock:
             entered.append(data)
             if len(entered) == 2:

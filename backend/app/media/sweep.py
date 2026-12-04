@@ -2,7 +2,7 @@
 
     python -m app.media.sweep [--dry-run]
 
-A file goes when no screenshot row names it and it is older than a day: an
+A file goes when no screenshot or avatar row names it and it is older than a day: an
 upload writes its file just before its row, so a younger file may still get one.
 A temporary file (.name.tmp) older than a day is always a leftover.
 """
@@ -14,21 +14,29 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.identity import GitHubAccount
 from app.models.projects import ProjectScreenshot
 
 MIN_AGE_SECONDS = 24 * 60 * 60
+# Screenshots (ADR-0022) and avatars (ADR-0032).
+PREFIXES = ("projects", "avatars")
 
 
 def orphans(db: Session, root: Path, now: float) -> list[Path]:
-    """Files under root/projects that the sweep removes, oldest first."""
+    """Files under root/projects and root/avatars that the sweep removes, oldest first."""
     if not root.is_dir():
         # A wrong MEDIA_ROOT must not look like "every row is gone".
         raise FileNotFoundError(f"MEDIA_ROOT is not a directory: {root}")
     # shortcut: every key in memory, hundreds in V1; check one project directory
     # at a time if this grows to millions.
     keys = set(db.execute(select(ProjectScreenshot.storage_key)).scalars())
+    keys |= set(
+        db.execute(
+            select(GitHubAccount.avatar_key).where(GitHubAccount.avatar_key.is_not(None))
+        ).scalars()
+    )
     found = []
-    for path in (root / "projects").glob("*/*"):
+    for path in (p for prefix in PREFIXES for p in (root / prefix).glob("*/*")):
         if not path.is_file() or now - path.stat().st_mtime < MIN_AGE_SECONDS:
             continue
         if path.relative_to(root).as_posix() not in keys:
@@ -41,7 +49,7 @@ def sweep(db: Session, root: Path, now: float, *, dry_run: bool) -> list[Path]:
     if not dry_run:
         for path in found:
             path.unlink(missing_ok=True)
-        for directory in (root / "projects").glob("*"):
+        for directory in (d for prefix in PREFIXES for d in (root / prefix).glob("*")):
             if directory.is_dir() and not any(directory.iterdir()):
                 directory.rmdir()
     return found

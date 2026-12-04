@@ -985,6 +985,10 @@ Step 9.9b: consents in the backend — consent_events (only inserted, user_id SE
 
 
 
+Step 9.9c: the avatar, backups, the deletions journal and logs — the avatar copied at each sign-in after the session commit (only avatars.githubusercontent.com, 5 seconds, 1 MB, WebP at most 256 px) to avatars/<uuid>/<uuid>.webp in github_accounts.avatar_key (migration), avatar_url in the API is /media/… or null, never GitHub's address, a failed copy keeps the old one; Nginx serves avatars/ like screenshots; the file deleted with the account and swept by app.media.sweep; restic forget --keep-within 30d; deletions.log in the deletions volume (flock), written after each deletion, backed up, never rolled back by restore and taken from the latest snapshot only when empty; delete_user --from-journal run by migrate at every up after the migrations; Nginx access log without IP and query string, uvicorn --no-access-log; the frontend loads the avatar through mediaUrl; checks in check_nginx.sh, check_backup.sh and check_compose.py (ADR-0031, ADR-0032)
+
+
+
 Not yet started:
 
 
@@ -993,7 +997,7 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
-the legal part — steps 9.9c (avatar, backups, deletion journal, logs), 9.9d (mockups), 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
+the legal part — steps 9.9d (mockups), 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
 
 
 
@@ -1001,7 +1005,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a and 9.9b are done. The next step is 9.9c (avatar, backups, deletion journal, logs; ADR-0031, ADR-0032). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b and 9.9c are done. The next step is 9.9d (mockups of the terms, the consent dialog and the distribution block). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 

@@ -8,7 +8,7 @@ import { BrandMark } from "@/components/brand-mark";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { RequestErrorAlert } from "@/components/request-error";
 import { Button } from "@/components/ui/button";
-import { ApiError, getProfile, logout, type OwnProfileResponse } from "@/lib/api";
+import { ApiError, getProfile, logout, mediaUrl, type OwnProfileResponse } from "@/lib/api";
 
 /**
  * What the header shows (GitHub data from the own profile), plus the slug and
@@ -110,6 +110,9 @@ function CabinetHeader({ account }: { account: Account | null }) {
     }
   }
 
+  // Our copy of the GitHub avatar on /media (ADR-0032); anything else is not loaded.
+  const avatarUrl = account?.avatar_url ? mediaUrl(account.avatar_url) : null;
+
   return (
     <header className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -117,11 +120,11 @@ function CabinetHeader({ account }: { account: Account | null }) {
         <div className="flex items-center gap-4">
           {account && (
             <>
-              {account.avatar_url ? (
-                // A small avatar from GitHub; next/image would need a remote host config.
+              {avatarUrl ? (
+                // A plain img, as for screenshots.
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={account.avatar_url}
+                  src={avatarUrl}
                   alt=""
                   referrerPolicy="no-referrer"
                   className="size-12 rounded-full border-4 border-accent bg-panel shadow-pixel"

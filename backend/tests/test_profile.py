@@ -1,9 +1,15 @@
 """Profile editing, publication, public profile and avatar."""
 
+import logging
+import re
+
+import httpx
 import pytest
+from PIL import Image
 from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
+from app.identity import avatar
 from app.models.identity import GitHubAccount, Profile, User
 from tests.conftest import CONSENT, login, make_github_transport
 
@@ -69,7 +75,7 @@ class TestOwnProfile:
         assert body["distribution"] is None
         assert body["status"] == "PRIVATE"
         assert body["github_login"] == "testuser"
-        assert body["avatar_url"] == "https://avatars.githubusercontent.com/u/10001?v=4"
+        assert AVATAR_PATH.fullmatch(body["avatar_url"])
 
     def test_partial_update_keeps_other_fields(self, client):
         client.patch(PROFILE, json={"display_name": "Ann", "location": "Berlin"})
@@ -340,7 +346,7 @@ class TestPublicProfile:
             "headline": "Backend developer",
             "bio": "About me",
             "location": "Berlin",
-            "avatar_url": "https://avatars.githubusercontent.com/u/10001?v=4",
+            "avatar_url": client.get(PROFILE).json()["avatar_url"],
             "github_login": "testuser",
             "contacts": [],
             "featured": [],
@@ -377,34 +383,89 @@ class TestPublicProfile:
 
 
 # ---------------------------------------------------------------------------
-# avatar_url from GitHub
+# The avatar: copied from GitHub at sign-in, given out from /media (ADR-0032)
 # ---------------------------------------------------------------------------
+
+AVATAR_PATH = re.compile(r"/media/(avatars/[0-9a-f-]{36}/[0-9a-f-]{36}\.webp)")
 
 
 class TestAvatar:
-    def _avatar(self, db_session, github_user_id: int = 10001) -> str | None:
+    def _account(self, db_session, github_user_id: int = 10001) -> GitHubAccount:
         db_session.expire_all()
         return db_session.execute(
-            select(GitHubAccount.avatar_url).join(User).where(User.github_user_id == github_user_id)
+            select(GitHubAccount).join(User).where(User.github_user_id == github_user_id)
         ).scalar_one()
 
-    def test_saved_on_first_login_and_updated_on_next(self, make_auth_client, db_session):
-        client = make_auth_client(make_github_transport(avatar_url="https://avatars.example/1"))
-        login(client)
-        assert self._avatar(db_session) == "https://avatars.example/1"
+    def test_copied_at_sign_in_and_given_out_from_media(self, client, db_session, tmp_path):
+        account = self._account(db_session)
+        assert account.avatar_url == "https://avatars.githubusercontent.com/u/10001?v=4"
+        assert str(account.user_id) not in account.avatar_key
+        path = AVATAR_PATH.fullmatch(client.get(PROFILE).json()["avatar_url"])
+        assert path and path[1] == account.avatar_key
+        with Image.open(tmp_path / account.avatar_key) as image:
+            assert image.format == "WEBP"
+            assert image.size == (256, 256)
 
-        make_auth_client(make_github_transport(avatar_url="https://avatars.example/2"))
+    def test_each_sign_in_replaces_the_copy(self, client, db_session, tmp_path):
+        first = self._account(db_session).avatar_key
         login(client)
-        assert self._avatar(db_session) == "https://avatars.example/2"
+        second = self._account(db_session).avatar_key
+        assert second != first
+        assert (tmp_path / second).is_file()
+        assert not (tmp_path / first).exists()
 
-    def test_missing_avatar_on_relogin_keeps_stored_one(self, make_auth_client, db_session):
-        client = make_auth_client(make_github_transport(avatar_url="https://avatars.example/1"))
+    @pytest.mark.parametrize(
+        "avatar_response",
+        [
+            lambda request: httpx.Response(500),
+            lambda request: httpx.Response(200, content=b"not an image"),
+            lambda request: httpx.Response(200, content=b"x" * (1024 * 1024 + 1)),
+            lambda request: (_ for _ in ()).throw(httpx.ConnectTimeout("slow")),
+        ],
+        ids=["5xx", "not-an-image", "over-1mb", "timeout"],
+    )
+    def test_a_failed_copy_keeps_the_old_one_and_sign_in_goes_on(
+        self, client, make_auth_client, db_session, tmp_path, avatar_response, caplog, monkeypatch
+    ):
+        # alembic's fileConfig (db_engine fixture) disables loggers that existed before it ran.
+        monkeypatch.setattr(avatar.logger, "disabled", False)
+        caplog.set_level(logging.WARNING, logger=avatar.logger.name)
+        first = self._account(db_session).avatar_key
+        make_auth_client(make_github_transport(avatar_response=avatar_response))
         login(client)
+        assert self._account(db_session).avatar_key == first
+        assert (tmp_path / first).is_file()
+        # The type of the failure only, never the address.
+        assert "avatar not copied" in caplog.text
+        assert "githubusercontent" not in caplog.text
 
+    def test_a_first_sign_in_without_a_copy_has_no_avatar(self, make_auth_client, db_session):
+        client = make_auth_client(
+            make_github_transport(avatar_response=lambda request: httpx.Response(404))
+        )
+        login(client)
+        assert self._account(db_session).avatar_key is None
+        assert client.get(PROFILE).json()["avatar_url"] is None
+
+    def test_only_github_avatars_are_fetched(self, make_auth_client, db_session):
+        hosts = []
+        transport = make_github_transport(avatar_url="https://evil.example/a.png")
+        inner = transport._handler
+        transport._handler = lambda request: hosts.append(request.url.host) or inner(request)
+        client = make_auth_client(transport)
+        login(client)
+        assert "evil.example" not in hosts
+        assert self._account(db_session).avatar_key is None
+        assert client.get(PROFILE).json()["avatar_url"] is None
+
+    def test_missing_avatar_on_relogin_keeps_the_stored_one(
+        self, client, make_auth_client, db_session
+    ):
+        first = self._account(db_session)
         make_auth_client(make_github_transport(avatar_url=None))
         login(client)
-        assert self._avatar(db_session) == "https://avatars.example/1"
-        assert client.get(PROFILE).json()["avatar_url"] == "https://avatars.example/1"
+        again = self._account(db_session)
+        assert (again.avatar_url, again.avatar_key) == (first.avatar_url, first.avatar_key)
 
     @pytest.mark.parametrize(
         "user_json",
@@ -417,11 +478,10 @@ class TestAvatar:
         ids=["missing", "null", "javascript", "http"],
     )
     def test_absent_or_unusable_avatar_is_null(self, make_auth_client, db_session, user_json):
-        import httpx
-
         client = make_auth_client(
             make_github_transport(user_response=lambda request: httpx.Response(200, json=user_json))
         )
         login(client)
-        assert self._avatar(db_session) is None
+        account = self._account(db_session)
+        assert (account.avatar_url, account.avatar_key) == (None, None)
         assert client.get(PROFILE).json()["avatar_url"] is None

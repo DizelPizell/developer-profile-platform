@@ -1,5 +1,6 @@
-"""Checks the github-worker service and the media volume in the resolved Compose file
-(ADR-018, step 6.6; ADR-0022, step 4.2b),
+"""Checks the github-worker service, the media volume and the deletions journal in
+the resolved Compose file
+(ADR-018, step 6.6; ADR-0022, step 4.2b; ADR-0031, step 9.9c),
 and with --production the file merged with docker-compose.prod.yml (ADR-0021, 9.3;
 the backup and restore services, ADR-0026, 9.5).
 
@@ -46,12 +47,26 @@ NO_ENV_FILE = ("frontend", "nginx", "certbot", "backup", "restore")
 # The screenshot volume (ADR-0022): written by the backend, read by Nginx.
 MEDIA_VOLUME = "media"
 MEDIA_TARGET = "/srv/media"
+# The deletions journal (ADR-0031): written by the backend and migrate, backed up.
+DELETIONS_VOLUME = "deletions"
+DELETIONS_TARGET = "/srv/deletions"
+REPLAY = "python -m app.identity.delete_user --from-journal"
 
 
-def media_mount(service: dict) -> dict | None:
-    """The service's mount of the media volume, as `docker compose config` prints it."""
+def writes(service: dict, volume_name: str, target: str) -> bool:
+    mount = media_mount(service, volume_name) or {}
+    return mount.get("target") == target and not mount.get("read_only")
+
+
+def reads(service: dict, volume_name: str, target: str) -> bool:
+    mount = media_mount(service, volume_name) or {}
+    return mount.get("target") == target and mount.get("read_only") is True
+
+
+def media_mount(service: dict, volume_name: str = MEDIA_VOLUME) -> dict | None:
+    """The service's mount of a volume, as `docker compose config` prints it."""
     for volume in service.get("volumes") or []:
-        if volume.get("type") == "volume" and volume.get("source") == MEDIA_VOLUME:
+        if volume.get("type") == "volume" and volume.get("source") == volume_name:
             return volume
     return None
 
@@ -86,6 +101,19 @@ def checks(config: dict) -> list[tuple[str, str, bool]]:
             backend_media.get("target") == MEDIA_TARGET and not backend_media.get("read_only"),
         ),
         ("i", f"github-worker does not mount {MEDIA_VOLUME}", media_mount(worker) is None),
+        (
+            "j",
+            f"backend and migrate mount {DELETIONS_VOLUME} at {DELETIONS_TARGET} for writing,"
+            f" migrate {MEDIA_VOLUME} too",
+            writes(backend, DELETIONS_VOLUME, DELETIONS_TARGET)
+            and writes(services["migrate"], DELETIONS_VOLUME, DELETIONS_TARGET)
+            and writes(services["migrate"], MEDIA_VOLUME, MEDIA_TARGET),
+        ),
+        (
+            "k",
+            "migrate deletes again the accounts of the journal after the migrations",
+            REPLAY in " ".join(services["migrate"].get("command") or []),
+        ),
         ("a", "github-worker, backend and migrate use one image", len(images) == 1),
         ("b", "restart is unless-stopped", worker.get("restart") == "unless-stopped"),
         (
@@ -130,6 +158,12 @@ def production_checks(config: dict) -> list[tuple[str, str, bool]]:
             restore.get("profiles") == ["restore"]
             and restore_media.get("target") == MEDIA_TARGET
             and not restore_media.get("read_only"),
+        ),
+        (
+            "p7",
+            f"backup reads {DELETIONS_VOLUME}, restore writes it",
+            reads(services.get("backup") or {}, DELETIONS_VOLUME, DELETIONS_TARGET)
+            and writes(restore, DELETIONS_VOLUME, DELETIONS_TARGET),
         ),
         (
             "p4",

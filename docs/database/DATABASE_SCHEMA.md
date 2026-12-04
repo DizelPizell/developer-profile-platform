@@ -144,7 +144,8 @@ CHECK `ck_profiles_published_complete`: публикация возможна т
 |---|---|---|
 | `id` | UUID PK | |
 | `user_id` | UUID UNIQUE FK → users | ON DELETE CASCADE |
-| `avatar_url` | TEXT | ≤ 2048; обновляется при входе |
+| `avatar_url` | TEXT | ≤ 2048; обновляется при входе; только источник копии, наружу не отдаётся |
+| `avatar_key` | TEXT NULL | Копия аватара в томе `media`, `avatars/<uuid>/<uuid>.webp`; заменяется при каждом входе, `NULL` — пиксельный аватар ([ADR-0032](../release/v1/adr/0032-avatar-on-own-server.md)) |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 
 Токен пользователя GitHub не хранится. Репозитории не принадлежат github_account. Подробнее: ADR-0016.
@@ -342,6 +343,7 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 | `d5e9b3a7f204_project_screenshots` | `project_screenshots` | нет |
 | `e7a1c5d93b62_analytics_daily_counts` | `analytics_daily_counts` | нет |
 | `f3b8d1e6a925_consent_events` | `consent_events` | нет |
+| `a8c3e5f17d24_github_account_avatar_key` | `github_accounts.avatar_key` | нет |
 
 ## Аналитика
 

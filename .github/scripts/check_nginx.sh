@@ -1,6 +1,7 @@
 #!/bin/sh
 # Runs the Nginx image alone and checks what `nginx -t` cannot: the media
-# location and its headers, and the body limits (ADR-0021, ADR-0022).
+# location and its headers, the body limits and the access log without
+# addresses (ADR-0021, ADR-0022, ADR-0031, ADR-0032).
 #
 #     sh .github/scripts/check_nginx.sh [image]
 #
@@ -15,6 +16,8 @@ port=18443
 host=example.com
 dir=projects/11111111-1111-4111-8111-111111111111
 key=$dir/22222222-2222-4222-8222-222222222222.webp
+avatars=avatars/55555555-5555-4555-8555-555555555555
+avatar=$avatars/66666666-6666-4666-8666-666666666666.webp
 tmp=$(mktemp -d)
 failed=0
 
@@ -27,7 +30,8 @@ trap cleanup EXIT
 
 docker volume create "$volume" >/dev/null
 docker run --rm -v "$volume:/srv/media" --entrypoint sh "$image" -c \
-    "mkdir -p /srv/media/$dir && printf webp > /srv/media/$key \
+    "mkdir -p /srv/media/$dir /srv/media/$avatars && printf webp > /srv/media/$key \
+     && printf webp > /srv/media/$avatar \
      && printf tmp > /srv/media/$dir/.22222222-2222-4222-8222-222222222222.webp.tmp"
 docker run -d --name "$name" -e SERVER_NAME="$host" -v "$volume:/srv/media:ro" \
     -p "127.0.0.1:$port:443" "$image" >/dev/null
@@ -77,6 +81,23 @@ check "a temporary file is not served" 404 \
 check "no listing" 404 "$(status "$(url "/media/$dir/")")"
 check "a missing key is 404" 404 \
     "$(status "$(url "/media/$dir/33333333-3333-4333-8333-333333333333.webp")")"
+
+check "an avatar is served" 200 "$(status "$(url "/media/$avatar")")"
+check "an avatar is cached for good" "public, max-age=31536000, immutable" \
+    "$(header "/media/$avatar" Cache-Control)"
+check "an avatar nosniff" nosniff "$(header "/media/$avatar" X-Content-Type-Options)"
+check "another directory of the volume is not served" 404 \
+    "$(status "$(url "/media/other/55555555-5555-4555-8555-555555555555/66666666-6666-4666-8666-666666666666.webp")")"
+
+# The access log (stdout) names neither the client nor the query (ADR-0031).
+status "$(url "/media/$key?type=EMAIL")" >/dev/null
+access=$(docker logs "$name" 2>/dev/null)
+check "the access log has the request" yes \
+    "$(echo "$access" | grep -q "GET /media/$key\" 200" && echo yes || echo no)"
+check "the access log has no address" no \
+    "$(echo "$access" | grep -Eq '[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+' && echo yes || echo no)"
+check "the access log has no query string" no \
+    "$(echo "$access" | grep -q 'type=EMAIL' && echo yes || echo no)"
 
 head -c 2000000 /dev/zero > "$tmp/2mb"
 head -c 7000000 /dev/zero > "$tmp/7mb"
