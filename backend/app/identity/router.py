@@ -6,6 +6,8 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
+from app.consent import service as consent_service
+from app.consent.schemas import TermsAcceptance
 from app.dependencies import get_current_user, get_db
 from app.errors import AppError, log_app_error, log_unhandled_exception
 from app.identity import service
@@ -167,6 +169,7 @@ def _complete_github_login(
     if previous_token:
         service.delete_session(db, previous_token)
     service.delete_expired_sessions(db)
+    consent_service.delete_expired(db)
     token = service.create_session(db, user.id)
     db.commit()
 
@@ -221,4 +224,17 @@ def me(
         github_login=current_user.github_login,
         email=current_user.email,
         profile_slug=profile.slug if profile else None,
+        terms_accepted=consent_service.terms_accepted(db, current_user.id),
     )
+
+
+@router.post("/me/terms", status_code=204)
+def accept_terms(
+    payload: TermsAcceptance,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    """Accepts the terms of use in the version the client has shown (ADR-0030, п. 8)."""
+    consent_service.accept_terms(db, current_user, payload.version)
+    db.commit()
+    return Response(status_code=204)

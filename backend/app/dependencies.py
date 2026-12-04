@@ -3,6 +3,7 @@ from collections.abc import Generator
 from fastapi import Depends, Request
 from sqlalchemy.orm import Session
 
+from app.consent.service import terms_accepted
 from app.database import SessionLocal
 from app.errors import AppError
 from app.identity import service as identity_service
@@ -28,3 +29,12 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if user is None:
         raise AppError("UNAUTHORIZED", "Authentication required", 401)
     return user
+
+
+def require_terms(
+    request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> None:
+    """403 on a change in the cabinet until the current terms are accepted
+    (ADR-0030, п. 9). Set on whole routers: reads pass, any new route is covered."""
+    if request.method != "GET" and not terms_accepted(db, user.id):
+        raise AppError("TERMS_NOT_ACCEPTED", "The terms of use are not accepted", 403)

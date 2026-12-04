@@ -1,4 +1,5 @@
 from app.models.analytics import AnalyticsDailyCount
+from app.models.consent import ConsentEvent
 from app.models.github import (
     GitHubRepository,
     GitHubSyncCategoryStatus,
@@ -30,4 +31,5 @@ __all__ = [
     "GitHubSyncJob",
     "GitHubSyncCategoryStatus",
     "AnalyticsDailyCount",
+    "ConsentEvent",
 ]

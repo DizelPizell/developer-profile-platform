@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Form, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_user, get_db
+from app.dependencies import get_current_user, get_db, require_terms
 from app.github import service as github_service
 from app.github.budget import UserRequestBudget
 from app.github.client import GitHubApiClient
@@ -32,10 +32,16 @@ from app.projects.schemas import (
     ScreenshotReorderRequest,
 )
 
-router = APIRouter(prefix="/projects", tags=["projects"])
-featured_router = APIRouter(prefix="/profile/featured-projects", tags=["projects"])
+router = APIRouter(prefix="/projects", tags=["projects"], dependencies=[Depends(require_terms)])
+featured_router = APIRouter(
+    prefix="/profile/featured-projects", tags=["projects"], dependencies=[Depends(require_terms)]
+)
 # Import creates a project, so it lives with the project routes (ADR-017).
-import_router = APIRouter(prefix="/integrations/github/repositories", tags=["github"])
+import_router = APIRouter(
+    prefix="/integrations/github/repositories",
+    tags=["github"],
+    dependencies=[Depends(require_terms)],
+)
 
 
 def _project_response(db: Session, project: Project, now: datetime) -> ProjectResponse:

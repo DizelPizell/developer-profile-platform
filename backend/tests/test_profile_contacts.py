@@ -8,7 +8,7 @@ from pydantic_core import PydanticCustomError
 from sqlalchemy import text
 
 from app.profile.contacts import contact_url, normalize
-from tests.conftest import login
+from tests.conftest import CONSENT, login
 
 PROFILE = "/api/v1/profile"
 PUBLISH = "/api/v1/profile/publish"
@@ -47,7 +47,7 @@ def _fields(resp) -> list[dict]:
 
 def _publish(client) -> str:
     client.patch(PROFILE, json={"display_name": "Ann Dev", "headline": "Backend developer"})
-    return client.post(PUBLISH).json()["slug"]
+    return client.post(PUBLISH, json=CONSENT).json()["slug"]
 
 
 # ---------------------------------------------------------------------------

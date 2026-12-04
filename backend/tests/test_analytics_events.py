@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.clock import utcnow
 from app.models.analytics import AnalyticsDailyCount
-from tests.conftest import login
+from tests.conftest import CONSENT, login
 from tests.test_projects import _create, _published, _url
 
 EVENTS = "/api/v1/analytics/events"
@@ -18,7 +18,7 @@ EVENTS = "/api/v1/analytics/events"
 def owner(auth_client):
     login(auth_client)
     auth_client.patch("/api/v1/profile", json={"display_name": "Ann", "headline": "Dev"})
-    assert auth_client.post("/api/v1/profile/publish").status_code == 200
+    assert auth_client.post("/api/v1/profile/publish", json=CONSENT).status_code == 200
     return auth_client
 
 

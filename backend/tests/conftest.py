@@ -28,6 +28,8 @@ os.environ.setdefault(
 )
 os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
 
+from app.consent.service import CATEGORIES, DISTRIBUTION_VERSION, TERMS_VERSION  # noqa: E402
+
 _BACKEND_DIR = Path(__file__).parent.parent
 
 # Cookies are Secure outside development; the cookie jar sends them only over https.
@@ -230,14 +232,35 @@ def make_auth_client(db_session: Session) -> Generator[Callable[..., TestClient]
     app.dependency_overrides.clear()
 
 
-def login(client: TestClient) -> str:
-    """Run the OAuth flow against the mocked GitHub; returns the session token."""
+# The body of POST /profile/publish: every category, no restrictions (ADR-0030).
+CONSENT = {
+    "version": DISTRIBUTION_VERSION,
+    "categories": list(CATEGORIES),
+    "restrictions": {"mode": "NONE"},
+}
+
+
+def login(client: TestClient, *, accept_terms: bool = True) -> str:
+    """Run the OAuth flow against the mocked GitHub and accept the terms of use;
+    returns the session token."""
     from app.settings import settings
 
     state = client.get("/api/v1/auth/github/login").cookies["oauth_state"]
     resp = client.get(f"/api/v1/auth/github/callback?code=c&state={state}")
     assert resp.status_code == 302, resp.text
-    return resp.cookies[settings.session_cookie_name]
+    token = resp.cookies[settings.session_cookie_name]
+    if accept_terms:
+        # Every change in the cabinet needs the terms (ADR-0030).
+        from app.main import frontend_origin
+
+        # With the Origin a browser sends, also for clients built without it.
+        terms = client.post(
+            "/api/v1/auth/me/terms",
+            json={"version": TERMS_VERSION},
+            headers={"Origin": frontend_origin},
+        )
+        assert terms.status_code == 204, terms.text
+    return token
 
 
 @pytest.fixture

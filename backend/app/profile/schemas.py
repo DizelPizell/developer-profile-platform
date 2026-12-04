@@ -10,6 +10,7 @@ from pydantic import (
 )
 from pydantic_core import PydanticCustomError
 
+from app.consent.schemas import OwnDistribution, PublicDistribution
 from app.models.identity import (
     CONTACT_LABEL_MAX_LENGTH,
     CONTACTS_PER_PROFILE,
@@ -121,9 +122,13 @@ class OwnProfileResponse(BaseModel):
     avatar_url: str | None
     github_login: str
     contacts: list[Contact]
+    # The consent in force, null when there is none (ADR-0030, п. 17).
+    distribution: OwnDistribution | None
 
 
 class PublicProfileResponse(BaseModel):
+    """Every field passes app.consent.public (ADR-0030)."""
+
     slug: str
     display_name: str | None
     headline: str | None
@@ -134,3 +139,4 @@ class PublicProfileResponse(BaseModel):
     contacts: list[PublicContact]
     featured: list[PublicFeaturedProject]
     other: list[PublicProject]
+    distribution: PublicDistribution

@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.clock import utcnow
+from app.consent import service as consent_service
 from app.errors import AppError
 from app.models.identity import AuthSession, GitHubAccount, Profile, User
 from app.models.projects import Project, ProjectScreenshot
@@ -156,11 +157,12 @@ def delete_account(db: Session, user_id: uuid.UUID) -> list[str] | None:
 
     The profile lock comes first, as in the project routes (ADR-015), so a
     concurrent project change waits and then finds no owner."""
-    locked = db.execute(
-        select(Profile.id).where(Profile.user_id == user_id).with_for_update()
-    ).first()
-    if locked is None and db.get(User, user_id) is None:
+    db.execute(select(Profile.id).where(Profile.user_id == user_id).with_for_update())
+    user = db.get(User, user_id)
+    if user is None:
         return None
+    # In the same transaction: the consent events outlive the account (ADR-0030).
+    consent_service.record_account_deleted(db, user)
     keys = list(
         db.execute(
             select(ProjectScreenshot.storage_key)

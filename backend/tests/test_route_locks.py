@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import insert, text
 from sqlalchemy.orm import Session
 
+from app.consent.service import TERMS_VERSION, accept_terms
 from app.dependencies import get_db
 from app.identity.service import create_session
 from app.main import app, frontend_origin
@@ -55,12 +56,15 @@ def owner(db_engine):
             )
     with Session(db_engine) as db:
         token = create_session(db, user_id)
+        accept_terms(db, db.get(User, user_id), TERMS_VERSION)
         db.commit()
     try:
         yield {"profile_id": profile_id, "projects": projects, "token": token}
     finally:
         with db_engine.begin() as conn:
             conn.execute(text("DELETE FROM users WHERE id = :id"), {"id": user_id})
+            # The consent events outlive the user (ADR-0030).
+            conn.execute(text("DELETE FROM consent_events WHERE github_login = :l"), {"l": suffix})
 
 
 def _blocked_statement(db_engine, holder_pid: int) -> str:

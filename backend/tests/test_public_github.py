@@ -20,6 +20,7 @@ from app.models.github import (
     GitHubSyncJob,
     ProjectRepository,
 )
+from tests.conftest import CONSENT
 from tests.test_github_link_api import (
     GITHUB_ID,
     LOGIN,
@@ -69,7 +70,7 @@ def visitor(env, make_auth_client):
 
 def _publish_profile(http) -> None:
     http.patch("/api/v1/profile", json={"display_name": "Ann", "headline": "Dev"})
-    assert http.post("/api/v1/profile/publish").status_code == 200
+    assert http.post("/api/v1/profile/publish", json=CONSENT).status_code == 200
 
 
 def _slug(http) -> str:
@@ -622,7 +623,7 @@ class TestNoGitHubAndNoWrites:
 
         assert resp.status_code == 200, resp.text
         # Profile, contacts, projects, technologies, GitHub data.
-        assert len(statements) == 5
+        assert len(statements) == 6
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in statements)
         assert db_session.scalar(select(func.count()).select_from(GitHubSyncJob)) == jobs
 
@@ -662,7 +663,7 @@ class TestQueryCount:
         thirty_mixed = self._statements(env, visitor, db_session, slug)
 
         # Profile, contacts, projects, technologies, GitHub data.
-        assert one == thirty_linked == thirty_mixed == 5
+        assert one == thirty_linked == thirty_mixed == 6
 
 
 class TestProjectPage:

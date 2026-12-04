@@ -5,7 +5,7 @@ from sqlalchemy import select, text
 from sqlalchemy.exc import IntegrityError
 
 from app.models.identity import GitHubAccount, Profile, User
-from tests.conftest import login, make_github_transport
+from tests.conftest import CONSENT, login, make_github_transport
 
 PROFILE = "/api/v1/profile"
 PUBLISH = "/api/v1/profile/publish"
@@ -65,7 +65,8 @@ def client(auth_client):
 class TestOwnProfile:
     def test_get_returns_all_fields(self, client):
         body = client.get(PROFILE).json()
-        assert set(body) == PUBLIC_KEYS | {"status"}
+        assert set(body) == PUBLIC_KEYS | {"status", "distribution"}
+        assert body["distribution"] is None
         assert body["status"] == "PRIVATE"
         assert body["github_login"] == "testuser"
         assert body["avatar_url"] == "https://avatars.githubusercontent.com/u/10001?v=4"
@@ -177,7 +178,7 @@ class TestOwnProfile:
         bob.patch(PROFILE, json={"display_name": "Bob"})
 
         alice.patch(PROFILE, json={"display_name": "Alice", "headline": "A"})
-        alice.post(PUBLISH)
+        alice.post(PUBLISH, json=CONSENT)
 
         bob_body = bob.get(PROFILE).json()
         assert bob_body["slug"] == "bob"
@@ -208,7 +209,7 @@ class TestOwnProfile:
 class TestPublication:
     def test_publish_and_unpublish(self, client):
         _publishable(client)
-        assert client.post(PUBLISH).json()["status"] == "PUBLISHED"
+        assert client.post(PUBLISH, json=CONSENT).json()["status"] == "PUBLISHED"
         assert client.post(UNPUBLISH).json()["status"] == "PRIVATE"
 
     @pytest.mark.parametrize(
@@ -221,15 +222,15 @@ class TestPublication:
     )
     def test_incomplete_profile_cannot_be_published(self, client, payload, missing):
         client.patch(PROFILE, json=payload)
-        error = _error(client.post(PUBLISH), 422, "PROFILE_INCOMPLETE")
+        error = _error(client.post(PUBLISH, json=CONSENT), 422, "PROFILE_INCOMPLETE")
         assert error["details"] == {"missing_fields": missing}
         assert client.get(PROFILE).json()["status"] == "PRIVATE"
 
     def test_publish_is_idempotent(self, client, db_session):
         _publishable(client)
-        client.post(PUBLISH)
+        client.post(PUBLISH, json=CONSENT)
         updated_at = _profile_row(db_session, 10001).updated_at
-        resp = client.post(PUBLISH)
+        resp = client.post(PUBLISH, json=CONSENT)
         assert resp.status_code == 200 and resp.json()["status"] == "PUBLISHED"
         assert _profile_row(db_session, 10001).updated_at == updated_at
 
@@ -247,7 +248,7 @@ class TestPublication:
     )
     def test_required_fields_cannot_be_cleared_when_published(self, client, payload, missing):
         before = _publishable(client)
-        client.post(PUBLISH)
+        client.post(PUBLISH, json=CONSENT)
         error = _error(client.patch(PROFILE, json=payload), 422, "PROFILE_INCOMPLETE")
         assert error["details"] == {"missing_fields": missing}
         after = client.get(PROFILE).json()
@@ -256,7 +257,7 @@ class TestPublication:
 
     def test_published_profile_can_edit_other_fields(self, client):
         _publishable(client)
-        client.post(PUBLISH)
+        client.post(PUBLISH, json=CONSENT)
         resp = client.patch(PROFILE, json={"bio": "New bio", "headline": "Lead"})
         assert resp.status_code == 200
         assert resp.json()["headline"] == "Lead"
@@ -323,7 +324,7 @@ class TestPublicProfile:
     def _published(self, client) -> str:
         _publishable(client)
         client.patch(PROFILE, json={"bio": "About me", "location": "Berlin"})
-        return client.post(PUBLISH).json()["slug"]
+        return client.post(PUBLISH, json=CONSENT).json()["slug"]
 
     def test_published_profile_is_visible_with_exact_keys(self, client, make_auth_client):
         slug = self._published(client)
@@ -332,7 +333,7 @@ class TestPublicProfile:
         assert resp.status_code == 200
         body = resp.json()
         # Projects are covered in test_public_projects.py.
-        assert set(body) == PUBLIC_KEYS | {"featured", "other"}
+        assert set(body) == PUBLIC_KEYS | {"featured", "other", "distribution"}
         assert body == {
             "slug": slug,
             "display_name": "Ann Dev",
@@ -344,6 +345,7 @@ class TestPublicProfile:
             "contacts": [],
             "featured": [],
             "other": [],
+            "distribution": {"restrictions": {"mode": "NONE"}},
         }
         assert "test@example.com" not in resp.text
         assert "PUBLISHED" not in resp.text
