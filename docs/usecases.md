@@ -11,14 +11,14 @@
 ### UC-A1. Вход через GitHub OAuth
 
 - **Актор:** неаутентифицированный пользователь. **С релиза:** v1.
-- **Поток:** открывает `GET /api/v1/auth/github/login` → редирект на GitHub OAuth → GitHub редиректит на `GET /api/v1/auth/github/callback?code=…` → сервер обменивает code на access token → получает `github_user_id`, `github_login`, email → upsert `users` и `github_accounts` → удаляет просроченные `auth_sessions` всех пользователей → создаёт `auth_sessions`, пишет `token_hash` → устанавливает HttpOnly cookie → редирект на `/me`.
+- **Поток:** открывает `GET /api/v1/auth/github/login` → редирект на GitHub OAuth → GitHub редиректит на `GET /api/v1/auth/github/callback?code=…` → сервер обменивает code на access token → получает `github_user_id`, `github_login`, email → upsert `users` и `github_accounts` → удаляет просроченные `auth_sessions` всех пользователей и события согласий удалённых аккаунтов старше 3 лет после их `ACCOUNT_DELETED` → создаёт `auth_sessions`, пишет `token_hash` → устанавливает HttpOnly cookie → редирект на `/me`.
 - **Отклонения:** любая ошибка callback — редирект на `/login?error=<CODE>` (`ACCESS_DENIED`, `INVALID_STATE`, `MISSING_CODE`, `OAUTH_CODE_INVALID`, `GITHUB_UNAVAILABLE`, `RATE_LIMITED`, `INTERNAL_ERROR`), экран входа показывает текст по коду. Больше 20 запросов `login` и `callback` в минуту с одного IP → `RATE_LIMITED` («Слишком много попыток входа. Подождите минуту и попробуйте снова.»), `state` не выдаётся и не проверяется.
-- **ADR:** [ADR-0012](release/v1/adr/0012-github-oauth-only.md), [ADR-0024](release/v1/adr/0024-rate-limit-in-process.md) — лимит.
+- **ADR:** [ADR-0012](release/v1/adr/0012-github-oauth-only.md), [ADR-0024](release/v1/adr/0024-rate-limit-in-process.md) — лимит, [ADR-0030](release/v1/adr/0030-consent-to-distribution.md) — срок событий согласий.
 
 ### UC-A2. Получение текущего пользователя
 
 - **Актор:** аутентифицированный пользователь. **С релиза:** v1.
-- **Поток:** `GET /api/v1/auth/me` → сервер читает cookie → проверяет `token_hash` в `auth_sessions` → возвращает `{id, github_login, email}`.
+- **Поток:** `GET /api/v1/auth/me` → сервер читает cookie → проверяет `token_hash` в `auth_sessions` → возвращает `{id, github_login, email, profile_slug, terms_accepted}`; `terms_accepted` — принята ли текущая версия пользовательского соглашения.
 - **Отклонения:** нет cookie или сессия не найдена → `401 UNAUTHORIZED`.
 
 ### UC-A3. Выход
@@ -30,9 +30,16 @@
 ### UC-A4. Удаление аккаунта
 
 - **Актор:** аутентифицированный пользователь. **С релиза:** v1.
-- **Поток:** кабинет → «Удалить аккаунт» → в диалоге ввести свой логин → «Удалить навсегда» → `DELETE /api/v1/auth/me` → блокировка профиля → удаление `users`; каскадом уходят профиль, контакты, проекты, скриншоты, технологии проектов, витрина, привязки репозиториев, сессии и `github_accounts` → коммит → удаление файлов скриншотов из тома `media` → строка лога `account deleted user_id=<uuid>` → очистка cookie → `204` → переход на `/login`. Общие строки `github_repositories` остаются. Повторный вход через GitHub создаёт новый пустой аккаунт.
+- **Поток:** кабинет → «Удалить аккаунт» → в диалоге ввести свой логин → «Удалить навсегда» → `DELETE /api/v1/auth/me` → блокировка профиля → событие `ACCOUNT_DELETED` в `consent_events` → удаление `users`; каскадом уходят профиль, контакты, проекты, скриншоты, технологии проектов, витрина, привязки репозиториев, сессии и `github_accounts` → коммит → удаление файлов скриншотов из тома `media` → строка лога `account deleted user_id=<uuid>` → очистка cookie → `204` → переход на `/login`. Общие строки `github_repositories` остаются; события согласий остаются с `user_id = NULL` на 3 года. Повторный вход через GitHub создаёт новый пустой аккаунт.
 - **Отклонения:** нет сессии → `401 UNAUTHORIZED`; чужой Origin → `403 CSRF_ORIGIN_INVALID`. Файл, который не удалось удалить, пишется в лог и убирается `app.media.sweep`.
-- **ADR:** [ADR-0028](release/v1/adr/0028-account-deletion-hard-and-immediate.md).
+- **ADR:** [ADR-0028](release/v1/adr/0028-account-deletion-hard-and-immediate.md), [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
+
+### UC-A5. Принятие пользовательского соглашения
+
+- **Актор:** аутентифицированный пользователь. **С релиза:** v1 (бэкенд — 9.9b; экран — 9.9e).
+- **Поток:** `POST /api/v1/auth/me/terms` с `{"version": "1"}` → событие `TERMS_ACCEPTED` с версией, `github_user_id` и логином → `204`. Повторно с принятой версией — `204` без новой записи.
+- **Отклонения:** другая версия → `409 CONSENT_VERSION_OUTDATED`. Пока текущая версия не принята, любой `POST`, `PATCH`, `DELETE` под `/profile`, `/projects`, `/integrations/github` → `403 TERMS_NOT_ACCEPTED`; чтение, выход и удаление аккаунта работают. Новая версия соглашения снова требует принятия.
+- **ADR:** [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 
 ---
 
@@ -48,15 +55,16 @@
 ### UC-B2. Публикация профиля
 
 - **Актор:** аутентифицированный владелец профиля. **С релиза:** v1.
-- **Поток:** `POST /api/v1/profile/publish` → проверяет наличие `display_name` и `headline` → устанавливает `status = PUBLISHED` → `200`.
-- **Отклонения:** профиль неполный → `422 PROFILE_INCOMPLETE`; уже опубликован → `200` (идемпотентно).
-- **ADR:** [ADR-0005](release/v1/adr/0005-project-lifecycle-visibility.md).
+- **Поток:** `POST /api/v1/profile/publish` с согласием на распространение `{version, categories, restrictions}` → под блокировкой профиля проверяет версию текста, обязательные категории (`DISPLAY_NAME`, `HEADLINE`, `GITHUB_LOGIN`), наличие `display_name` и `headline` → в одной транзакции `DISTRIBUTION_GRANTED` в `consent_events` и `status = PUBLISHED` → `200` с `distribution` (категории, ограничения, версия, дата). Повтор с тем же согласием ничего не пишет; с другими категориями или ограничениями — новое согласие (так же отзывают часть категорий).
+- **Отклонения:** соглашение не принято → `403 TERMS_NOT_ACCEPTED`; версия устарела → `409 CONSENT_VERSION_OUTDATED`; нет обязательных категорий → `422 CONSENT_CATEGORIES_REQUIRED` с `missing_categories`; неизвестная категория, повтор, `SET` без единого ограничения → `422 VALIDATION_ERROR`; профиль неполный → `422 PROFILE_INCOMPLETE`.
+- **ADR:** [ADR-0005](release/v1/adr/0005-project-lifecycle-visibility.md), [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 
 ### UC-B3. Снятие профиля с публикации
 
 - **Актор:** аутентифицированный владелец профиля. **С релиза:** v1.
-- **Поток:** `POST /api/v1/profile/unpublish` → устанавливает `status = PRIVATE` → `200`.
-- **Отклонения:** уже `PRIVATE` → `200` (идемпотентно).
+- **Поток:** `POST /api/v1/profile/unpublish` → `DISTRIBUTION_REVOKED` (отзыв согласия целиком) → `status = PRIVATE` → `200` с `distribution: null`. Аккаунт, профиль и проекты остаются.
+- **Отклонения:** уже `PRIVATE` → `200` без записи (идемпотентно).
+- **ADR:** [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 
 ### UC-B4. Контакты профиля
 
@@ -65,6 +73,13 @@
 - **Отклонения:** `422 VALIDATION_ERROR` — `null` вместо списка; больше 7 контактов (`too_long`), больше 3 `OTHER` (`too_many_other_contacts`), повтор стандартного типа (`duplicate_contact_type`) — `loc` `["body","contacts"]`; неверное значение (`invalid_email`, `invalid_telegram`, `invalid_linkedin`, `invalid_phone`, `invalid_url`, `string_too_short`, `string_too_long`) или название (`missing`, `label_not_allowed`) — `loc` `["body","contacts",i,"value"|"label"]`; присланный `url` — `extra_forbidden`. Введённые значения в ответ не попадают. Недопустимый Origin → `403 CSRF_ORIGIN_INVALID`.
 - **Кабинет:** блок «Контакты» в форме профиля, общая «Сохранить». Поля «Email», «Telegram», «LinkedIn», «Телефон» и до трёх строк «+ Другие способы связи» («Название», «Ссылка», «Удалить»). Пустые поля и пустые строки не отправляются; список уходит, только если изменился. После сохранения поля показывают значения из ответа и подпись «Сохранено как: …». Ошибка значения — под своим полем (например, «Укажите номер с плюсом, например +79991234567.»); ошибка списка — общее сообщение с кодом запроса.
 - **ADR:** [ADR-0020](release/v1/adr/0020-contacts-separate-table.md).
+
+### UC-B5. Удаление контакта оператором по жалобе
+
+- **Актор:** оператор на сервере. **С релиза:** v1 (9.9b).
+- **Поток:** жалоба на ящик оператора → `python -m app.profile.remove_contact <slug> <type>` → под блокировкой профиля удаляются все контакты этого типа (`OTHER` — все другие ссылки) → строка лога `contact removed by operator profile_id=… type=…` без значения. Владелец может добавить контакт снова, если жалоба не подтвердилась. Порядок — в `DEPLOY.md`.
+- **Отклонения:** профиля нет → `no such profile`; неизвестный тип → подсказка по использованию, код 2.
+- **ADR:** [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 
 ---
 
@@ -154,9 +169,9 @@
 ### UC-E1. Просмотр публичного профиля
 
 - **Актор:** любой посетитель. **С релиза:** v1.
-- **Поток:** `GET /api/v1/public/profiles/{slug}` → проверяет `status = PUBLISHED` → возвращает публичный DTO: профиль, контакты (`EMAIL` и `PHONE` — без `value` и `url`), список проектов (`PUBLISHED + PUBLIC`), витрина, данные GitHub (если синхронизированы) — батчевыми запросами без вызова GitHub API.
-- **Отклонения:** профиль не найден, `PRIVATE` или slug некорректный → `404 NOT_FOUND`, одинаковый для всех случаев.
-- **ADR:** [ADR-0019](release/v1/adr/0019-public-github-on-cards.md), [ADR-0013](release/v1/adr/0013-profile-patch-origin-check.md), [ADR-0020](release/v1/adr/0020-contacts-separate-table.md).
+- **Поток:** `GET /api/v1/public/profiles/{slug}` → проверяет `status = PUBLISHED` и действующее согласие на распространение → возвращает публичный DTO, отфильтрованный по категориям согласия (без категории — `null`, контакт пропускается, без `PROJECTS` списки проектов пустые), с `distribution.restrictions` — условиями распространения: профиль, контакты (`EMAIL` и `PHONE` — без `value` и `url`), список проектов (`PUBLISHED + PUBLIC`), витрина, данные GitHub (если синхронизированы) — батчевыми запросами без вызова GitHub API.
+- **Отклонения:** профиль не найден, `PRIVATE`, опубликован без согласия или slug некорректный → `404 NOT_FOUND`, одинаковый для всех случаев.
+- **ADR:** [ADR-0019](release/v1/adr/0019-public-github-on-cards.md), [ADR-0013](release/v1/adr/0013-profile-patch-origin-check.md), [ADR-0020](release/v1/adr/0020-contacts-separate-table.md), [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 
 ### UC-E2. Данные GitHub на карточке проекта
 
@@ -169,15 +184,15 @@
 
 - **Актор:** любой посетитель. **С релиза:** v1 (бэкенд — C.1; кнопки «Показать email» и «Показать телефон» — C.2).
 - **Поток:** `GET /api/v1/public/profiles/{slug}/contacts?type=EMAIL|PHONE` без сессии → профиль `PUBLISHED` и контакт этого типа есть → `200 {type, value, url}` с `Cache-Control: no-store`.
-- **Отклонения:** профиль не найден, `PRIVATE`, slug некорректный или контакта нет → тот же `404 NOT_FOUND`, что у UC-E1; другой `type` или его нет → `422 VALIDATION_ERROR`. Больше 10 запросов в минуту или 50 в час с одного IP, `404` тоже считаются → `429 RATE_LIMITED` с `Retry-After`; на странице — тот же текст ошибки и «Повторить».
+- **Отклонения:** профиль не найден, `PRIVATE`, slug некорректный, контакта нет или согласие без его категории (`EMAIL`, `PHONE`) → тот же `404 NOT_FOUND`, что у UC-E1; другой `type` или его нет → `422 VALIDATION_ERROR`. Больше 10 запросов в минуту или 50 в час с одного IP, `404` тоже считаются → `429 RATE_LIMITED` с `Retry-After`; на странице — тот же текст ошибки и «Повторить».
 - **Страница:** в секции «Контакты» кнопка «Показать email» или «Показать телефон» → «Загрузка…» → ссылка `mailto:` или `tel:`. Любая ошибка, включая ответ другого типа или с другой ссылкой, — «Не удалось получить email.» / «Не удалось получить телефон.» и «Повторить». Значения нет в HTML страницы и в JSON профиля.
 - **ADR:** [ADR-0020](release/v1/adr/0020-contacts-separate-table.md), [ADR-0024](release/v1/adr/0024-rate-limit-in-process.md) — лимит.
 
 ### UC-E4. Просмотр публичной страницы проекта
 
 - **Актор:** любой посетитель. **С релиза:** v1 (бэкенд — 4.3; страница `/u/{slug}/projects/{id}` — 4.6).
-- **Поток:** `GET /api/v1/public/profiles/{slug}/projects/{id}` без сессии → профиль `PUBLISHED`, проект его владельца в `PUBLISHED + PUBLIC` → `200`: поля проекта (с `description`, `problem`, `results`, `contribution`), технологии, `demo_url`, скриншоты по порядку (`url`, `caption`, `width`, `height` — без id), тот же объект `github`, что на карточке (UC-E2), и `owner` (`slug`, `display_name`, `avatar_url`) — пятью запросами без вызова GitHub API.
-- **Отклонения:** профиль не найден или `PRIVATE`, проект другого пользователя, черновик, архивный или скрытый проект, некорректный id → тот же `404 NOT_FOUND`, что у UC-E1.
+- **Поток:** `GET /api/v1/public/profiles/{slug}/projects/{id}` без сессии → профиль `PUBLISHED`, проект его владельца в `PUBLISHED + PUBLIC` → `200`: поля проекта (с `description`, `problem`, `results`, `contribution`), технологии, `demo_url`, скриншоты по порядку (`url`, `caption`, `width`, `height` — без id), тот же объект `github`, что на карточке (UC-E2), и `owner` (`slug`, `display_name`, `avatar_url` — `null` без категории `AVATAR`) — шестью запросами без вызова GitHub API.
+- **Отклонения:** профиль не найден или `PRIVATE`, проект другого пользователя, черновик, архивный или скрытый проект, некорректный id, согласие без `PROJECTS` → тот же `404 NOT_FOUND`, что у UC-E1.
 - **ADR:** [ADR-0019](release/v1/adr/0019-public-github-on-cards.md), [ADR-0022](release/v1/adr/0022-media-on-host-volume.md), [ADR-0023](release/v1/adr/0023-demo-link-without-iframe.md).
 
 ### UC-E5. Учёт просмотра или клика на публичной странице

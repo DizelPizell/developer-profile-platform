@@ -981,6 +981,10 @@ Step 9.9a: the legal part in documents, from the lawyer's answers of 2026-12-03 
 
 
 
+Step 9.9b: consents in the backend — consent_events (only inserted, user_id SET NULL on account deletion, kept 3 years after ACCOUNT_DELETED and purged at each sign-in by github_user_id); POST /auth/me/terms and terms_accepted in GET /auth/me; require_terms on the profile, projects and GitHub routers answering 403 TERMS_NOT_ACCEPTED to any change before the current terms; POST /profile/publish with {version, categories, restrictions} (409 CONSENT_VERSION_OUTDATED, 422 CONSENT_CATEGORIES_REQUIRED), unpublish as the withdrawal; every public answer filtered by the categories in app/consent/public.py with a test holding the field lists to the DTOs, a PUBLISHED profile without a consent answering 404; distribution in both profile responses; python -m app.profile.remove_contact and the complaint procedure in DEPLOY.md (ADR-0030)
+
+
+
 Not yet started:
 
 
@@ -989,7 +993,7 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
-the legal part — steps 9.9b (consents in the backend), 9.9c (avatar, backups, deletion journal, logs), 9.9d (mockups), 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
+the legal part — steps 9.9c (avatar, backups, deletion journal, logs), 9.9d (mockups), 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
 
 
 
@@ -997,7 +1001,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a and 9.9a are done. The next step is 9.9b (consents in the backend, ADR-0030). Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a and 9.9b are done. The next step is 9.9c (avatar, backups, deletion journal, logs; ADR-0031, ADR-0032). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 
