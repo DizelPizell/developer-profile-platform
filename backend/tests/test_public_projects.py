@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import event, select
 
 from app.models.identity import User
-from tests.conftest import login, make_github_transport
+from tests.conftest import CONSENT, login, make_github_transport
 from tests.test_projects import COMPLETE, PROJECTS, _create, _error, _published, _url
 
 PUBLIC = "/api/v1/public/profiles"
@@ -23,7 +23,7 @@ SECRET_TEXT = {
 def client(auth_client):
     login(auth_client)
     auth_client.patch("/api/v1/profile", json={"display_name": "Ann", "headline": "Dev"})
-    assert auth_client.post("/api/v1/profile/publish").status_code == 200
+    assert auth_client.post("/api/v1/profile/publish", json=CONSENT).status_code == 200
     return auth_client
 
 
@@ -151,7 +151,7 @@ class TestVisibility:
         _feature(client, b, a)
         before = _public(visitor, slug)
         client.post("/api/v1/profile/unpublish")
-        client.post("/api/v1/profile/publish")
+        client.post("/api/v1/profile/publish", json=CONSENT)
         assert _public(visitor, slug) == before
         assert _ids(before["featured"]) == [b["id"], a["id"]]
         assert _ids(before["other"]) == [c["id"]]
@@ -224,4 +224,4 @@ class TestQueryCount:
         thirty = self._count(visitor, slug, db_session)
         # Profile, contacts, projects, technologies, GitHub data: also rules out a
         # listener that never fired.
-        assert thirty == one == 5
+        assert thirty == one == 6

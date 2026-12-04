@@ -3,11 +3,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_user, get_db
+from app.consent import service as consent_service
+from app.consent.public import CONTACT_CATEGORIES, OWNER_FIELDS, PROFILE_FIELDS, allows, shown
+from app.consent.schemas import DistributionGrant, OwnDistribution, PublicDistribution
+from app.dependencies import get_current_user, get_db, require_terms
 from app.errors import AppError
 from app.github import service as github_service
 from app.media import storage
-from app.models.identity import Profile, User
+from app.models.consent import ConsentEvent
+from app.models.identity import GitHubAccount, Profile, User
 from app.profile import service
 from app.profile.contacts import contact_url
 from app.profile.schemas import (
@@ -29,7 +33,7 @@ from app.projects.schemas import (
 )
 from app.rate_limit import limit_contacts
 
-router = APIRouter(prefix="/profile", tags=["profile"])
+router = APIRouter(prefix="/profile", tags=["profile"], dependencies=[Depends(require_terms)])
 public_router = APIRouter(prefix="/public/profiles", tags=["public"])
 
 # Shown publicly only on request, through GET /public/profiles/{slug}/contacts (ADR-020).
@@ -41,8 +45,26 @@ def _not_found() -> AppError:
     return AppError("NOT_FOUND", "Not Found", 404)
 
 
+def _public(db: Session, slug: str) -> tuple[Profile, User, GitHubAccount | None, ConsentEvent]:
+    """A PUBLISHED profile and the consent in force; 404 for anything else. A
+    profile published without a consent is not distributed (ADR-0030, ч. 5)."""
+    found = service.get_public_profile(db, slug)
+    consent = found and consent_service.current_distribution(db, found[1].id)
+    if not consent:
+        raise _not_found()
+    return (*found, consent)
+
+
 def _own_profile_response(db: Session, profile: Profile, user: User) -> OwnProfileResponse:
+    consent = consent_service.current_distribution(db, user.id)
     return OwnProfileResponse(
+        distribution=consent
+        and OwnDistribution(
+            version=consent.text_version,
+            categories=consent.categories,
+            restrictions=consent.restrictions,
+            granted_at=consent.created_at,
+        ),
         contacts=[
             Contact(type=t, value=v, label=label, url=contact_url(t, v))
             for t, v, label in service.contacts(db, profile.id)
@@ -81,10 +103,17 @@ def update_profile(
 
 @router.post("/publish")
 def publish_profile(
-    db: Session = Depends(get_db), user: User = Depends(get_current_user)
+    payload: DistributionGrant,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
 ) -> OwnProfileResponse:
+    """Publication is the consent to distribution (ADR-0030, п. 15): recorded with
+    the PUBLISHED status under the profile lock; the same consent again records
+    nothing."""
     profile = service.get_own_profile(db, user, for_update=True)
+    consent_service.check_grant(payload)
     service.publish(db, profile)
+    consent_service.grant_distribution(db, user, payload)
     db.commit()
     return _own_profile_response(db, profile, user)
 
@@ -94,6 +123,8 @@ def unpublish_profile(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> OwnProfileResponse:
     profile = service.get_own_profile(db, user, for_update=True)
+    # The withdrawal of the consent as a whole (ADR-0030, п. 16).
+    consent_service.revoke_distribution(db, user)
     service.unpublish(db, profile)
     db.commit()
     return _own_profile_response(db, profile, user)
@@ -101,10 +132,8 @@ def unpublish_profile(
 
 @public_router.get("/{slug}")
 def get_public_profile(slug: str, db: Session = Depends(get_db)) -> PublicProfileResponse:
-    found = service.get_public_profile(db, slug)
-    if found is None:
-        raise _not_found()
-    profile, user, github_account = found
+    profile, user, github_account, consent = _public(db, slug)
+    categories = consent.categories
 
     # One query for any number of contacts; email and phone only say they exist.
     public_contacts = [
@@ -112,10 +141,11 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)) -> PublicProfil
         if t in _ON_REQUEST
         else PublicContact(type=t, value=v, label=label, url=contact_url(t, v))
         for t, v, label in service.contacts(db, profile.id)
+        if allows(categories, CONTACT_CATEGORIES[t])
     ]
 
     # Three queries for any number of projects, technologies and repositories.
-    rows = projects_service.public_projects(db, user.id)
+    rows = projects_service.public_projects(db, user.id) if allows(categories, "PROJECTS") else []
     project_ids = [row.id for row in rows]
     names = projects_service.technology_names(db, project_ids)
     github = github_service.public_github(db, project_ids)
@@ -136,16 +166,23 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)) -> PublicProfil
             featured.append(PublicFeaturedProject(**card, position=row.position))
 
     return PublicProfileResponse(
-        slug=profile.slug,
-        display_name=profile.display_name,
-        headline=profile.headline,
-        bio=profile.bio,
-        location=profile.location,
-        avatar_url=github_account.avatar_url if github_account else None,
-        github_login=user.github_login,
-        contacts=public_contacts,
-        featured=featured,
-        other=other,
+        **shown(
+            categories,
+            PROFILE_FIELDS,
+            {
+                "slug": profile.slug,
+                "display_name": profile.display_name,
+                "headline": profile.headline,
+                "bio": profile.bio,
+                "location": profile.location,
+                "avatar_url": github_account.avatar_url if github_account else None,
+                "github_login": user.github_login,
+                "contacts": public_contacts,
+                "featured": featured,
+                "other": other,
+                "distribution": PublicDistribution(restrictions=consent.restrictions),
+            },
+        )
     )
 
 
@@ -158,8 +195,10 @@ def get_public_contact(
 ) -> PublicContactValue:
     """The value of the profile's email or phone, asked for by a click (ADR-020),
     limited per IP (ADR-024)."""
-    found = service.get_public_profile(db, slug)
-    value = found and service.contact_value(db, found[0].id, contact_type)
+    profile, _, _, consent = _public(db, slug)
+    value = allows(consent.categories, CONTACT_CATEGORIES[contact_type]) and service.contact_value(
+        db, profile.id, contact_type
+    )
     if not value:
         raise _not_found()
     response.headers["Cache-Control"] = "no-store"
@@ -172,13 +211,15 @@ def get_public_project(
 ) -> PublicProjectPage:
     """The public project page (step 4.3): one 404 for an unknown or private profile,
     another owner's project and a project that is not PUBLISHED + PUBLIC."""
-    found = service.get_public_profile(db, slug)
-    project = found and projects_service.get_public_project(db, found[1].id, project_id)
+    profile, user, github_account, consent = _public(db, slug)
+    # Without PROJECTS the page is one more unknown address (ADR-0030, п. 11).
+    project = allows(consent.categories, "PROJECTS") and projects_service.get_public_project(
+        db, user.id, project_id
+    )
     if not project:
         raise _not_found()
-    profile, _, github_account = found
 
-    # Five queries in all, whatever the number of screenshots and technologies.
+    # Six queries in all, whatever the number of screenshots and technologies.
     return PublicProjectPage(
         id=project.id,
         title=project.title,
@@ -198,8 +239,14 @@ def get_public_project(
         ],
         github=github_service.public_github(db, [project.id]).get(project.id),
         owner=PublicProjectOwner(
-            slug=profile.slug,
-            display_name=profile.display_name,
-            avatar_url=github_account.avatar_url if github_account else None,
+            **shown(
+                consent.categories,
+                OWNER_FIELDS,
+                {
+                    "slug": profile.slug,
+                    "display_name": profile.display_name,
+                    "avatar_url": github_account.avatar_url if github_account else None,
+                },
+            )
         ),
     )

@@ -19,7 +19,7 @@ from app.models.github import ProjectRepository
 from app.models.identity import Profile, User
 from app.models.projects import Project
 from app.projects import service as project_service
-from tests.conftest import wait_until_blocked
+from tests.conftest import CONSENT, wait_until_blocked
 from tests.test_github_link_api import (
     BODY_MARKER,
     GITHUB_ID,
@@ -146,7 +146,7 @@ def test_own_repository_is_imported_as_a_draft_private_project(env, db_session):
 def test_imported_project_is_in_the_cabinet_and_not_on_the_public_profile(env, make_auth_client):
     env.github.add(_repo(1))
     env.http.patch("/api/v1/profile", json={"display_name": "Ann", "headline": "Dev"})
-    assert env.http.post("/api/v1/profile/publish").status_code == 200
+    assert env.http.post("/api/v1/profile/publish", json=CONSENT).status_code == 200
     slug = env.http.get("/api/v1/profile").json()["slug"]
 
     body = _import(env.http, 1).json()

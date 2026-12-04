@@ -8,7 +8,7 @@ from PIL import Image
 from sqlalchemy import event
 
 from app.settings import settings
-from tests.conftest import login, make_github_transport
+from tests.conftest import CONSENT, login, make_github_transport
 from tests.test_projects import COMPLETE, _create, _error, _published, _url
 
 PUBLIC = "/api/v1/public/profiles"
@@ -41,7 +41,7 @@ def media_root(tmp_path, monkeypatch):
 def client(auth_client):
     login(auth_client)
     auth_client.patch("/api/v1/profile", json={"display_name": "Ann", "headline": "Dev"})
-    assert auth_client.post("/api/v1/profile/publish").status_code == 200
+    assert auth_client.post("/api/v1/profile/publish", json=CONSENT).status_code == 200
     return auth_client
 
 
@@ -186,7 +186,7 @@ class TestNotFound:
         other = make_auth_client(make_github_transport(github_user_id=20002, github_login="other"))
         login(other)
         other.patch("/api/v1/profile", json={"display_name": "Bob", "headline": "Dev"})
-        assert other.post("/api/v1/profile/publish").status_code == 200
+        assert other.post("/api/v1/profile/publish", json=CONSENT).status_code == 200
         foreign = _published(other)
         self._not_found(visitor, slug, foreign["id"])
         other_slug = other.get("/api/v1/profile").json()["slug"]
@@ -209,7 +209,7 @@ class TestQueryCount:
         assert resp.status_code == 200, resp.text
         return seen
 
-    def test_five_selects_for_1_and_6_screenshots(self, client, visitor, slug, db_session):
+    def test_six_selects_for_1_and_6_screenshots(self, client, visitor, slug, db_session):
         project = _published(client, technologies=["A", "B", "C"])
         _upload(client, project, "red")
         one = self._statements(visitor, db_session, slug, project)
@@ -217,5 +217,5 @@ class TestQueryCount:
             _upload(client, project, color)
         six = self._statements(visitor, db_session, slug, project)
         # Profile, project, technologies, screenshots, GitHub data.
-        assert len(one) == len(six) == 5
+        assert len(one) == len(six) == 6
         assert all(statement.lstrip().upper().startswith("SELECT") for statement in six)

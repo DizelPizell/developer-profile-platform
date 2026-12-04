@@ -281,7 +281,7 @@ class TestMeResponse:
     def test_exact_response_keys(self, auth_client):
         _login(auth_client)
         body = auth_client.get(ME).json()
-        assert set(body) == {"id", "github_login", "email", "profile_slug"}
+        assert set(body) == {"id", "github_login", "email", "profile_slug", "terms_accepted"}
 
     def test_expired_session_returns_401(self, auth_client, db_session):
         token = _login(auth_client)
