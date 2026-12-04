@@ -1,6 +1,6 @@
 # ADR-0021: В продакшне фронтенд и API работают на одном origin за Nginx на одном хосте
 
-- **Статус:** принято 2026-11-17
+- **Статус:** принято 2026-11-17; частично заменено [ADR-0031](0031-data-in-russia-short-retention.md) — хост в России, журналы доступа без IP
 - **Релиз:** v1
 - **Связано:** [0012](0012-github-oauth-only.md) — cookie сессии и OAuth callback; [0013](0013-profile-patch-origin-check.md) — Origin-проверка и CORS; [0014](0014-nextjs-ssr-public.md) — SSR ходит в API из Server Components; [0018](0018-github-sync-v1.md) — сервис `github-worker`; [0020](0020-contacts-separate-table.md) — ручка раскрытия контактов и rate limit в 8.3
 

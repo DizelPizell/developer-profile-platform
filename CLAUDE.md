@@ -977,6 +977,10 @@ Phase 7 step 7.4b: the analytics screen /me/analytics — the third cabinet tab 
 
 
 
+Step 9.9a: the legal part in documents, from the lawyer's answers of 2026-12-03 — publication by a consent to distribution with categories (display name, headline and GitHub login required) and restrictions (NONE or SET), the terms accepted after the first sign-in, consent_events append-only and kept 3 years after the account is deleted (ADR-0030); the host and backups in Russia, restic snapshots for 30 days (--keep-within 30d), access logs without IP, a deletion journal outside the database replayed after restore (ADR-0031); the avatar copied into media at sign-in (ADR-0032); ADR-0020, 0021, 0026 and 0028 partially replaced; documents only, no code
+
+
+
 Not yet started:
 
 
@@ -985,13 +989,15 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
+the legal part — steps 9.9b (consents in the backend), 9.9c (avatar, backups, deletion journal, logs), 9.9d (mockups), 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
+
 
 
 Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7 and 9.8a are done. Step 9.8a is done. Step 9.8b (the launch) is deferred by the owner until production, with its legal part undecided; the next step is the owner's choice. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a and 9.9a are done. The next step is 9.9b (consents in the backend, ADR-0030). Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 
