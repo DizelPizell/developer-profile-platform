@@ -6,6 +6,8 @@ import httpx
 from app.errors import AppError
 
 _TIMEOUT = httpx.Timeout(10.0)
+# The avatar is fetched after the session is committed; sign-in waits at most this.
+_AVATAR_TIMEOUT = httpx.Timeout(5.0)
 
 
 _MAX_AVATAR_URL = 2048
@@ -117,6 +119,18 @@ class GitHubOAuthClient:
             email=email if isinstance(email, str) else None,
             avatar_url=_avatar_url(data.get("avatar_url")),
         )
+
+    def get_avatar(self, url: str, max_bytes: int) -> bytes:
+        """The avatar image (ADR-0032). Raises httpx.HTTPError, or ValueError above
+        max_bytes; the caller logs neither the URL nor the body."""
+        with self._client.stream("GET", url, timeout=_AVATAR_TIMEOUT) as response:
+            response.raise_for_status()
+            data = bytearray()
+            for chunk in response.iter_bytes():
+                data += chunk
+                if len(data) > max_bytes:
+                    raise ValueError("avatar too large")
+        return bytes(data)
 
 
 def get_github_client() -> Generator[GitHubOAuthClient]:

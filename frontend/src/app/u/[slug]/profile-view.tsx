@@ -4,7 +4,7 @@ import Link from "next/link";
 import { PixelAvatar } from "@/components/pixel-avatar";
 import { SectionHeading } from "@/components/section-heading";
 import { Button } from "@/components/ui/button";
-import type { PublicFeaturedProject, PublicProfile, PublicProject } from "@/lib/api";
+import { mediaUrl, type PublicFeaturedProject, type PublicProfile, type PublicProject } from "@/lib/api";
 
 import { AnalyticsTracker } from "./analytics-tracker";
 import { ProfileContacts } from "./profile-contacts";
@@ -17,8 +17,8 @@ const FEATURED_TECHNOLOGIES = 3;
 // Public profile per public-profile.png, only the blocks that have API data
 // (DESIGN.md). Every value is rendered as React text, never as HTML.
 export function ProfileView({ profile }: { profile: PublicProfile }) {
-  // Only an https avatar is loaded; anything else falls back to the pixel avatar.
-  const avatarUrl = profile.avatar_url?.startsWith("https://") ? profile.avatar_url : null;
+  // Only our copy on /media is loaded (ADR-0032); anything else falls back to the pixel avatar.
+  const avatarUrl = profile.avatar_url ? mediaUrl(profile.avatar_url) : null;
   const hasProjects = profile.featured.length > 0 || profile.other.length > 0;
   const hasContacts = profile.contacts.length > 0;
 
@@ -31,7 +31,7 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
         <section className="flex flex-col gap-8 bg-panel px-8 py-8 shadow-panel sm:flex-row sm:items-center">
           <figure className="flex shrink-0 flex-col items-center gap-2">
             {avatarUrl ? (
-              // A GitHub avatar; next/image would need a remote host config.
+              // Our copy of the GitHub avatar; a plain img, as for screenshots.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={avatarUrl}

@@ -114,12 +114,15 @@ services:
       - trap exit TERM; while :; do daily.sh; sleep 86400 & wait $${!}; done
     volumes:
       - media:/srv/media:ro
+      # The deletions journal (ADR-0031): backed up, for a new host after a loss.
+      - deletions:/srv/deletions:ro
     depends_on:
       postgres:
         condition: service_healthy
 
   # Only by hand, with backend and github-worker stopped: `docker compose run
-  # --rm restore [snapshot]` (DEPLOY.md, "Восстановление"). Writes the volume.
+  # --rm restore [snapshot]` (DEPLOY.md, "Восстановление"). Writes the media
+  # volume, and the deletions journal only when it is empty (a new host).
   restore:
     image: ${COMPOSE_PROJECT_NAME}-backup
     pull_policy: never
@@ -129,6 +132,7 @@ services:
     entrypoint: ["restore.sh"]
     volumes:
       - media:/srv/media
+      - deletions:/srv/deletions
     depends_on:
       postgres:
         condition: service_healthy

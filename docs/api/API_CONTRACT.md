@@ -100,6 +100,8 @@ A blank `value` gives `string_too_short`; a `label` on a standard type gives `la
 
 `OwnProfileResponse` (also the response of publish and unpublish):
 
+`avatar_url` here, in `PublicProfileResponse` and in `owner` of the public project page is our copy on the site's origin, `/media/avatars/<uuid>/<uuid>.webp`, made at each sign-in, or `null` while there is none (ADR-0032). GitHub's address is never returned.
+
 ```json
 {
   "slug": "string",

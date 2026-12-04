@@ -1133,7 +1133,7 @@ components:
         headline: {type: string, nullable: true}
         bio: {type: string, nullable: true}
         location: {type: string, nullable: true}
-        avatar_url: {type: string, nullable: true}
+        avatar_url: {type: string, nullable: true, description: "Our copy, /media/avatars/<uuid>/<uuid>.webp (ADR-0032); never GitHub's address."}
         github_login: {type: string}
         contacts:
           type: array
@@ -1152,7 +1152,7 @@ components:
         headline: {type: string, nullable: true}
         bio: {type: string, nullable: true}
         location: {type: string, nullable: true}
-        avatar_url: {type: string, nullable: true}
+        avatar_url: {type: string, nullable: true, description: "Our copy, /media/avatars/<uuid>/<uuid>.webp (ADR-0032); never GitHub's address."}
         github_login: {type: string}
         contacts:
           type: array
@@ -1266,7 +1266,7 @@ components:
       properties:
         slug: {type: string}
         display_name: {type: string}
-        avatar_url: {type: string, nullable: true}
+        avatar_url: {type: string, nullable: true, description: "Our copy, /media/avatars/<uuid>/<uuid>.webp (ADR-0032); never GitHub's address."}
     PublicFeaturedProject:
       allOf:
         - {$ref: "#/components/schemas/PublicProject"}

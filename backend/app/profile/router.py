@@ -45,6 +45,11 @@ def _not_found() -> AppError:
     return AppError("NOT_FOUND", "Not Found", 404)
 
 
+def _avatar(account: GitHubAccount | None) -> str | None:
+    # Our copy only; GitHub's address is never given out (ADR-0032).
+    return storage.url(account.avatar_key) if account and account.avatar_key else None
+
+
 def _public(db: Session, slug: str) -> tuple[Profile, User, GitHubAccount | None, ConsentEvent]:
     """A PUBLISHED profile and the consent in force; 404 for anything else. A
     profile published without a consent is not distributed (ADR-0030, ч. 5)."""
@@ -75,7 +80,7 @@ def _own_profile_response(db: Session, profile: Profile, user: User) -> OwnProfi
         headline=profile.headline,
         bio=profile.bio,
         location=profile.location,
-        avatar_url=user.github_account.avatar_url,
+        avatar_url=_avatar(user.github_account),
         github_login=user.github_login,
     )
 
@@ -175,7 +180,7 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)) -> PublicProfil
                 "headline": profile.headline,
                 "bio": profile.bio,
                 "location": profile.location,
-                "avatar_url": github_account.avatar_url if github_account else None,
+                "avatar_url": _avatar(github_account),
                 "github_login": user.github_login,
                 "contacts": public_contacts,
                 "featured": featured,
@@ -245,7 +250,7 @@ def get_public_project(
                 {
                     "slug": profile.slug,
                     "display_name": profile.display_name,
-                    "avatar_url": github_account.avatar_url if github_account else None,
+                    "avatar_url": _avatar(github_account),
                 },
             )
         ),

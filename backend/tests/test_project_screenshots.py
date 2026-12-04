@@ -93,7 +93,8 @@ def _stored(media_root, item) -> Image.Image:
 
 
 def _files(media_root) -> list:
-    return [p for p in media_root.rglob("*") if p.is_file()]
+    # Screenshots only: every sign-in also copies the avatar (ADR-0032).
+    return [p for p in (media_root / "projects").rglob("*") if p.is_file()]
 
 
 # ---------------------------------------------------------------------------

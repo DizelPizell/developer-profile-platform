@@ -170,6 +170,8 @@ def delete_account(db: Session, user_id: uuid.UUID) -> list[str] | None:
             .where(Project.owner_id == user_id)
         ).scalars()
     )
+    if user.github_account and user.github_account.avatar_key:
+        keys.append(user.github_account.avatar_key)
     db.execute(delete(User).where(User.id == user_id))
     # The ORM's copies of the deleted rows are stale now.
     db.expire_all()

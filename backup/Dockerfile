@@ -1,4 +1,6 @@
-# Backups of the database and the media volume with restic (ADR-0026, step 9.5).
+# Backups of the database, the media volume and the deletions journal with
+# restic (ADR-0026, ADR-0031). No /srv/deletions here: an empty volume would
+# take its owner, root, and the backend could not write the journal.
 # The Postgres image gives a pg_dump of the server's major version.
 FROM postgres:17-alpine
 

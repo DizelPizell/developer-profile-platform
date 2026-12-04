@@ -5,7 +5,8 @@
 #   docker compose run --rm restore <snapshot>
 #
 # backend and github-worker must be stopped: the database is dropped and
-# created again from the dump (DEPLOY.md, "Восстановление").
+# created again from the dump (DEPLOY.md, "Восстановление"). The next `up`
+# runs migrate, which deletes again the accounts of the deletions journal.
 set -eu
 
 snapshot=${1:-latest}
@@ -24,4 +25,18 @@ owner=$(stat -c %u:%g /srv/media)
 find /srv/media -mindepth 1 -delete
 cp -a "$work/srv/media/." /srv/media/
 chown -R "$owner" /srv/media
+
+# The journal is never rolled back: it holds the deletions made after the
+# snapshot (ADR-0031, п. 5). Only an empty one, on a new host, is taken from
+# the latest snapshot, which knows the most deletions.
+journal=/srv/deletions/deletions.log
+if [ ! -s "$journal" ]; then
+    latest=$(mktemp -d)
+    restic restore latest --host developer-platform --target "$latest" --include "$journal"
+    if [ -f "$latest$journal" ]; then
+        cp "$latest$journal" "$journal"
+        chown "$(stat -c %u:%g /srv/deletions)" "$journal"
+    fi
+    rm -rf "$latest"
+fi
 echo "restore: $snapshot restored"

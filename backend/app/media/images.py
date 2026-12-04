@@ -46,14 +46,14 @@ class EncodedImage:
     height: int
 
 
-def reencode(data: bytes) -> EncodedImage:
+def reencode(data: bytes, max_side: int = SCREENSHOT_MAX_SIDE) -> EncodedImage:
     if len(data) > MAX_UPLOAD_BYTES:
         raise ImageRejected("image_too_large")
     with _reencode_slots:
-        return _reencode(data)
+        return _reencode(data, max_side)
 
 
-def _reencode(data: bytes) -> EncodedImage:
+def _reencode(data: bytes, max_side: int) -> EncodedImage:
     try:
         # The format comes from the content; the name and Content-Type are ignored.
         image = Image.open(BytesIO(data), formats=_FORMATS)
@@ -72,7 +72,7 @@ def _reencode(data: bytes) -> EncodedImage:
             image.mode == "P" and "transparency" in image.info
         )
         image = image.convert("RGBA" if has_alpha else "RGB")
-        image.thumbnail((SCREENSHOT_MAX_SIDE, SCREENSHOT_MAX_SIDE), Image.Resampling.LANCZOS)
+        image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
         out = BytesIO()
         image.save(out, "WEBP", quality=_WEBP_QUALITY, exif=b"", xmp=b"")
     except _DECODE_ERRORS:

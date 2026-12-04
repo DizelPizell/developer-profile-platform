@@ -18,13 +18,21 @@ services:
       retries: 5
 
   # Applies the migrations once per `up` and exits; the backend starts only
-  # after it succeeds. It runs the image built for the backend service.
+  # after it succeeds. It runs the image built for the backend service. Then it
+  # deletes again the accounts of the deletions journal that a restore brought
+  # back (ADR-0031), files included: no step after a restore to forget.
   migrate:
     image: ${COMPOSE_PROJECT_NAME}-backend
     pull_policy: never
-    command: ["alembic", "upgrade", "head"]
+    command:
+      - sh
+      - -c
+      - alembic upgrade head && python -m app.identity.delete_user --from-journal
     restart: "no"
     env_file: .env
+    volumes:
+      - media:/srv/media
+      - deletions:/srv/deletions
     depends_on:
       postgres:
         condition: service_healthy
@@ -37,9 +45,11 @@ services:
     env_file: .env
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
-    # Screenshots (ADR-0022); MEDIA_ROOT defaults to /srv/media.
+    # Screenshots and avatars (ADR-0022, ADR-0032); MEDIA_ROOT defaults to
+    # /srv/media. The deletions journal (ADR-0031), apart from the database.
     volumes:
       - media:/srv/media
+      - deletions:/srv/deletions
     depends_on:
       postgres:
         condition: service_healthy
@@ -69,3 +79,4 @@ services:
 volumes:
   postgres_data:
   media:
+  deletions:

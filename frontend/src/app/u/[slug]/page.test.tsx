@@ -24,13 +24,17 @@ vi.mock("next/headers", () => ({ headers: async () => request.current }));
 
 const fetchMock = vi.fn<typeof fetch>();
 
+// Our copy of the avatar (ADR-0032).
+const AVATAR =
+  "/media/avatars/11111111-1111-4111-8111-111111111111/22222222-2222-4222-8222-222222222222.webp";
+
 const PROFILE = {
   slug: "ann",
   display_name: "Ann Lee",
   headline: "Backend-разработчик",
   bio: "Первая строка\nВторая строка",
   location: "Berlin",
-  avatar_url: "https://avatars.githubusercontent.com/u/1",
+  avatar_url: AVATAR,
   github_login: "ann-gh",
   featured: [],
   other: [],
@@ -47,6 +51,7 @@ const PROJECT = {
 beforeEach(() => {
   request.current = {};
   vi.stubEnv("API_INTERNAL_URL", "http://backend.internal:8000");
+  vi.stubEnv("NEXT_PUBLIC_API_URL", "http://browser.test");
   vi.stubGlobal("fetch", fetchMock);
 });
 
@@ -88,7 +93,7 @@ describe("profile", () => {
     expect(html).toContain("Локация: Berlin");
     expect(html).toContain("О себе");
     expect(html).toContain("От автора");
-    expect(html).toContain('src="https://avatars.githubusercontent.com/u/1"');
+    expect(html).toContain(`src="http://browser.test${AVATAR}"`);
     expect(html.match(/Источник: GitHub/g)).toHaveLength(2);
     expect(html).toContain('href="/login"');
     expect(html).not.toContain("ann@example.com");

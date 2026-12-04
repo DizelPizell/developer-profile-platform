@@ -10,7 +10,7 @@ from app.consent import service as consent_service
 from app.consent.schemas import TermsAcceptance
 from app.dependencies import get_current_user, get_db
 from app.errors import AppError, log_app_error, log_unhandled_exception
-from app.identity import service
+from app.identity import avatar, deletions, service
 from app.identity.github_client import GitHubOAuthClient, get_github_client
 from app.identity.schemas import MeResponse
 from app.media import storage
@@ -172,6 +172,8 @@ def _complete_github_login(
     consent_service.delete_expired(db)
     token = service.create_session(db, user.id)
     db.commit()
+    # After the commit: a slow or failed copy delays sign-in but never breaks it.
+    avatar.refresh_avatar(db, github_client, user.id, github_user.avatar_url)
 
     resp = RedirectResponse(url=str(settings.frontend_url), status_code=302)
     resp.set_cookie(
@@ -205,8 +207,9 @@ def delete_me(
     db.commit()
     # Files go only after the rows are gone (ADR-0022).
     storage.delete(keys)
-    # The id, not the login: a restore finds accounts to delete again by this line
-    # (DEPLOY.md). WARNING because the API process logs nothing below it.
+    deletions.record(user_id)
+    # For diagnostics; a restore deletes the account again by the journal
+    # (ADR-0031). WARNING because the API process logs nothing below it.
     logger.warning("account deleted user_id=%s", user_id)
     resp = Response(status_code=204)
     resp.delete_cookie(**_session_cookie_attrs())

@@ -78,6 +78,8 @@ def test_deletes_the_account_and_everything_it_owns(client, db_session, media_ro
     assert _count(db_session, ProjectScreenshot) == 0
     assert list((media_root / "projects").glob("*/*")) == []
     assert not (media_root / "projects" / project["id"]).exists()
+    assert list((media_root / "avatars").glob("*")) == []
+    assert (media_root / "deletions.log").read_text().endswith(f" {user_id}\n")
 
 
 def test_clears_the_cookie_and_the_session_stops_working(client):
@@ -181,7 +183,8 @@ def test_the_command_deletes_restored_accounts_and_skips_unknown_ids(
 
     lines = delete_user.run(db_session, [user_id, unknown])
 
-    assert lines == [f"{user_id}: deleted, 1 files", f"{unknown}: no such account"]
+    # The screenshot and the avatar.
+    assert lines == [f"{user_id}: deleted, 2 files", f"{unknown}: no such account"]
     assert _user_id(db_session) is None
     assert list((media_root / "projects").glob("*/*")) == []
 

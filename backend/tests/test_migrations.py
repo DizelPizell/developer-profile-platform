@@ -37,7 +37,9 @@ def test_migrations_apply_to_empty_database(db_engine, monkeypatch):
             )
             profile_columns = {c["name"] for c in schema.get_columns("profiles")}
             assert {"display_name", "headline", "bio", "location"} <= profile_columns
-            assert "avatar_url" in {c["name"] for c in schema.get_columns("github_accounts")}
+            assert {"avatar_url", "avatar_key"} <= {
+                c["name"] for c in schema.get_columns("github_accounts")
+            }
             checks = {c["name"] for c in schema.get_check_constraints("profiles")}
             assert {
                 "ck_profiles_display_name",

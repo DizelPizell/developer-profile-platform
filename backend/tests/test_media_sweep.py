@@ -90,3 +90,21 @@ def test_missing_root_is_an_error(db_session, tmp_path):
 def test_command_rejects_unknown_arguments(capsys):
     assert sweep_module.main(["--force"]) == 2
     assert "unknown: --force" in capsys.readouterr().out
+
+
+def test_avatars_are_swept_like_screenshots(db_session, tmp_path, project):
+    from app.models.identity import GitHubAccount
+
+    owner = db_session.get(User, project.owner_id)
+    kept_key = f"avatars/{owner.id}/{uuid.uuid4()}.webp"
+    db_session.add(GitHubAccount(user_id=owner.id, avatar_key=kept_key))
+    db_session.flush()
+    kept = _file(tmp_path, kept_key, OLD)
+    orphan = _file(tmp_path, f"avatars/{owner.id}/{uuid.uuid4()}.webp", OLD)
+    gone_user = _file(tmp_path, f"avatars/{uuid.uuid4()}/{uuid.uuid4()}.webp", OLD)
+
+    found = sweep(db_session, tmp_path, NOW, dry_run=False)
+
+    assert sorted(found) == sorted([orphan, gone_user])
+    assert kept.exists()
+    assert not gone_user.parent.exists()
