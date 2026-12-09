@@ -20,6 +20,10 @@ fi
 
 # The media volume lives on the Docker host's disk, with the database's volume.
 used=$(df -P /srv/media | awk 'NR == 2 { sub("%", "", $5); print $5 }')
+# A failed df is an alert, never a silent "fine".
+case "$used" in
+    '' | *[!0-9]*) used=100 ;;
+esac
 if [ "$used" -ge "${DISK_ALERT_PERCENT:-80}" ]; then
     echo "disk: ${used}% used"
     ping "${DISK_HEARTBEAT_URL:-}" /fail
