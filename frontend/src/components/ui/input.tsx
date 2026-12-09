@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 // Restyled for DESIGN.md: 4px border in text-muted (frame is too low-contrast
 // for an interactive boundary), visible focus, error border on aria-invalid.
