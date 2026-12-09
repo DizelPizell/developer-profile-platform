@@ -10,8 +10,10 @@ from datetime import timedelta
 
 import httpx
 import pytest
+from sqlalchemy import event
 
 from app.clock import utcnow
+from app.identity import service as identity_service
 from app.identity.github_client import GitHubOAuthClient
 from app.identity.service import (
     _find_user_by_github_id,
@@ -129,19 +131,44 @@ class TestGetOrCreateUser:
         assert is_new is True
         assert user.email is None
 
-    def test_race_condition_returns_existing_user(self, db_session):
+    def test_race_condition_returns_existing_user(self, db_session, monkeypatch):
         """
-        Calling get_or_create_user twice with the same github_user_id exercises the
-        IntegrityError branch: the second flush violates the UNIQUE constraint on
-        github_user_id, the SAVEPOINT is rolled back, _find_user_by_github_id finds
-        the previously flushed user, and (user, False) is returned.
+        A concurrent first login: the first lookup does not see the other
+        transaction's user yet, the INSERT violates the UNIQUE constraint on
+        github_user_id, the SAVEPOINT is rolled back, the second lookup finds the
+        user, and (user, False) is returned.
         """
         user1, is_new1 = get_or_create_user(db_session, 2001, "bob", "bob@example.com")
         assert is_new1 is True
 
+        lookups = []
+
+        def not_visible_at_first(db, github_user_id):
+            lookups.append(github_user_id)
+            return None if len(lookups) == 1 else _find_user_by_github_id(db, github_user_id)
+
+        monkeypatch.setattr(identity_service, "_find_user_by_github_id", not_visible_at_first)
         user2, is_new2 = get_or_create_user(db_session, 2001, "bob", "bob@example.com")
         assert is_new2 is False
         assert user2.id == user1.id
+        assert lookups == [2001, 2001]
+
+    def test_returning_user_is_read_without_an_insert(self, db_session):
+        """A repeat sign-in must not leave a failed INSERT in PostgreSQL's error log."""
+        user1, _ = get_or_create_user(db_session, 2101, "bobby", None)
+        statements = []
+        engine = db_session.get_bind()
+
+        def record(conn, cursor, statement, *args):
+            statements.append(statement)
+
+        event.listen(engine, "before_cursor_execute", record)
+        try:
+            user2, is_new = get_or_create_user(db_session, 2101, "bobby", None)
+        finally:
+            event.remove(engine, "before_cursor_execute", record)
+        assert (user2.id, is_new) == (user1.id, False)
+        assert not [s for s in statements if s.lstrip().upper().startswith(("INSERT", "SAVEPOINT"))]
 
     def test_slug_conflict_triggers_retry(self, db_session):
         """
