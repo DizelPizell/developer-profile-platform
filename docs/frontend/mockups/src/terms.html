@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>terms</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .who { display: flex; align-items: center; gap: 14px; }
+  .ava { width: 48px; height: 48px; border-radius: 50%; border: 4px solid var(--accent); background: var(--panel); flex: none; }
+  .gate { max-width: 860px; margin: 0 auto; }
+  /* The text of the terms: a scrollable box on bg, a tab stop for keyboard scrolling. */
+  .doc { background: var(--bg); border: 2px solid var(--muted); padding: 16px 20px; height: 360px; overflow: hidden; position: relative; }
+  .doc p { margin-bottom: 12px; max-width: 70ch; }
+  .doc h3 { font-weight: 500; font-size: 18px; margin: 4px 0 8px; }
+  .doc .bar { position: absolute; right: 4px; top: 4px; width: 8px; height: 120px; background: var(--frame); }
+  .doc.short { height: 220px; }
+  .leave { border-top: 4px solid var(--outline); padding-top: 16px; }
+  .w375 .doc { height: 300px; padding: 12px; }
+  .w375 .btn.lg { width: 100%; font-size: 18px; white-space: normal; text-align: center; }
+  .w375 .gate .panel { padding: 16px; }
+</style>
+</head>
+<body>
+
+<header class="intro panel">
+  <h1 class="h" style="font-size:24px">Пользовательское соглашение</h1>
+  <p>Шаг 9.9d для 9.9e. Экран соглашения в кабинете: пока GET /auth/me отвечает terms_accepted: false, любая страница /me/* показывает этот экран вместо своего содержимого. API: POST /auth/me/terms с {"version"} (шаг 9.9b, ADR-0030). Тексты и правила — DESIGN.md, «Пользовательское соглашение». Квадратные скобки — примерные данные и текст, который даст юрист.</p>
+</header>
+
+<!-- ===== A: first sign-in, 1280 ===== -->
+<div class="sheet-h h" style="font-size:16px;margin-top:0">A · первый вход, 1280</div>
+<div class="viewport stack" style="gap:24px">
+  <div class="between">
+    <span class="brand">■ DEV.PROFILE</span>
+    <div class="who"><span class="ava"></span><div class="stack" style="gap:0"><span style="font-size:18px">@[dizelpizell]</span><span class="sm muted">Источник: GitHub</span></div><span class="btn">Выйти</span></div>
+  </div>
+  <div class="gate">
+    <section class="panel stack" style="gap:20px">
+      <div class="stack" style="gap:8px">
+        <span class="h" style="font-size:24px">Соглашение</span>
+        <span class="sm muted">Пользовательское соглашение · версия 1</span>
+      </div>
+      <p>Прежде чем заполнять профиль, прочитайте и примите пользовательское соглашение. Без него в кабинете ничего нельзя изменить.</p>
+      <div class="doc" tabindex="0">
+        <span class="bar"></span>
+        <h3>[1. Термины]</h3>
+        <p>[Текст из frontend/src/legal/terms-v1.md. Платформа, оператор, пользователь, профиль, публичная страница.]</p>
+        <h3>[2. Что гарантирует пользователь]</h3>
+        <p>[Данные о себе достоверны. Если в профиле или проектах есть данные третьих лиц, у пользователя есть основания их публиковать.]</p>
+        <h3>[3. Жалобы]</h3>
+        <p>[Адрес оператора для обращений. Порядок: спорные данные скрываются, проверяются и удаляются, если жалоба подтвердилась.]</p>
+        <h3>[4. Удаление аккаунта]</h3>
+        <p>[…]</p>
+      </div>
+      <a class="link m sm">Открыть соглашение отдельной страницей ↗</a>
+      <div class="row"><span class="btn accent lg focus">Принимаю соглашение</span></div>
+      <div class="leave stack" style="gap:12px">
+        <p class="sm muted">Не согласны — можно выйти или удалить аккаунт. Для этого принимать соглашение не нужно.</p>
+        <div class="row"><span class="btn">Выйти</span><span class="btn danger">Удалить аккаунт</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="note"><b>A</b>Вкладок кабинета нет: пока соглашение не принято, они ведут на этот же экран. «Принимаю соглашение» — accent, крупная, фокус на ней после загрузки не ставится (кольцо показано для примера). Поле с текстом — tab stop, прокручивается клавишами. «Удалить аккаунт» открывает тот же диалог, что в кабинете (9.7b). Ссылка ведёт на /terms в новой вкладке.</p>
+
+<!-- ===== B: a new version, published profile ===== -->
+<div class="sheet-h h" style="font-size:16px">B · новая версия, профиль опубликован</div>
+<div class="viewport stack" style="gap:24px">
+  <div class="between">
+    <span class="brand">■ DEV.PROFILE</span>
+    <div class="who"><span class="ava"></span><div class="stack" style="gap:0"><span style="font-size:18px">@[dizelpizell]</span><span class="sm muted">Источник: GitHub</span></div><span class="btn">Выйти</span></div>
+  </div>
+  <div class="gate">
+    <section class="panel stack" style="gap:20px">
+      <div class="stack" style="gap:8px">
+        <span class="h" style="font-size:24px">Соглашение</span>
+        <span class="sm muted">Пользовательское соглашение · версия 2</span>
+      </div>
+      <p>Мы изменили пользовательское соглашение. Чтобы что-то изменить в кабинете, примите новую версию.</p>
+      <p class="sm muted">Опубликованный профиль остаётся на странице в прежнем виде: согласие на распространение, которое вы дали, действует на своих условиях.</p>
+      <div class="doc short" tabindex="0">
+        <span class="bar"></span>
+        <h3>[Что изменилось]</h3>
+        <p>[Краткий список изменений версии 2.]</p>
+        <h3>[1. Термины]</h3>
+        <p>[…]</p>
+      </div>
+      <a class="link m sm">Открыть соглашение отдельной страницей ↗</a>
+      <div class="row"><span class="btn accent lg">Принимаю соглашение</span></div>
+      <div class="leave stack" style="gap:12px">
+        <p class="sm muted">Не согласны — можно скрыть профиль, выйти или удалить аккаунт. Для этого принимать соглашение не нужно.</p>
+        <div class="row"><span class="btn danger">Отозвать согласие и скрыть профиль</span><span class="btn">Выйти</span><span class="btn danger">Удалить аккаунт</span></div>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="note"><b>B</b>Когда profile.status = PUBLISHED, внизу есть «Отозвать согласие и скрыть профиль» — тот же диалог отзыва, что в кабинете (consent.png, D). Отзыв не должен требовать нового соглашения: бэкенд должен пропускать POST /profile/unpublish без принятой версии (сейчас он отвечает 403 TERMS_NOT_ACCEPTED — исправить до 9.9e).</p>
+
+<!-- ===== C: 375 + states ===== -->
+<div class="sheet-h h" style="font-size:16px">C · 375 px и состояния</div>
+<div class="states" style="grid-template-columns: 375px 1fr">
+  <div class="viewport w375 stack" style="gap:16px">
+    <div class="between">
+      <span class="brand" style="font-size:12px">■ DEV.PROFILE</span>
+      <span class="btn sq">Выйти</span>
+    </div>
+    <div class="gate">
+      <section class="panel stack" style="gap:16px">
+        <div class="stack" style="gap:6px">
+          <span class="h" style="font-size:16px">Соглашение</span>
+          <span class="sm muted">Пользовательское соглашение · версия 1</span>
+        </div>
+        <p>Прежде чем заполнять профиль, прочитайте и примите пользовательское соглашение. Без него в кабинете ничего нельзя изменить.</p>
+        <div class="doc" tabindex="0"><span class="bar"></span><h3>[1. Термины]</h3><p>[…]</p><h3>[2. Что гарантирует пользователь]</h3><p>[…]</p></div>
+        <a class="link m sm">Открыть отдельной страницей ↗</a>
+        <span class="btn accent lg">Принимаю соглашение</span>
+        <div class="leave stack" style="gap:12px">
+          <p class="sm muted">Не согласны — можно выйти или удалить аккаунт. Для этого принимать соглашение не нужно.</p>
+          <div class="row"><span class="btn">Выйти</span><span class="btn danger">Удалить аккаунт</span></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div class="stack" style="gap:28px">
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">Отправка</span>
+      <div class="row"><span class="btn accent lg off">Принимаем…</span></div>
+      <p class="sm muted">Кнопки экрана неактивны, текст в role="status". Второй клик ничего не отправляет.</p>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">409 CONSENT_VERSION_OUTDATED</span>
+      <div class="alert stack" style="gap:8px">
+        <span class="cap err">Соглашение обновилось</span>
+        <span>Пока страница была открыта, вышла новая версия соглашения. Обновите страницу, чтобы прочитать её.</span>
+        <div class="row"><span class="btn">Обновить страницу</span></div>
+      </div>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">Сеть или сервер</span>
+      <div class="alert stack" style="gap:6px">
+        <span>Не удалось связаться с сервером.</span>
+      </div>
+      <div class="alert stack" style="gap:6px">
+        <span>Что-то пошло не так. Попробуйте ещё раз.</span>
+        <span class="sm muted">Код запроса: [3f9c…]</span>
+      </div>
+      <p class="sm muted">Кнопка снова активна, нажать можно ещё раз.</p>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">Принято</span>
+      <p class="sm muted">204 — экран сменяется страницей, которую открывали (/me, /me/projects…), без сообщения.</p>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">Загрузка</span>
+      <div class="panel"><span>Загрузка…</span></div>
+      <p class="sm muted">Пока GET /auth/me не ответил, кабинет показывает LoadingPanel, а не содержимое страницы: ни одной кнопки изменения до ответа.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Rules ===== -->
+<div class="sheet-h h" style="font-size:16px">Правила</div>
+<section class="panel">
+  <dl class="rules">
+    <dt>Где</dt><dd>Не отдельный адрес, а слой кабинета: любая /me/* при terms_accepted: false показывает этот экран. Адрес страницы не меняется, после принятия открывается она сама.</dd>
+    <dt>Текст</dt><dd>Из frontend/src/legal/terms-v{N}.md, той версии, что отправляется в POST. Опубликованную версию не правят — новая версия = новый файл.</dd>
+    <dt>Что без соглашения</dt><dd>Выйти, удалить аккаунт, а у опубликованного профиля — отозвать согласие. Остальные изменения в кабинете бэкенд не пропустит (403 TERMS_NOT_ACCEPTED).</dd>
+    <dt>403 в кабинете</dt><dd>Если изменение в кабинете ответило 403 TERMS_NOT_ACCEPTED (вышла новая версия, пока кабинет открыт), кабинет заново читает /auth/me и показывает этот экран. Введённые данные формы теряются — это редкий случай.</dd>
+    <dt>/terms</dt><dd>Публичная страница с текущей версией, как /privacy: по ссылке с этого экрана, из подвала и с экрана входа.</dd>
+  </dl>
+</section>
+
+</body>
+</html>

@@ -989,6 +989,10 @@ Step 9.9c: the avatar, backups, the deletions journal and logs — the avatar co
 
 
 
+Step 9.9d: the mockups terms.png (the terms of use as a layer of the cabinet over every /me/* until terms_accepted, a new version with the withdrawal for a published profile, 375 px, 409 and errors) and consent.png (the publish dialog with ten categories, the three required ones locked and the optional ones unticked, the conditions with no default and at least one item, the cabinet block «Согласие на распространение» with change and withdrawal, «Скрыть» moved out of the form, «Не публикуется» on fields and contacts, the note in «Мои проекты», «Условия распространения» on the public profile as a required field), drawn as HTML in docs/frontend/mockups/src; the screens in DESIGN.md and step 9.9 in FRONTEND_PLAN.md, written in Russian; documents only, no code. Found: POST /profile/unpublish is under require_terms, so a withdrawal needs the new terms; to fix in the backend before 9.9e
+
+
+
 Not yet started:
 
 
@@ -997,7 +1001,7 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
-the legal part — steps 9.9d (mockups), 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
+the legal part — the unpublish fix in the backend, step 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
 
 
 
@@ -1005,7 +1009,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b and 9.9c are done. The next step is 9.9d (mockups of the terms, the consent dialog and the distribution block). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done. Next: POST /profile/unpublish without require_terms (a small backend fix), then 9.9e (the frontend by terms.png and consent.png). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 

@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>consent</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .who { display: flex; align-items: center; gap: 14px; }
+  .ava { width: 48px; height: 48px; border-radius: 50%; border: 4px solid var(--accent); background: var(--panel); flex: none; }
+  .ava.lg { width: 112px; height: 112px; }
+
+  /* The dialog over a dimmed cabinet. */
+  .scrim { background: rgba(11, 6, 32, .72); padding: 32px; display: flex; justify-content: center; }
+  .dialog { width: 760px; background: var(--panel); border: 4px solid var(--outline); box-shadow: inset 0 0 0 4px var(--frame), 8px 8px 0 var(--outline); padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; }
+  .dialog.sm { width: 560px; }
+  .doc { background: var(--bg); border: 2px solid var(--muted); padding: 12px 16px; height: 120px; overflow: hidden; position: relative; font-size: 14px; }
+  .doc .bar { position: absolute; right: 4px; top: 4px; width: 8px; height: 50px; background: var(--frame); }
+  fieldset { border: 0; display: flex; flex-direction: column; gap: 10px; }
+  legend { margin-bottom: 10px; }
+
+  /* Category rows: a box, a name, what it covers and whether it is filled. */
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+  .cat { display: grid; grid-template-columns: 28px 1fr; gap: 2px 10px; align-items: start; padding: 6px 0; }
+  .cat .what { grid-column: 2; font-size: 14px; color: var(--muted); }
+  .box { width: 24px; height: 24px; border: 2px solid var(--muted); background: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; line-height: 1; margin-top: 2px; }
+  .box.on { background: var(--accent); border-color: var(--outline); color: var(--text); }
+  .box.on::after { content: "✓"; }
+  .box.lock { background: var(--frame); border-color: var(--frame); color: var(--muted); }
+  .box.lock::after { content: "✓"; }
+  .radio { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--muted); background: var(--bg); display: inline-block; margin-top: 2px; position: relative; flex: none; }
+  .radio.on::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--label); }
+  .opt { display: grid; grid-template-columns: 28px 1fr; gap: 2px 10px; align-items: start; }
+  .opt .what { grid-column: 2; font-size: 14px; color: var(--muted); }
+  .sub { margin-left: 38px; display: flex; flex-direction: column; gap: 10px; padding-left: 16px; border-left: 4px solid var(--frame); }
+  .ta { border: 2px solid var(--muted); background: var(--bg); padding: 10px 12px; min-height: 92px; }
+  .ta.bad { border-color: var(--error); }
+  .filled { color: var(--success); } .empty { color: var(--muted); }
+  .foot { display: flex; justify-content: flex-end; gap: 12px; flex-wrap: wrap; border-top: 4px solid var(--outline); padding-top: 16px; }
+
+  /* Cabinet bits. */
+  .tabs { display: flex; gap: 16px; }
+  .tabs .btn.on { background: var(--accent); }
+  .np { display: inline-block; padding: 0 8px; border: 2px solid var(--muted); color: var(--muted); font-size: 14px; text-transform: none; letter-spacing: 0; line-height: 1.6; }
+  .lbl { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .facts { display: grid; grid-template-columns: 200px 1fr; gap: 10px 24px; }
+  .facts dt { color: var(--muted); }
+  .st { display: inline-block; padding: 2px 8px; border: 2px solid var(--outline); font-size: 14px; }
+  .st.pub { background: var(--success); color: var(--outline); }
+  .st.draft { background: var(--label); color: var(--outline); }
+  .infobox { border: 4px solid var(--frame); background: var(--bg); padding: 12px 16px; }
+
+  /* Public page bits. */
+  .pub-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .w375 .dialog { width: 100%; padding: 16px; }
+  .w375 .cats { grid-template-columns: 1fr; }
+  .w375 .foot .btn { width: 100%; white-space: normal; text-align: center; }
+  .w375 .scrim { padding: 0; }
+  .w375 .sub { margin-left: 12px; }
+</style>
+</head>
+<body>
+
+<header class="intro panel">
+  <h1 class="h" style="font-size:24px">Согласие на распространение</h1>
+  <p>Шаг 9.9d для 9.9e. Публикация профиля — это согласие на распространение данных по категориям с ограничениями (ADR-0030). API: POST /profile/publish с DistributionGrant {version, categories, restrictions}, POST /profile/unpublish как отзыв, distribution в OwnProfileResponse и в публичном профиле (шаг 9.9b). Тексты и правила — DESIGN.md, «Согласие на распространение». Квадратные скобки — примерные данные и текст, который даст юрист.</p>
+</header>
+
+<!-- ===== A: the publish dialog, first time ===== -->
+<div class="sheet-h h" style="font-size:16px;margin-top:0">A · «Опубликовать»: диалог согласия, первый раз</div>
+<div class="viewport scrim">
+  <div class="dialog" role="dialog">
+    <div class="stack" style="gap:6px">
+      <span class="h" style="font-size:16px">Публикация профиля</span>
+      <span class="sm muted">Согласие на распространение персональных данных · версия 1</span>
+    </div>
+    <p>Опубликованный профиль увидит любой, у кого есть ссылка. Выберите, какие данные показывать и на каких условиях. Изменить выбор или отозвать согласие можно в любой момент в кабинете.</p>
+    <div class="doc" tabindex="0"><span class="bar"></span>[Текст согласия из frontend/src/legal/distribution-v1.md: оператор, цель — публикация профиля на платформе, категории ниже, ограничения ниже, срок — до отзыва, порядок отзыва.] […]</div>
+
+    <fieldset>
+      <legend class="between" style="width:100%"><span class="cap">Что публиковать</span><span class="link sm">Отметить все заполненные</span></legend>
+      <div class="cats">
+        <div class="cat"><span class="box lock"></span><span>Отображаемое имя</span><span class="what">обязательно · <span class="filled">заполнено</span></span></div>
+        <div class="cat"><span class="box"></span><span>Аватар</span><span class="what">копия аватара GitHub · <span class="filled">есть</span></span></div>
+        <div class="cat"><span class="box lock"></span><span>Заголовок</span><span class="what">обязательно · <span class="filled">заполнено</span></span></div>
+        <div class="cat"><span class="box"></span><span>О себе</span><span class="what"><span class="filled">заполнено</span></span></div>
+        <div class="cat"><span class="box lock"></span><span>Логин GitHub</span><span class="what">обязательно · кнопка GitHub и адреса репозиториев на карточках</span></div>
+        <div class="cat"><span class="box"></span><span>Локация</span><span class="what"><span class="empty">пусто</span></span></div>
+        <div class="cat"><span class="box"></span><span>Проекты</span><span class="what">опубликованные проекты: описание, скриншоты, демо, данные GitHub</span></div>
+        <div class="cat"><span class="box"></span><span>Ссылки</span><span class="what">Telegram, LinkedIn, другие · <span class="filled">заполнено: 2</span></span></div>
+        <div class="cat"><span class="box"></span><span>Email</span><span class="what">показывается по клику · <span class="filled">заполнено</span></span></div>
+        <div class="cat"><span class="box"></span><span>Телефон</span><span class="what">показывается по клику · <span class="empty">пусто</span></span></div>
+      </div>
+      <p class="sm muted">Неотмеченное хранится в кабинете, но не публикуется. Пустое поле с отметкой начнёт публиковаться, когда вы его заполните.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend class="cap">Условия распространения *</legend>
+      <div class="opt"><span class="radio"></span><span>Не устанавливаю ограничений</span><span class="what">Опубликованные данные можно распространять без запретов и условий.</span></div>
+      <div class="opt"><span class="radio"></span><span>Устанавливаю запреты или условия</span><span class="what">Выберите хотя бы один пункт. Условия публикуются на странице профиля.</span></div>
+    </fieldset>
+
+    <div class="foot">
+      <span class="sm muted" style="margin-right:auto;align-self:center">Выберите условия распространения.</span>
+      <span class="btn">Отмена</span>
+      <span class="btn label off">Дать согласие и опубликовать</span>
+    </div>
+  </div>
+</div>
+<p class="note"><b>A</b>Диалог открывается из «Опубликовать» у черновика, когда «Отображаемое имя» и «Заголовок» сохранены (иначе — прежняя ошибка «Нельзя опубликовать» без диалога). Три обязательные категории отмечены и не снимаются. Необязательные при первой публикации не отмечены: отметку ставит сам человек. «Отметить все заполненные» отмечает необязательные с данными («Проекты» — всегда). У условий нет выбора по умолчанию: без явного «ограничений нет» распространять нельзя (ч. 5 ст. 10.1 152-ФЗ). Кнопка неактивна, пока условия не выбраны; причина — слева от кнопок.</p>
+
+<!-- ===== B: restrictions set, conditions too long ===== -->
+<div class="sheet-h h" style="font-size:16px">B · запреты и свои условия, ошибка длины</div>
+<div class="viewport scrim">
+  <div class="dialog">
+    <div class="stack" style="gap:6px">
+      <span class="h" style="font-size:16px">Публикация профиля</span>
+      <span class="sm muted">Согласие на распространение персональных данных · версия 1</span>
+    </div>
+    <span class="sm muted">[Текст и «Что публиковать» — как в A, отмечены: Аватар, О себе, Проекты, Ссылки, Email]</span>
+    <fieldset>
+      <legend class="cap">Условия распространения *</legend>
+      <div class="opt"><span class="radio"></span><span>Не устанавливаю ограничений</span><span class="what">Опубликованные данные можно распространять без запретов и условий.</span></div>
+      <div class="opt"><span class="radio on"></span><span>Устанавливаю запреты или условия</span><span class="what">Выберите хотя бы один пункт. Условия публикуются на странице профиля.</span></div>
+      <div class="sub">
+        <div class="opt"><span class="box on"></span><span>Запрещаю передачу третьим лицам</span><span class="what">Кроме предоставления доступа к странице.</span></div>
+        <div class="opt"><span class="box"></span><span>Запрещаю обработку неопределённым кругом лиц</span><span class="what">Кроме получения доступа к странице.</span></div>
+        <div class="field">
+          <div class="between"><span class="cap">Свои условия</span><span class="sm err">512 / 500</span></div>
+          <div class="ta bad">[Не использовать мои контакты для рассылок и не добавлять в базы кандидатов без моего согласия. …]</div>
+          <span class="sm err">Не больше 500 символов.</span>
+          <span class="sm muted">Простой текст. Необязательно, если выбран запрет выше.</span>
+        </div>
+      </div>
+    </fieldset>
+    <div class="foot">
+      <span class="btn">Отмена</span>
+      <span class="btn label">Дать согласие и опубликовать</span>
+    </div>
+  </div>
+</div>
+<p class="note"><b>B</b>При «Устанавливаю…» нужен хотя бы один из трёх пунктов: запрет, второй запрет или непустые условия; иначе кнопка неактивна с текстом «Выберите хотя бы один запрет или напишите условия.». Поле условий — до 500 символов, со счётчиком; ошибки сервера по loc ["body","restrictions","conditions"]: string_too_long → «Не больше 500 символов.», control_characters → «Недопустимые символы.». При переключении на «Не устанавливаю…» запреты и текст скрываются, но не стираются до закрытия диалога.</p>
+
+<!-- ===== C: cabinet, published ===== -->
+<div class="sheet-h h" style="font-size:16px">C · кабинет: профиль опубликован, «Не публикуется»</div>
+<div class="viewport stack" style="gap:24px">
+  <div class="between">
+    <span class="brand">■ DEV.PROFILE</span>
+    <div class="who"><span class="ava"></span><div class="stack" style="gap:0"><span style="font-size:18px">@[dizelpizell]</span><span class="sm muted">Источник: GitHub</span></div><span class="btn">Выйти</span></div>
+  </div>
+  <nav class="tabs"><span class="btn on">Профиль</span><span class="btn">Проекты</span><span class="btn">Аналитика</span></nav>
+
+  <section class="panel stack" style="gap:20px">
+    <div class="between">
+      <div class="stack" style="gap:4px"><span class="h" style="font-size:16px">Мой профиль</span><span class="sm muted">Публичный адрес: <span class="link">/u/[dizelpizell]</span> (не меняется)</span></div>
+      <div class="row"><span class="sm muted">Статус</span><span class="st pub">В сети · PUBLISHED</span></div>
+    </div>
+    <div class="cats" style="gap:20px 32px">
+      <div class="field">
+        <span class="cap">Отображаемое имя *</span>
+        <div class="input">[Артём]</div>
+        <span class="sm muted">Обязательно для публикации. Можно указать псевдоним</span>
+      </div>
+      <div class="field">
+        <span class="lbl"><span class="cap">Локация</span><span class="np">Не публикуется</span></span>
+        <div class="input">[Москва]</div>
+        <span class="sm muted">Нет в согласии на распространение. <span class="link m">Изменить согласие</span></span>
+      </div>
+      <div class="field" style="grid-column:1 / -1">
+        <span class="cap">Заголовок *</span>
+        <div class="input">[Fullstack-разработчик, Python и TypeScript]</div>
+      </div>
+    </div>
+    <span class="sm muted">[«О себе» и «Контакты» — как сейчас]</span>
+    <div class="cats" style="gap:20px 32px">
+      <div class="field">
+        <span class="lbl"><span class="cap">Email</span></span>
+        <div class="input">[me@example.com]</div>
+      </div>
+      <div class="field">
+        <span class="lbl"><span class="cap">Телефон</span><span class="np">Не публикуется</span></span>
+        <div class="input ph">+79991234567</div>
+        <span class="sm muted">Нет в согласии на распространение. <span class="link m">Изменить согласие</span></span>
+      </div>
+    </div>
+    <div class="row"><span class="btn accent">Сохранить</span></div>
+  </section>
+
+  <div class="sec" id="consent"><span class="h">Согласие на распространение</span><span class="rule"></span></div>
+  <section class="panel stack" style="gap:16px">
+    <dl class="facts">
+      <dt>Публикуется</dt><dd>Отображаемое имя, Заголовок, Логин GitHub, Аватар, О себе, Ссылки, Email, Проекты</dd>
+      <dt>Не публикуется</dt><dd>Локация, Телефон</dd>
+      <dt>Условия</dt><dd>Запрещена передача третьим лицам, кроме предоставления доступа.<br>Свои условия: [Не использовать мои контакты для рассылок…]</dd>
+      <dt>Согласие</dt><dd>от [05.12.2026] · версия 1 · <span class="link m">текст согласия ↗</span></dd>
+    </dl>
+    <div class="row"><span class="btn">Изменить согласие</span><span class="btn danger">Отозвать согласие и скрыть профиль</span></div>
+  </section>
+</div>
+<p class="note"><b>C</b>«Скрыть» уходит из формы: отзыв согласия — в блоке «Согласие на распространение», под формой и над «Удаление аккаунта». У опубликованного профиля «Не публикуется» стоит у каждого поля и контакта, чья категория не в distribution.categories, пустое оно или нет; подсказка поля заменяется на «Нет в согласии…» со ссылкой, открывающей диалог изменения. У черновика пометок нет: у него не публикуется ничего, и блок говорит об этом сам (E). Аватар в шапке пометки не получает — он есть в списке блока.</p>
+
+<!-- ===== D: change and revoke ===== -->
+<div class="sheet-h h" style="font-size:16px">D · изменение и отзыв</div>
+<div class="states">
+  <div class="viewport scrim" style="padding:24px">
+    <div class="dialog" style="width:100%">
+      <div class="stack" style="gap:6px">
+        <span class="h" style="font-size:16px">Изменить согласие</span>
+        <span class="sm muted">Согласие на распространение персональных данных · версия 1</span>
+      </div>
+      <p>Новое согласие заменит действующее сразу: снятые данные пропадут со страницы, отмеченные — появятся.</p>
+      <span class="sm muted">[Текст, «Что публиковать» и «Условия» — как в A и B, заполнены действующим согласием]</span>
+      <div class="foot">
+        <span class="sm muted" style="margin-right:auto;align-self:center">Ничего не изменилось.</span>
+        <span class="btn">Отмена</span>
+        <span class="btn label off">Сохранить согласие</span>
+      </div>
+    </div>
+  </div>
+  <div class="viewport scrim" style="padding:24px">
+    <div class="dialog sm" style="width:100%">
+      <span class="h" style="font-size:16px">Отозвать согласие?</span>
+      <p>Профиль станет черновиком и перестанет открываться по ссылке. Профиль, контакты и проекты останутся в кабинете.</p>
+      <p class="sm muted">Опубликовать снова можно в любой момент — с новым согласием. Записи о согласии и об отзыве хранятся: они подтверждают, на что вы соглашались.</p>
+      <div class="foot">
+        <span class="btn focus">Отмена</span>
+        <span class="btn dangerfill">Отозвать и скрыть</span>
+      </div>
+    </div>
+  </div>
+</div>
+<p class="note"><b>D</b>«Изменить согласие» открывает диалог A с текущими категориями и условиями; кнопка «Сохранить согласие» неактивна, пока выбор совпадает с действующим. Отправка — тот же POST /profile/publish. Отзыв — AlertDialog, фокус на «Отмена»; «Отозвать и скрыть» шлёт POST /profile/unpublish и читает «Отзываем…». Отзыв возможен и без принятого нового соглашения (terms.png, B).</p>
+
+<!-- ===== E: draft cabinet block, projects note ===== -->
+<div class="sheet-h h" style="font-size:16px">E · черновик и «Мои проекты»</div>
+<div class="states">
+  <div class="stack" style="gap:12px">
+    <div class="sec"><span class="h">Согласие на распространение</span><span class="rule"></span></div>
+    <section class="panel stack" style="gap:12px">
+      <p>Профиль не опубликован, поэтому не публикуется ничего.</p>
+      <p class="sm muted">При публикации вы выберете, какие данные показывать, и условия распространения. Если вы уже отзывали согласие, оно не возвращается само.</p>
+    </section>
+    <p class="sm muted">Черновик: в форме «Сохранить» и «Опубликовать» (открывает диалог A).</p>
+  </div>
+  <div class="stack" style="gap:12px">
+    <span class="cap muted">«Мои проекты», согласие без «Проекты»</span>
+    <div class="infobox stack" style="gap:6px">
+      <span class="lbl"><span class="np">Не публикуется</span><span>Проекты не видны на странице профиля</span></span>
+      <span class="sm muted">В согласии на распространение нет категории «Проекты». Статусы ниже — как настроено у проектов, но страница их не показывает. <span class="link m">Изменить согласие</span></span>
+    </div>
+    <p class="sm muted">Над списком, только у опубликованного профиля без PROJECTS. Ссылка ведёт на /me#consent. Ссылка «Открыть на странице» в форме проекта в этом случае не показывается: страница проекта ответит 404.</p>
+  </div>
+</div>
+
+<!-- ===== F: public profile block ===== -->
+<div class="sheet-h h" style="font-size:16px">F · публичный профиль: «Условия распространения»</div>
+<div class="pub-cols">
+  <div class="viewport stack" style="gap:16px">
+    <span class="sm muted">[… «Главные проекты», «Другие проекты»]</span>
+    <div class="sec mutedmark"><span class="h">Условия распространения</span><span class="rule"></span><span class="src">От автора</span></div>
+    <section class="panel stack" style="gap:8px">
+      <p>Автор не установил ограничений на распространение данных этой страницы.</p>
+      <p class="sm muted">Данные опубликованы с согласия автора на распространение персональных данных.</p>
+    </section>
+  </div>
+  <div class="viewport stack" style="gap:16px">
+    <span class="sm muted">[… «Главные проекты», «Другие проекты»]</span>
+    <div class="sec mutedmark"><span class="h">Условия распространения</span><span class="rule"></span><span class="src">От автора</span></div>
+    <section class="panel stack" style="gap:10px">
+      <p>Автор установил ограничения:</p>
+      <ul class="stack" style="gap:6px;padding-left:20px">
+        <li>запрещена передача данных третьим лицам, кроме предоставления доступа;</li>
+        <li>запрещена обработка данных неопределённым кругом лиц, кроме получения доступа.</li>
+      </ul>
+      <p class="muted">Условия автора:</p>
+      <p class="pre">[Не использовать мои контакты для рассылок
+и не добавлять в базы кандидатов без моего согласия.]</p>
+      <p class="sm muted">Данные опубликованы с согласия автора на распространение персональных данных.</p>
+    </section>
+  </div>
+</div>
+<p class="note"><b>F</b>Последний раздел страницы, после проектов, на всю ширину; маркер серый — это не данные о человеке. Без пунктов, которых автор не выбрал. Условия — простой текст с переносами строк, как «О себе». distribution обязателен в ответе: без него или с неверной формой — экран ошибки, а не страница без условий, потому что данные без условий публиковать нельзя (ч. 10 ст. 10.1).</p>
+
+<!-- ===== G: 375 ===== -->
+<div class="sheet-h h" style="font-size:16px">G · 375 px и ошибки диалога</div>
+<div class="states" style="grid-template-columns: 375px 1fr">
+  <div class="viewport w375 stack" style="gap:0">
+    <div class="dialog">
+      <div class="stack" style="gap:6px">
+        <span class="h" style="font-size:16px">Публикация профиля</span>
+        <span class="sm muted">Согласие · версия 1</span>
+      </div>
+      <div class="doc" tabindex="0"><span class="bar"></span>[Текст согласия…]</div>
+      <fieldset>
+        <legend class="stack" style="gap:4px"><span class="cap">Что публиковать</span><span class="link sm">Отметить все заполненные</span></legend>
+        <div class="cats">
+          <div class="cat"><span class="box lock"></span><span>Отображаемое имя</span><span class="what">обязательно</span></div>
+          <div class="cat"><span class="box lock"></span><span>Заголовок</span><span class="what">обязательно</span></div>
+          <div class="cat"><span class="box lock"></span><span>Логин GitHub</span><span class="what">обязательно</span></div>
+          <div class="cat"><span class="box on"></span><span>Аватар</span><span class="what"><span class="filled">есть</span></span></div>
+          <div class="cat"><span class="box"></span><span>[… ещё 6]</span></div>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend class="cap">Условия распространения *</legend>
+        <div class="opt"><span class="radio on"></span><span>Не устанавливаю ограничений</span></div>
+        <div class="opt"><span class="radio"></span><span>Устанавливаю запреты или условия</span></div>
+      </fieldset>
+      <div class="foot">
+        <span class="btn label">Дать согласие и опубликовать</span>
+        <span class="btn">Отмена</span>
+      </div>
+    </div>
+  </div>
+  <div class="stack" style="gap:28px">
+    <p class="sm muted">На узком экране диалог — во всю ширину и высоту, прокручивается целиком; категории в одну колонку; кнопки во всю ширину, главная сверху.</p>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">Отправка</span>
+      <div class="row"><span class="btn">Отмена</span><span class="btn label off">Публикуем…</span></div>
+      <p class="sm muted">Поля диалога и обе кнопки неактивны; Escape не закрывает диалог, пока идёт запрос.</p>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">409 CONSENT_VERSION_OUTDATED</span>
+      <div class="alert stack" style="gap:8px">
+        <span class="cap err">Текст согласия изменился</span>
+        <span>Пока страница была открыта, вышла новая версия согласия. Обновите страницу, чтобы прочитать её, — выбор придётся сделать заново.</span>
+        <div class="row"><span class="btn">Обновить страницу</span></div>
+      </div>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">422 PROFILE_INCOMPLETE (поля очистили в другой вкладке)</span>
+      <div class="alert stack" style="gap:6px">
+        <span class="cap err">Нельзя опубликовать</span>
+        <span>Заполните обязательные поля: «Отображаемое имя» и «Заголовок».</span>
+      </div>
+      <p class="sm muted">Диалог закрывается, ошибка — в форме, как сейчас, поля подсвечены.</p>
+    </div>
+    <div class="stack" style="gap:10px">
+      <span class="cap muted">Сеть, сервер, прочие 422</span>
+      <div class="alert"><span>Не удалось связаться с сервером.</span></div>
+      <p class="sm muted">В диалоге, над кнопками; выбор сохраняется, можно повторить. CONSENT_CATEGORIES_REQUIRED и restrictions_empty форма отправить не может — они идут как общая ошибка с кодом запроса.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ===== Rules ===== -->
+<div class="sheet-h h" style="font-size:16px">Правила</div>
+<section class="panel">
+  <dl class="rules">
+    <dt>Что публично</dt><dd>Решает бэкенд (app/consent/public.py). Кабинет только показывает distribution из OwnProfileResponse; фронтенд ничего не прячет сам.</dd>
+    <dt>Категории</dt><dd>Десять, в порядке API. Названия: Отображаемое имя, Заголовок, Логин GitHub, Аватар, О себе, Локация, Ссылки, Email, Телефон, Проекты. «Заполнено» и «пусто» — по сохранённым значениям профиля, а не по полям формы.</dd>
+    <dt>Версия</dt><dd>В POST уходит версия текста, показанного в диалоге (distribution-v{N}.md). Устаревшая — 409, обновить страницу.</dd>
+    <dt>Несохранённое</dt><dd>«Опубликовать» и «Изменить согласие» неактивны, пока в форме есть несохранённые изменения: согласие относится к сохранённым данным.</dd>
+    <dt>Ничего не изменилось</dt><dd>Повторная отправка того же выбора ничего не пишет на сервере; в диалоге изменения кнопка просто неактивна.</dd>
+    <dt>Без оценок</dt><dd>Никаких «заполнено на 70 %», шкал и предупреждений, что профиль «слабый» без части категорий.</dd>
+  </dl>
+</section>
+
+</body>
+</html>

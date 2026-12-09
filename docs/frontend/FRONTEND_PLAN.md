@@ -573,6 +573,26 @@ Done (2026-11-21): the client in `lib/api/analytics.ts` with a shape check (`INV
 
 Done when: Vitest + RTL cover the client (paths, `days`, credentials), the funnel numbers without percentages, the API order of projects, the period change aborting the older request, one opened project at a time and its reload for a new period, and every state; lint, typecheck and `next build` pass; the screen is checked in the browser at 1280 and 375 px with counters seeded in the local database.
 
+## 9.9 — Соглашение и согласие на распространение (M; после бэкенда 9.9b и 9.9c)
+
+**Цель**: человек принимает пользовательское соглашение до первого изменения в кабинете и публикует профиль только с согласием на распространение — по категориям и с условиями, которые видны на его странице (ADR-0030).
+
+Экраны и тексты: «Пользовательское соглашение — слой кабинета» и «Согласие на распространение» в `DESIGN.md`, макеты `terms.png` и `consent.png`. API: `GET /auth/me` (`terms_accepted`), `POST /auth/me/terms`, `POST /profile/publish` с `DistributionGrant`, `POST /profile/unpublish`, `distribution` в обоих ответах профиля (шаг 9.9b).
+
+- **9.9d** [done]: макеты `terms.png` и `consent.png`, нарисованные HTML в `docs/frontend/mockups/src/terms.html` и `consent.html`; экраны в `DESIGN.md`; только документы, без кода.
+- **До 9.9e, бэкенд**: `POST /profile/unpublish` без `require_terms` — отзыв согласия не должен требовать нового соглашения; тест, что отзыв проходит при непринятой версии.
+- **9.9e**:
+  - тексты `frontend/src/legal/terms-v1.md` и `distribution-v1.md` (черновики до проверки юристом), версии из имени файла;
+  - `useAccount` читает `GET /auth/me` вместе с `GET /profile`; слой соглашения в `CabinetPage` для всех `/me/*`; `acceptTerms(version)` в `lib/api/auth.ts`; 403 `TERMS_NOT_ACCEPTED` от любого изменения перечитывает `/auth/me`;
+  - диалог «Публикация профиля» и «Изменить согласие» (одна компонента), `publishProfile(grant)` с `DistributionGrant`; блок «Согласие на распространение» с отзывом через `AlertDialog`; «Скрыть» уходит из формы;
+  - метки «Не публикуется» в форме профиля и контактов, примечание в «Мои проекты», «Открыть на странице» скрыта без `PROJECTS`;
+  - «Отображаемое имя» с подсказкой о псевдониме и в текстах `PROFILE_INCOMPLETE`;
+  - `readDistribution` на публичном профиле (обязательное поле, неверная форма — экран ошибки) и раздел «Условия распространения»;
+  - страница `/terms`, ссылка в подвале и в примечании экрана входа;
+  - `/privacy` по ADR-0031 (основания, места и сроки по целям, 3 года для согласий, 30 дней для копий) и текст диалога удаления аккаунта о записи согласий.
+
+Готово, когда: Vitest + RTL покрывают слой соглашения (первый вход, новая версия, 409, 403 из кабинета, выход и удаление без соглашения), диалог (обязательные категории заблокированы, необязательные не отмечены, «Отметить все заполненные», нет выбора условий по умолчанию, «хотя бы один пункт», ошибки по `loc`, версия в запросе), блок согласия, отзыв, метки «Не публикуется» и обязательный `distribution` на публичной странице; lint, typecheck и `next build` проходят; экраны проверены в браузере на 1280 и 375 px против локального стека.
+
 ## F7+ — Demos, GitHub data, contacts
 
 **Goal**: add project pages and technical evidence as the backend provides them.
