@@ -1,16 +1,16 @@
-# Backend
+# Бэкенд
 
-FastAPI backend for the Developer Profile Platform.
+Бэкенд Developer Profile Platform на FastAPI.
 
-## Local development
+## Локальная разработка
 
-### Start PostgreSQL
+### Запуск PostgreSQL
 
 ```bash
 docker compose up -d postgres
 ```
 
-### Run the backend
+### Запуск бэкенда
 
 ```bash
 cd backend
@@ -19,147 +19,147 @@ alembic upgrade head
 uvicorn app.main:app --reload
 ```
 
-### Run the whole stack in Docker
+### Весь стек в Docker
 
 ```bash
 docker compose up -d --build
 ```
 
-The one-shot `migrate` service runs `alembic upgrade head` on every `up` and
-exits; the backend and the worker start only after it succeeds.
+Разовый сервис `migrate` выполняет `alembic upgrade head` при каждом `up` и
+завершается; бэкенд и воркер стартуют только после его успеха.
 
-### GitHub sync worker (service)
+### Воркер синхронизации GitHub (сервис)
 
-The worker (ADR-018) takes sync jobs from the database, reads the repositories'
-metadata and languages from GitHub with the app credentials, and recomputes
-the relation of every link. It is the `github-worker` service on the backend's
-image, always on. The one command to start or update it is the whole stack:
+Воркер (ADR-018) берёт задания синхронизации из базы, читает метаданные и языки
+репозиториев с GitHub с учётными данными приложения и пересчитывает связь каждой
+привязки. Это сервис `github-worker` на образе бэкенда, всегда включённый.
+Запускается и обновляется он одной командой — всем стеком:
 
 ```bash
 docker compose up -d --build
 ```
 
-Compose copies the code into the image when it builds, so other commands can
-leave the worker on old code:
+Compose копирует код в образ при сборке, поэтому другие команды могут оставить
+воркер на старом коде:
 
-| Command | Result |
+| Команда | Результат |
 | --- | --- |
-| `docker compose up -d --build` | API and worker on the new image |
-| `docker compose up -d --build github-worker` | The same: the worker's link to `backend` builds the image |
-| `docker compose up -d --build backend` | API on the new image, **worker on the old one** |
-| `docker compose up -d` | Nothing is built: both stay on the old image |
-| A container started earlier by `docker compose run` | Keeps its image until it is stopped |
+| `docker compose up -d --build` | API и воркер на новом образе |
+| `docker compose up -d --build github-worker` | То же: связь воркера с `backend` собирает образ |
+| `docker compose up -d --build backend` | API на новом образе, **воркер на старом** |
+| `docker compose up -d` | Ничего не собирается: оба остаются на старом образе |
+| Контейнер, запущенный раньше через `docker compose run` | Сохраняет свой образ, пока его не остановят |
 
-Two identical builds get different image ids here, so every `up --build`
-recreates the containers, and the worker restarts after its current job.
+Две одинаковые сборки дают здесь разные id образов, поэтому каждый `up --build`
+пересоздаёт контейнеры, и воркер перезапускается после текущего задания.
 
-To check that the API and the worker run one image, compare the two lines:
+Чтобы проверить, что API и воркер работают на одном образе, сравните две строки:
 
 ```bash
 docker inspect --format "{{.Image}}" developer-platform-backend developer-platform-github-worker
 ```
 
-The log's start line, `started, periodic sync every 86400 s, batch 30`, shows
-the settings the running code reads:
+Стартовая строка лога, `started, periodic sync every 86400 s, batch 30`, показывает
+настройки, которые читает запущенный код:
 
 ```bash
 docker compose logs -f github-worker
 ```
 
-To stop it after the current job (Compose waits up to 90 seconds):
+Остановить его после текущего задания (Compose ждёт до 90 секунд):
 
 ```bash
 docker compose stop github-worker
 ```
 
-It stays stopped until the next `docker compose up -d`. That also applies after
-`docker kill developer-platform-github-worker`, which the restart policy ignores;
-a job killed halfway stays `SYNCING` until the watchdog takes it back
-(`GITHUB_WORKER_STALE_SECONDS`). `docker compose up -d` also recreates the backend
-and the worker after a change of `.env`.
+Он остаётся остановленным до следующего `docker compose up -d`. Это верно и после
+`docker kill developer-platform-github-worker`, который политика перезапуска
+игнорирует; задание, убитое на середине, остаётся `SYNCING`, пока его не заберёт
+watchdog (`GITHUB_WORKER_STALE_SECONDS`). `docker compose up -d` также пересоздаёт
+бэкенд и воркер после изменения `.env`.
 
-The worker exits with code 1 when GitHub rejects the credentials or cannot be
-reached at startup, and Docker restarts it with pauses that grow: a loop in the
-log, which spends no GitHub budget, until the keys are fixed or the worker is
-stopped with the command above. Without GitHub keys in development it is the same
-loop. `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` must still not be empty, or
-the backend does not start either.
+Воркер завершается с кодом 1, когда GitHub отклоняет учётные данные или недоступен
+при старте, и Docker перезапускает его с растущими паузами: цикл в логе, который
+не тратит бюджет GitHub, пока ключи не исправят или воркер не остановят командой
+выше. Без ключей GitHub в разработке — тот же цикл. `GITHUB_CLIENT_ID` и
+`GITHUB_CLIENT_SECRET` всё равно не должны быть пустыми, иначе не стартует и бэкенд.
 
-For debugging by hand, this is a second worker, which ADR-018 considers safe; stop
-it when done, as it keeps its image:
+Для отладки руками — второй воркер, что ADR-018 считает безопасным; остановите
+его после работы, он сохраняет свой образ:
 
 ```bash
 docker compose run --build --rm --no-deps backend python -m app.github.worker
 ```
 
-Jobs queued while no worker ran go back to back, up to 7 GitHub requests each; the
-worker claims no job while GitHub's remaining budget is at or below
-`GITHUB_WORKER_RESERVE`. To count them first:
+Задания, поставленные, пока воркер не работал, идут подряд, до 7 запросов к GitHub
+каждое; воркер не берёт заданий, пока оставшийся бюджет GitHub не больше
+`GITHUB_WORKER_RESERVE`. Чтобы сначала их посчитать:
 
 ```bash
 docker exec developer-platform-postgres psql -U <user> -d <database> \
   -c "SELECT status, count(*) FROM github_sync_jobs GROUP BY status"
 ```
 
-Use `POSTGRES_USER` and `POSTGRES_DB` from your `.env` file.
+Возьмите `POSTGRES_USER` и `POSTGRES_DB` из своего `.env`.
 
-Once a minute the worker also queues up to `GITHUB_PERIODIC_SYNC_BATCH` jobs for
-repositories linked to a published project with no job in the last
-`GITHUB_PERIODIC_SYNC_SECONDS`, so they sync only while it runs. It queues
-nothing while it claims nothing (a rate limit, the reserve).
+Раз в минуту воркер также ставит до `GITHUB_PERIODIC_SYNC_BATCH` заданий для
+репозиториев, привязанных к опубликованному проекту, без задания за последние
+`GITHUB_PERIODIC_SYNC_SECONDS`, так что они синхронизируются, только пока он
+работает. Он ничего не ставит, пока ничего не берёт (лимит запросов, резерв).
 
-### Manual periodic sync check
+### Ручная проверка периодической синхронизации
 
-Not run yet. Real GitHub and a repository of your own. Each step that changes
-the root `.env` ends by putting the value back, and `docker compose up -d` after
-a change recreates the worker with it.
+Ещё не прогонялась. Настоящий GitHub и свой репозиторий. Каждый шаг, который
+меняет корневой `.env`, заканчивается возвратом значения, а `docker compose up -d`
+после изменения пересоздаёт воркер с ним.
 
-0. Check that the worker has the current code. Run `docker compose up -d --build`
-   for the whole stack: `docker compose up -d --build backend` does not update the
-   worker. A variable the image's `Settings` does not know is dropped silently, so
-   `printenv` proves nothing. Ask the settings themselves, which fails with an
-   `AttributeError` on an old image:
+0. Проверить, что у воркера текущий код. Выполнить `docker compose up -d --build`
+   для всего стека: `docker compose up -d --build backend` воркер не обновляет.
+   Переменная, которой не знает `Settings` образа, молча отбрасывается, поэтому
+   `printenv` ничего не доказывает. Спросите сами настройки — на старом образе
+   это падает с `AttributeError`:
 
    ```bash
    docker compose exec github-worker python -c "from app.settings import settings; print(settings.github_periodic_sync_seconds)"
    ```
 
-   The worker's line after the limit names both values, such as `started, periodic
+   Строка воркера после изменения называет оба значения, например `started, periodic
    sync every 120 s, batch 30`.
-1. Link the repository to a published project, and to a draft of another
-   repository. Set `GITHUB_PERIODIC_SYNC_SECONDS=120` and run `docker compose up
-   -d`: both links' jobs run once. The first periodic look comes with the first
-   iteration, so a published repository with no recent job is queued at once.
-2. Wait 3 minutes: the log shows `periodic syncs queued`, and only the published
-   project's repository gets new jobs (the query above, or the job lines of the
-   log).
-3. Rename the repository on GitHub and wait for the next job: the project form
-   shows the new name, with no error.
-4. Make the repository private and wait for the next job: `NOT_FOUND at attempt
-   1`, about 30 seconds later `FAILED at attempt 2`, and the form shows
+1. Привязать репозиторий к опубликованному проекту, а другой репозиторий — к
+   черновику. Поставить `GITHUB_PERIODIC_SYNC_SECONDS=120` и выполнить `docker
+   compose up -d`: задания обеих привязок выполняются по разу. Первый
+   периодический просмотр приходит с первой итерацией, поэтому опубликованный
+   репозиторий без недавнего задания ставится сразу.
+2. Подождать 3 минуты: в логе `periodic syncs queued`, и новые задания получает
+   только репозиторий опубликованного проекта (запрос выше или строки заданий в
+   логе).
+3. Переименовать репозиторий на GitHub и дождаться следующего задания: форма
+   проекта показывает новое имя, без ошибки.
+4. Сделать репозиторий приватным и дождаться следующего задания: `NOT_FOUND at
+   attempt 1`, примерно через 30 секунд `FAILED at attempt 2`, и форма показывает
    «Репозиторий недоступен: удалён или стал приватным.»
-5. Wait for another job: `FAILED at attempt 1` after one request, and
-   `unavailable_since` keeps its date.
-6. Make the repository public again and wait for the next job: `SYNCED`, and the
-   warning is gone after the form is reloaded.
-7. Press «Обновить данные» right after a periodic job: the button shows its
-   pause, as after a manual sync.
+5. Дождаться ещё одного задания: `FAILED at attempt 1` после одного запроса, и
+   `unavailable_since` сохраняет свою дату.
+6. Снова сделать репозиторий публичным и дождаться следующего задания: `SYNCED`,
+   и предупреждение пропадает после перезагрузки формы.
+7. Нажать «Обновить данные» сразу после периодического задания: кнопка показывает
+   паузу, как после ручной синхронизации.
 
-Checked by tests only: the batch limit, the reserve, a link during a 404, and a
-rate limit between two 404s.
+Только тестами: лимит пачки, резерв, привязка во время 404 и лимит запросов между
+двумя 404.
 
-### Run tests
+### Запуск тестов
 
-Tests require a PostgreSQL instance. Use the Docker Compose database or create a
-separate test database:
+Тестам нужен PostgreSQL. Используйте базу из Docker Compose или создайте отдельную
+тестовую базу:
 
 ```bash
-# Create the test database (once):
+# Создать тестовую базу (один раз):
 docker exec -it developer-platform-postgres \
   psql -U developer -c "CREATE DATABASE developer_platform_test;"
 ```
 
-Set `DATABASE_URL` to the test database and run pytest:
+Укажите в `DATABASE_URL` тестовую базу и запустите pytest:
 
 ```bash
 export DATABASE_URL="postgresql+psycopg://developer:<password>@localhost:5432/developer_platform_test"
@@ -167,9 +167,9 @@ cd backend
 pytest
 ```
 
-Replace `<password>` with the value of `POSTGRES_PASSWORD` from your `.env` file.
-The test database is isolated from the dev database — each test runs in a
-transaction that is rolled back at teardown.
+Замените `<password>` значением `POSTGRES_PASSWORD` из своего `.env`. Тестовая
+база отделена от базы разработки: каждый тест идёт в транзакции, которая
+откатывается в конце.
 
-If `DATABASE_URL` is not reachable, database tests are skipped automatically
-with a clear message. The health endpoint test runs regardless.
+Если `DATABASE_URL` недоступен, тесты базы автоматически пропускаются с понятным
+сообщением. Тест эндпоинта health выполняется в любом случае.

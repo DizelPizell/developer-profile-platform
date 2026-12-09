@@ -20,7 +20,7 @@
 
 ## Скоуп и ADR
 
-- [Scope v1](release/v1/scope/scope-v1.md) — что входит в V1 и текущий статус
+- [Скоуп V1](release/v1/scope/scope-v1.md) — что входит в V1 и текущий статус
 
 **ADR V1** (20 решений):
 
@@ -58,7 +58,7 @@
 
 ## API и продукт
 
-- [API Contract](api/API_CONTRACT.md)
+- [Контракт API](api/API_CONTRACT.md)
 - [OpenAPI](api/openapi.yaml)
 - [PRD](product/PRD.md)
 
@@ -66,8 +66,8 @@
 
 ## Архитектура и фронтенд
 
-- [Architecture](architecture/ARCHITECTURE.md)
-- [Domain Model](architecture/DOMAIN_MODEL.md)
-- [Design Guide](frontend/DESIGN.md)
-- [Frontend Plan](frontend/FRONTEND_PLAN.md)
-- [Definition of Done](development/DEFINITION_OF_DONE.md)
+- [Архитектура](architecture/ARCHITECTURE.md)
+- [Доменная модель](architecture/DOMAIN_MODEL.md)
+- [Дизайн](frontend/DESIGN.md)
+- [План фронтенда](frontend/FRONTEND_PLAN.md)
+- [Definition of Done — критерии готовности](development/DEFINITION_OF_DONE.md)
