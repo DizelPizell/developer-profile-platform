@@ -580,7 +580,7 @@ Done when: Vitest + RTL cover the client (paths, `days`, credentials), the funne
 Экраны и тексты: «Пользовательское соглашение — слой кабинета» и «Согласие на распространение» в `DESIGN.md`, макеты `terms.png` и `consent.png`. API: `GET /auth/me` (`terms_accepted`), `POST /auth/me/terms`, `POST /profile/publish` с `DistributionGrant`, `POST /profile/unpublish`, `distribution` в обоих ответах профиля (шаг 9.9b).
 
 - **9.9d** [done]: макеты `terms.png` и `consent.png`, нарисованные HTML в `docs/frontend/mockups/src/terms.html` и `consent.html`; экраны в `DESIGN.md`; только документы, без кода.
-- **До 9.9e, бэкенд**: `POST /profile/unpublish` без `require_terms` — отзыв согласия не должен требовать нового соглашения; тест, что отзыв проходит при непринятой версии.
+- **До 9.9e, бэкенд** [done]: `POST /profile/unpublish` без `require_terms` — отзыв согласия не должен требовать нового соглашения; тест, что отзыв проходит при непринятой версии.
 - **9.9e**:
   - тексты `frontend/src/legal/terms-v1.md` и `distribution-v1.md` (черновики до проверки юристом), версии из имени файла;
   - `useAccount` читает `GET /auth/me` вместе с `GET /profile`; слой соглашения в `CabinetPage` для всех `/me/*`; `acceptTerms(version)` в `lib/api/auth.ts`; 403 `TERMS_NOT_ACCEPTED` от любого изменения перечитывает `/auth/me`;

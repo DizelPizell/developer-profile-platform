@@ -34,6 +34,9 @@ from app.projects.schemas import (
 from app.rate_limit import limit_contacts
 
 router = APIRouter(prefix="/profile", tags=["profile"], dependencies=[Depends(require_terms)])
+# The withdrawal of the consent works at any moment, without the current terms,
+# like sign-out and account deletion (152-ФЗ, ст. 10.1; ADR-0030, п. 9).
+withdrawal_router = APIRouter(prefix="/profile", tags=["profile"])
 public_router = APIRouter(prefix="/public/profiles", tags=["public"])
 
 # Shown publicly only on request, through GET /public/profiles/{slug}/contacts (ADR-020).
@@ -123,7 +126,7 @@ def publish_profile(
     return _own_profile_response(db, profile, user)
 
 
-@router.post("/unpublish")
+@withdrawal_router.post("/unpublish")
 def unpublish_profile(
     db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> OwnProfileResponse:
