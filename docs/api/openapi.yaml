@@ -88,7 +88,8 @@ paths:
         Records TERMS_ACCEPTED with the version the client has shown (ADR-0030).
         Again with the accepted version records nothing. Until the current
         version is accepted, every change under /profile, /projects and
-        /integrations/github answers 403 TERMS_NOT_ACCEPTED.
+        /integrations/github answers 403 TERMS_NOT_ACCEPTED, except
+        POST /profile/unpublish.
       requestBody:
         required: true
         content:
@@ -170,11 +171,13 @@ paths:
       summary: Unpublish profile
       description: >-
         Idempotent; returns the profile to PRIVATE and records the withdrawal
-        of the consent to distribution when one is in force (ADR-0030).
+        of the consent to distribution when one is in force (ADR-0030). Works
+        without the current terms of use: the consent is withdrawn at any
+        moment (152-ФЗ, ст. 10.1; ADR-0030, п. 9).
       responses:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/CabinetForbidden"}
+        "403": {$ref: "#/components/responses/OriginInvalid"}
         "500": {$ref: "#/components/responses/InternalError"}
   /public/profiles/{slug}:
     get:

@@ -130,6 +130,21 @@ class TestTerms:
         login(auth_client, accept_terms=False)
         assert auth_client.delete("/api/v1/auth/me").status_code == 204
 
+    def test_withdrawal_without_terms(self, client, db_session, monkeypatch):
+        """The consent is withdrawn at any moment, without the new terms
+        (152-ФЗ, ст. 10.1; ADR-0030, п. 9); other changes still wait for them."""
+        _publish(client)
+        monkeypatch.setattr("app.consent.service.TERMS_VERSION", "2")
+        _error(client.patch(PROFILE, json={"bio": "x"}), 403, "TERMS_NOT_ACCEPTED")
+        _error(client.post(PUBLISH, json=_consent()), 403, "TERMS_NOT_ACCEPTED")
+        resp = client.post(UNPUBLISH)
+        assert resp.status_code == 200, resp.text
+        assert (resp.json()["status"], resp.json()["distribution"]) == ("PRIVATE", None)
+        assert [e.kind for e in _events(db_session)][-1] == "DISTRIBUTION_REVOKED"
+        profile = db_session.execute(select(Profile)).scalar_one()
+        db_session.refresh(profile)
+        assert profile.status == "PRIVATE"
+
     def test_every_change_in_the_cabinet_is_guarded(self, auth_client):
         """Every route that changes the cabinet, new ones included (ADR-0030, п. 9)."""
         login(auth_client, accept_terms=False)
@@ -138,7 +153,7 @@ class TestTerms:
             for path, operations in app.openapi()["paths"].items()
             if path.startswith(("/api/v1/profile", "/api/v1/projects", "/api/v1/integrations/"))
             for method in operations
-            if method != "get"
+            if method != "get" and path != UNPUBLISH
         ]
         # Every POST, PATCH and DELETE of the cabinet in the contract today.
         assert len(guarded) >= 20

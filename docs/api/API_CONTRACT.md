@@ -52,7 +52,7 @@ Nothing from the request or from GitHub is copied into the redirect URL. No sess
 }
 ```
 
-`terms_accepted` is true when the current version of the terms of use is accepted (ADR-0030). Until then every `POST`, `PATCH` and `DELETE` under `/profile`, `/projects` and `/integrations/github` answers 403 `TERMS_NOT_ACCEPTED`; reads, `POST /auth/logout` and `DELETE /auth/me` work without the terms. A new version of the terms makes it false again.
+`terms_accepted` is true when the current version of the terms of use is accepted (ADR-0030). Until then every `POST`, `PATCH` and `DELETE` under `/profile`, `/projects` and `/integrations/github` answers 403 `TERMS_NOT_ACCEPTED`; reads, `POST /auth/logout`, `DELETE /auth/me` and `POST /profile/unpublish` work without the terms: the consent to distribution is withdrawn at any moment, without accepting a new version (152-ФЗ, ст. 10.1). A new version of the terms makes it false again.
 
 ## Profile
 
@@ -70,7 +70,7 @@ All four require a session and act on the current user's profile; there is no id
 | `GET /profile` | 200 `OwnProfileResponse` | 401 `UNAUTHORIZED` |
 | `PATCH /profile` | 200 `OwnProfileResponse` | 401; 403 `CSRF_ORIGIN_INVALID`; 422 `VALIDATION_ERROR`; 422 `PROFILE_INCOMPLETE` (clearing `display_name`/`headline` of a published profile) |
 | `POST /profile/publish` | 200 `OwnProfileResponse`; body `DistributionGrant` | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 422 `CONSENT_CATEGORIES_REQUIRED`; 422 `PROFILE_INCOMPLETE` |
-| `POST /profile/unpublish` | 200 `OwnProfileResponse` (idempotent); revokes the consent | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED` |
+| `POST /profile/unpublish` | 200 `OwnProfileResponse` (idempotent); revokes the consent; works without the terms | 401; 403 `CSRF_ORIGIN_INVALID` |
 
 Every endpoint may also return 500 `INTERNAL_ERROR`.
 
