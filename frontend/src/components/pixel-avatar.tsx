@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 // Default pixel avatar from the mockups, drawn on a 16x16 grid. Decorative.
 export function PixelAvatar({ className }: { className?: string }) {
