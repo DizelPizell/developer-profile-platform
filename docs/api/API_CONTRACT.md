@@ -1,8 +1,8 @@
-# API Contract V1
+# Контракт API V1
 
-Base path: `/api/v1`
+Базовый путь: `/api/v1`
 
-## Auth
+## Аутентификация
 
 ```http
 GET  /auth/github/login
@@ -13,32 +13,32 @@ POST /auth/me/terms
 DELETE /auth/me
 ```
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
-| `GET /auth/github/login` | 302 to GitHub, sets `oauth_state` cookie | 500 `INTERNAL_ERROR` |
-| `GET /auth/github/callback` | 302 to the frontend, sets the session cookie | 302 to `{FRONTEND_URL}/login?error=<CODE>`, no JSON body (see below) |
-| `POST /auth/logout` | 204, deletes the session and clears the cookie | 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
+| `GET /auth/github/login` | 302 на GitHub, ставит cookie `oauth_state` | 500 `INTERNAL_ERROR` |
+| `GET /auth/github/callback` | 302 на фронтенд, ставит cookie сессии | 302 на `{FRONTEND_URL}/login?error=<CODE>`, без JSON-тела (см. ниже) |
+| `POST /auth/logout` | 204, удаляет сессию и очищает cookie | 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 | `GET /auth/me` | 200 `MeResponse` | 401 `UNAUTHORIZED`; 500 `INTERNAL_ERROR` |
-| `POST /auth/me/terms` | 204, accepts the terms of use in `{"version": "1"}`; again with the accepted version records nothing (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
-| `DELETE /auth/me` | 204, deletes the account and everything it owns (shared GitHub repositories stay) and clears the cookie (ADR-0028); the consent events stay, with `ACCOUNT_DELETED` added (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
+| `POST /auth/me/terms` | 204, принимает пользовательское соглашение из `{"version": "1"}`; повтор с уже принятой версией ничего не записывает (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
+| `DELETE /auth/me` | 204, удаляет аккаунт и всё, чем он владеет (общие репозитории GitHub остаются), и очищает cookie (ADR-0028); события согласия остаются, к ним добавляется `ACCOUNT_DELETED` (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 
-The session is an HttpOnly cookie set by the callback (ADR-012). Its name comes from `SESSION_COOKIE_NAME`: `developer_session` in `.env.example`, `session` when the variable is unset. OpenAPI declares it as the `cookieAuth` security scheme. Login, callback, logout, `GET /public/profiles/{slug}`, `GET /public/profiles/{slug}/projects/{id}` and `GET /public/profiles/{slug}/contacts` need no session (logout clears one if present); every other implemented endpoint requires it and answers 401 `UNAUTHORIZED` without it.
+Сессия — HttpOnly cookie, которую ставит callback (ADR-012). Её имя берётся из `SESSION_COOKIE_NAME`: `developer_session` в `.env.example`, `session`, когда переменная не задана. OpenAPI описывает её как схему безопасности `cookieAuth`. Login, callback, logout, `GET /public/profiles/{slug}`, `GET /public/profiles/{slug}/projects/{id}` и `GET /public/profiles/{slug}/contacts` не требуют сессии (logout очищает её, если она есть); все остальные реализованные ручки требуют её и без неё отвечают 401 `UNAUTHORIZED`.
 
-The callback deletes the `oauth_state` cookie on every response, including errors.
+Callback удаляет cookie `oauth_state` в каждом ответе, включая ошибки.
 
-Callback errors are redirects, not JSON (ADR-012), because the user arrives by browser navigation. `<CODE>` is one of:
+Ошибки callback — перенаправления, а не JSON (ADR-012), потому что пользователь приходит переходом в браузере. `<CODE>` — один из:
 
-| Code | Cause |
+| Код | Причина |
 |---|---|
-| `ACCESS_DENIED` | GitHub returned `error` (the user declined) |
-| `INVALID_STATE` | `state` missing, or not equal to the `oauth_state` cookie |
-| `MISSING_CODE` | No `code` in the callback |
-| `OAUTH_CODE_INVALID` | GitHub rejected the code (expired or already used) |
-| `GITHUB_UNAVAILABLE` | GitHub timed out, returned an error status, or an unexpected response |
-| `RATE_LIMITED` | More than 20 login and callback requests a minute from one IP (ADR-024), checked before `state` |
-| `INTERNAL_ERROR` | Any other failure |
+| `ACCESS_DENIED` | GitHub вернул `error` (пользователь отказался) |
+| `INVALID_STATE` | `state` нет или он не равен cookie `oauth_state` |
+| `MISSING_CODE` | В callback нет `code` |
+| `OAUTH_CODE_INVALID` | GitHub отклонил код (истёк или уже использован) |
+| `GITHUB_UNAVAILABLE` | GitHub не ответил вовремя, вернул статус ошибки или неожиданный ответ |
+| `RATE_LIMITED` | Больше 20 запросов login и callback в минуту с одного IP (ADR-024), проверяется до `state` |
+| `INTERNAL_ERROR` | Любой другой сбой |
 
-Nothing from the request or from GitHub is copied into the redirect URL. No session cookie is set. The response carries `X-Request-ID`. This is the only endpoint whose errors are not JSON.
+Ничего из запроса или из GitHub не копируется в адрес перенаправления. Cookie сессии не ставится. Ответ несёт `X-Request-ID`. Это единственная ручка, ошибки которой не JSON.
 
 `MeResponse`:
 
@@ -52,9 +52,9 @@ Nothing from the request or from GitHub is copied into the redirect URL. No sess
 }
 ```
 
-`terms_accepted` is true when the current version of the terms of use is accepted (ADR-0030). Until then every `POST`, `PATCH` and `DELETE` under `/profile`, `/projects` and `/integrations/github` answers 403 `TERMS_NOT_ACCEPTED`; reads, `POST /auth/logout` and `DELETE /auth/me` work without the terms. A new version of the terms makes it false again.
+`terms_accepted` истинно, когда принята текущая версия пользовательского соглашения (ADR-0030). До этого каждый `POST`, `PATCH` и `DELETE` под `/profile`, `/projects` и `/integrations/github` отвечает 403 `TERMS_NOT_ACCEPTED`; чтение, `POST /auth/logout` и `DELETE /auth/me` работают без соглашения. Новая версия соглашения снова делает его ложным.
 
-## Profile
+## Профиль
 
 ```http
 GET   /profile
@@ -63,18 +63,18 @@ POST  /profile/publish
 POST  /profile/unpublish
 ```
 
-All four require a session and act on the current user's profile; there is no id in the path. See docs/release/v1/adr/0013-profile-patch-origin-check.md.
+Все четыре требуют сессии и действуют на профиль текущего пользователя; id в пути нет. См. docs/release/v1/adr/0013-profile-patch-origin-check.md.
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
 | `GET /profile` | 200 `OwnProfileResponse` | 401 `UNAUTHORIZED` |
-| `PATCH /profile` | 200 `OwnProfileResponse` | 401; 403 `CSRF_ORIGIN_INVALID`; 422 `VALIDATION_ERROR`; 422 `PROFILE_INCOMPLETE` (clearing `display_name`/`headline` of a published profile) |
-| `POST /profile/publish` | 200 `OwnProfileResponse`; body `DistributionGrant` | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 422 `CONSENT_CATEGORIES_REQUIRED`; 422 `PROFILE_INCOMPLETE` |
-| `POST /profile/unpublish` | 200 `OwnProfileResponse` (idempotent); revokes the consent | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED` |
+| `PATCH /profile` | 200 `OwnProfileResponse` | 401; 403 `CSRF_ORIGIN_INVALID`; 422 `VALIDATION_ERROR`; 422 `PROFILE_INCOMPLETE` (очистка `display_name`/`headline` опубликованного профиля) |
+| `POST /profile/publish` | 200 `OwnProfileResponse`; тело `DistributionGrant` | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 422 `CONSENT_CATEGORIES_REQUIRED`; 422 `PROFILE_INCOMPLETE` |
+| `POST /profile/unpublish` | 200 `OwnProfileResponse` (идемпотентно); отзывает согласие | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED` |
 
-Every endpoint may also return 500 `INTERNAL_ERROR`.
+Любая ручка может также вернуть 500 `INTERNAL_ERROR`.
 
-`ProfileUpdate` (request body of `PATCH /profile`): any subset of the fields below. A field that is present changes; `null` clears it; unknown fields (including `slug`, `status`, `avatar_url`) give 422 `extra_forbidden`. Values are trimmed, blank becomes `null`, control characters are rejected (`bio` allows newlines); the single-line fields also reject the line and paragraph separators U+2028 and U+2029 (`control_characters`).
+`ProfileUpdate` (тело запроса `PATCH /profile`): любое подмножество полей ниже. Присутствующее поле меняется; `null` очищает его; неизвестные поля (включая `slug`, `status`, `avatar_url`) дают 422 `extra_forbidden`. Значения обрезаются по краям, пустое становится `null`, управляющие символы отклоняются (`bio` допускает переносы строк); однострочные поля отклоняют ещё и разделители строк и абзацев U+2028 и U+2029 (`control_characters`).
 
 ```json
 {
@@ -86,21 +86,21 @@ Every endpoint may also return 500 `INTERNAL_ERROR`.
 }
 ```
 
-`contacts` (ADR-020) follows the rules of `technologies`: absent keeps the list, a list replaces it whole in the given order (`position` 1..7), `[]` clears it, `null` gives 422 `list_type`. `profiles.updated_at` changes only when the normalized list differs from the stored one. An item accepts only `type`, `value` and `label` (`url` and anything else give `extra_forbidden`). The server stores the normalized value and builds `url` itself:
+`contacts` (ADR-020) следует правилам `technologies`: отсутствие сохраняет список, список заменяет его целиком в данном порядке (`position` 1..7), `[]` очищает, `null` даёт 422 `list_type`. `profiles.updated_at` меняется, только когда нормализованный список отличается от сохранённого. Элемент принимает только `type`, `value` и `label` (`url` и всё остальное дают `extra_forbidden`). Сервер хранит нормализованное значение и сам строит `url`:
 
-| `type` | Accepted `value` | Stored | `url` | Error type |
+| `type` | Принимаемое `value` | Хранится | `url` | Тип ошибки |
 |---|---|---|---|---|
-| `EMAIL` | ASCII address `^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$`, ≤ 254 | domain in lower case | `mailto:{value}` | `invalid_email` |
-| `TELEGRAM` | `name`, `@name`, `t.me/name`, `https://t.me/name`, optional trailing `/`; name 5–32 of `A-Za-z0-9_`, not a reserved path (`joinchat`, `addstickers`, `proxy`, … — the list is in ADR-020) | `name` as entered | `https://t.me/{name}` | `invalid_telegram` |
-| `LINKEDIN` | `[https://][www.\|xx.]linkedin.com/in/{slug}[/]`, slug `^[A-Za-z0-9-]{3,100}$`; the host is compared exactly | `slug` | `https://www.linkedin.com/in/{slug}` | `invalid_linkedin` |
-| `PHONE` | `+` and digits; spaces, `-`, `(`, `)` removed; `^\+[1-9]\d{7,14}$` | E.164 | `tel:{value}` | `invalid_phone` |
-| `OTHER` | `http`/`https` URL, host with a dot, no login, whitespace, backslash or control characters, ≤ 2048; `label` required | URL, scheme in lower case | the stored URL | `invalid_url`; `label`: `missing` |
+| `EMAIL` | ASCII-адрес `^[A-Za-z0-9._+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$`, ≤ 254 | домен в нижнем регистре | `mailto:{value}` | `invalid_email` |
+| `TELEGRAM` | `name`, `@name`, `t.me/name`, `https://t.me/name`, необязательный `/` в конце; имя — 5–32 символа из `A-Za-z0-9_`, не зарезервированный путь (`joinchat`, `addstickers`, `proxy`, … — список в ADR-020) | `name` как введено | `https://t.me/{name}` | `invalid_telegram` |
+| `LINKEDIN` | `[https://][www.\|xx.]linkedin.com/in/{slug}[/]`, slug `^[A-Za-z0-9-]{3,100}$`; хост сравнивается точно | `slug` | `https://www.linkedin.com/in/{slug}` | `invalid_linkedin` |
+| `PHONE` | `+` и цифры; пробелы, `-`, `(`, `)` убираются; `^\+[1-9]\d{7,14}$` | E.164 | `tel:{value}` | `invalid_phone` |
+| `OTHER` | URL `http`/`https`, хост с точкой, без логина, пробелов, обратной косой черты и управляющих символов, ≤ 2048; `label` обязателен | URL, схема в нижнем регистре | сохранённый URL | `invalid_url`; `label`: `missing` |
 
-A blank `value` gives `string_too_short`; a `label` on a standard type gives `label_not_allowed`; `label` is plain text (trimmed, ≤ 40, no control characters). List errors have `loc` `["body", "contacts"]`: more than 7 items (`too_long`), a repeated standard type (`duplicate_contact_type`), more than 3 `OTHER` (`too_many_other_contacts`). Item errors have `loc` `["body", "contacts", <index>, "value" | "label" | "type"]`. Input values are never echoed.
+Пустое `value` даёт `string_too_short`; `label` у стандартного типа даёт `label_not_allowed`; `label` — простой текст (обрезается, ≤ 40, без управляющих символов). У ошибок списка `loc` — `["body", "contacts"]`: больше 7 элементов (`too_long`), повтор стандартного типа (`duplicate_contact_type`), больше 3 `OTHER` (`too_many_other_contacts`). У ошибок элемента `loc` — `["body", "contacts", <index>, "value" | "label" | "type"]`. Введённые значения никогда не возвращаются в ответе.
 
-`OwnProfileResponse` (also the response of publish and unpublish):
+`OwnProfileResponse` (он же ответ publish и unpublish):
 
-`avatar_url` here, in `PublicProfileResponse` and in `owner` of the public project page is our copy on the site's origin, `/media/avatars/<uuid>/<uuid>.webp`, made at each sign-in, or `null` while there is none (ADR-0032). GitHub's address is never returned.
+`avatar_url` здесь, в `PublicProfileResponse` и в `owner` публичной страницы проекта — наша копия на origin сайта, `/media/avatars/<uuid>/<uuid>.webp`, сделанная при каждом входе, или `null`, пока её нет (ADR-0032). Адрес GitHub никогда не возвращается.
 
 ```json
 {
@@ -122,9 +122,9 @@ A blank `value` gives `string_too_short`; a `label` on a standard type gives `la
 }
 ```
 
-`distribution` is the consent in force, `null` for a private profile (ADR-0030). The cabinet marks data outside `categories` as not published.
+`distribution` — действующее согласие, `null` у закрытого профиля (ADR-0030). Кабинет помечает данные вне `categories` как не публикуемые.
 
-`DistributionGrant` (body of `POST /profile/publish`, ADR-0030) — publication is the consent to distribution:
+`DistributionGrant` (тело `POST /profile/publish`, ADR-0030) — публикация и есть согласие на распространение:
 
 ```json
 {
@@ -134,11 +134,11 @@ A blank `value` gives `string_too_short`; a `label` on a standard type gives `la
 }
 ```
 
-`Restrictions` is `{"mode": "NONE"}` or `{"mode": "SET", "no_transfer": bool, "no_processing": bool, "conditions": "string (≤ 500, plain text, newlines allowed) | null"}`; with `SET` at least one of them is required (`restrictions_empty`). Categories are unique (`duplicate_category`); an unknown category, mode or field gives 422 `VALIDATION_ERROR`. The checks run in order: 409 `CONSENT_VERSION_OUTDATED` (`version` is not the current text), 422 `CONSENT_CATEGORIES_REQUIRED` (`details.missing_categories` of `DISPLAY_NAME`, `HEADLINE`, `GITHUB_LOGIN`), 422 `PROFILE_INCOMPLETE`. The consent is recorded with `PUBLISHED` in one transaction under the profile lock; the same version, categories and restrictions as the consent in force record nothing, anything else records a new consent. Categories are stored in the order above. `POST /profile/unpublish` of a published profile records the withdrawal and returns it to `PRIVATE`.
+`Restrictions` — это `{"mode": "NONE"}` или `{"mode": "SET", "no_transfer": bool, "no_processing": bool, "conditions": "string (≤ 500, plain text, newlines allowed) | null"}`; при `SET` нужен хотя бы один из них (`restrictions_empty`). Категории уникальны (`duplicate_category`); неизвестная категория, режим или поле дают 422 `VALIDATION_ERROR`. Проверки идут по порядку: 409 `CONSENT_VERSION_OUTDATED` (`version` — не текущий текст), 422 `CONSENT_CATEGORIES_REQUIRED` (`details.missing_categories` из `DISPLAY_NAME`, `HEADLINE`, `GITHUB_LOGIN`), 422 `PROFILE_INCOMPLETE`. Согласие записывается вместе с `PUBLISHED` в одной транзакции под блокировкой профиля; те же версия, категории и ограничения, что у действующего согласия, ничего не записывают, всё остальное записывает новое согласие. Категории хранятся в порядке выше. `POST /profile/unpublish` опубликованного профиля записывает отзыв и возвращает профиль в `PRIVATE`.
 
-`PROFILE_INCOMPLETE` details: `{"missing_fields": ["display_name", "headline"]}` (only the missing ones).
+Подробности `PROFILE_INCOMPLETE`: `{"missing_fields": ["display_name", "headline"]}` (только незаполненные).
 
-## Public
+## Публичные ручки
 
 ```http
 GET /public/profiles/{slug}
@@ -146,19 +146,19 @@ GET /public/profiles/{slug}/contacts?type=EMAIL|PHONE
 GET /public/profiles/{slug}/projects/{id}
 ```
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
 | `GET /public/profiles/{slug}` | 200 `PublicProfileResponse` | 404 `NOT_FOUND`; 500 `INTERNAL_ERROR` |
 | `GET /public/profiles/{slug}/projects/{id}` | 200 `PublicProjectPage` | 404 `NOT_FOUND`; 500 `INTERNAL_ERROR` |
-| `GET /public/profiles/{slug}/contacts` | 200 `{type, value, url}`, `Cache-Control: no-store` | 404 `NOT_FOUND`; 422 `VALIDATION_ERROR` (`type` missing or not `EMAIL`/`PHONE`, `loc` `["query", "type"]`); 429 `RATE_LIMITED` with `Retry-After`; 500 `INTERNAL_ERROR` |
+| `GET /public/profiles/{slug}/contacts` | 200 `{type, value, url}`, `Cache-Control: no-store` | 404 `NOT_FOUND`; 422 `VALIDATION_ERROR` (`type` нет или он не `EMAIL`/`PHONE`, `loc` `["query", "type"]`); 429 `RATE_LIMITED` с `Retry-After`; 500 `INTERNAL_ERROR` |
 
-No session needed. Only `PUBLISHED` profiles with a consent to distribution in force (ADR-0030); the slug is case-insensitive. A private profile, a missing profile and a malformed slug return the same 404 body as an unknown URL (only `request_id` differs). The contacts endpoint returns that same 404 when the profile has no contact of the requested type or the consent lacks its category (`EMAIL`, `PHONE`). It allows 10 requests a minute and 50 an hour from one IP, 404s included; past that it answers 429 `RATE_LIMITED` with `Retry-After` in seconds (ADR-024). The counters live in the backend process and reset on its restart.
+Сессия не нужна. Только профили `PUBLISHED` с действующим согласием на распространение (ADR-0030); slug не зависит от регистра. Закрытый профиль, отсутствующий профиль и неверный slug возвращают то же тело 404, что и неизвестный URL (отличается только `request_id`). Ручка контактов возвращает тот же 404, когда у профиля нет контакта запрошенного типа или в согласии нет его категории (`EMAIL`, `PHONE`). Она допускает 10 запросов в минуту и 50 в час с одного IP, включая 404; сверх этого отвечает 429 `RATE_LIMITED` с `Retry-After` в секундах (ADR-024). Счётчики живут в процессе бэкенда и сбрасываются при его перезапуске.
 
 ```json
 {"type": "EMAIL | PHONE", "value": "string", "url": "mailto:… | tel:…"}
 ```
 
-`PublicProfileResponse` (whitelist — never `users.email`, internal user/profile ids or status). Every field passes the filter of the consent (ADR-0030, `app/consent/public.py`): `avatar_url`, `bio` and `location` are `null` without `AVATAR`, `BIO`, `LOCATION`; a contact is left out without its category (`LINKS` for `TELEGRAM`, `LINKEDIN`, `OTHER`; `EMAIL`; `PHONE`); `featured` and `other` are empty without `PROJECTS`. `display_name`, `headline` and `github_login` are required categories. `distribution.restrictions` are the published conditions of distribution. `contacts` are the ones the developer entered (ADR-020), in their order; `EMAIL` and `PHONE` appear with `value`, `label` and `url` equal to `null`, so the page knows they exist and requests the value on a click. The response takes one query for any number of contacts.
+`PublicProfileResponse` (белый список — никогда `users.email`, внутренние id пользователя и профиля или статус). Каждое поле проходит фильтр согласия (ADR-0030, `app/consent/public.py`): `avatar_url`, `bio` и `location` — `null` без `AVATAR`, `BIO`, `LOCATION`; контакт опускается без своей категории (`LINKS` для `TELEGRAM`, `LINKEDIN`, `OTHER`; `EMAIL`; `PHONE`); `featured` и `other` пусты без `PROJECTS`. `display_name`, `headline` и `github_login` — обязательные категории. `distribution.restrictions` — опубликованные условия распространения. `contacts` — те, что ввёл разработчик (ADR-020), в его порядке; `EMAIL` и `PHONE` приходят с `value`, `label` и `url`, равными `null`, так что страница знает, что они есть, и запрашивает значение по клику. Ответ делает один запрос к базе на любое число контактов.
 
 ```json
 {
@@ -195,7 +195,7 @@ No session needed. Only `PUBLISHED` profiles with a consent to distribution in f
 }
 ```
 
-`PublicGitHub` (whitelist, ADR-019 — GitHub data about the project's linked repository; nothing else is returned):
+`PublicGitHub` (белый список, ADR-019 — данные GitHub о привязанном репозитории проекта; больше ничего не возвращается):
 
 ```json
 {
@@ -212,15 +212,15 @@ No session needed. Only `PUBLISHED` profiles with a consent to distribution in f
 }
 ```
 
-`github` is `null` when the project has no linked repository, the repository has not been synced successfully yet, the repository is unavailable (two 404s in a row), or the developer is no longer its owner or a contributor (ADR-017, ADR-018). `languages` is ordered by bytes, descending, and may be empty. Date-times are ISO 8601 in UTC (`2026-10-30T12:00:00Z`). Never returned: internal or GitHub ids, ETags, sync states or errors, the file tree, README.
+`github` равен `null`, когда у проекта нет привязанного репозитория, репозиторий ещё ни разу не синхронизирован успешно, репозиторий недоступен (два 404 подряд) или разработчик больше не его владелец и не контрибьютор (ADR-017, ADR-018). `languages` упорядочены по байтам по убыванию и могут быть пусты. Дата-время — ISO 8601 в UTC (`2026-10-30T12:00:00Z`). Никогда не возвращаются: внутренние id и id GitHub, ETag, состояния и ошибки синхронизации, дерево файлов, README.
 
-`featured` and `other` contain only projects that are `PUBLISHED` + `PUBLIC` (ADR-015). `featured` is ordered by `position` (1..3); `other` holds the remaining public projects, newest first. Both are empty arrays when there are none. A project carries only the fields shown; never `status`, `visibility`, `description`, `contribution` or timestamps. `technologies` are names in the developer's order. The project page below returns the rest of the project.
+`featured` и `other` содержат только проекты `PUBLISHED` + `PUBLIC` (ADR-015). `featured` упорядочен по `position` (1..3); `other` содержит остальные публичные проекты, сначала новые. Если проектов нет, оба — пустые массивы. Проект несёт только показанные поля; никогда `status`, `visibility`, `description`, `contribution` или временные метки. `technologies` — названия в порядке разработчика. Остальные поля проекта возвращает страница проекта ниже.
 
-### Public project page
+### Публичная страница проекта
 
-`GET /public/profiles/{slug}/projects/{id}` (step 4.3) — the page `/u/{slug}/projects/{id}` on the frontend. No session, no `Cache-Control`, no GitHub call. The same 404 `NOT_FOUND` as an unknown URL when the profile is not published or missing, the project belongs to another user, the project is not `PUBLISHED` + `PUBLIC` (a draft, an archived or a hidden one), or `id` is not a canonical UUID, or the consent lacks `PROJECTS`. `owner.avatar_url` is `null` without `AVATAR`. Six queries for any number of screenshots and technologies.
+`GET /public/profiles/{slug}/projects/{id}` (шаг 4.3) — страница `/u/{slug}/projects/{id}` на фронтенде. Без сессии, без `Cache-Control`, без обращения к GitHub. Тот же 404 `NOT_FOUND`, что и для неизвестного URL, когда профиль не опубликован или его нет, проект принадлежит другому пользователю, проект не `PUBLISHED` + `PUBLIC` (черновик, архивный или скрытый), `id` — не канонический UUID или в согласии нет `PROJECTS`. `owner.avatar_url` — `null` без `AVATAR`. Шесть запросов к базе на любое число скриншотов и технологий.
 
-`PublicProjectPage` (whitelist — never `status`, `visibility`, `featured_position`, the owner's id, storage keys, screenshot ids or timestamps):
+`PublicProjectPage` (белый список — никогда `status`, `visibility`, `featured_position`, id владельца, ключи хранилища, id скриншотов или временные метки):
 
 ```json
 {
@@ -240,9 +240,9 @@ No session needed. Only `PUBLISHED` profiles with a consent to distribution in f
 }
 ```
 
-`screenshots` are in the developer's order, at most 6. `github` is the same object with the same null rules as on the cards (ADR-019). `owner` is for the link back to the profile.
+`screenshots` — в порядке разработчика, не больше 6. `github` — тот же объект с теми же правилами `null`, что и на карточках (ADR-019). `owner` — для ссылки назад на профиль.
 
-## Projects
+## Проекты
 
 ```http
 GET    /projects
@@ -255,29 +255,29 @@ POST   /projects/{id}/archive
 POST   /projects/{id}/visibility
 ```
 
-All require a session and act only on the current user's projects. A missing project, another user's project and a malformed id all return the same 404 `NOT_FOUND` as an unknown URL (only `request_id` differs). A project id is accepted only in the canonical form `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` (hex, either case); anything else, including forms without hyphens, in braces or with a `urn:uuid:` prefix, is malformed. See docs/release/v1/adr/0015-project-entities.md.
+Все требуют сессии и действуют только на проекты текущего пользователя. Отсутствующий проект, проект другого пользователя и неверный id возвращают тот же 404 `NOT_FOUND`, что и неизвестный URL (отличается только `request_id`). Id проекта принимается только в каноническом виде `xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx` (hex, любой регистр); всё остальное, включая вид без дефисов, в фигурных скобках или с префиксом `urn:uuid:`, — неверный id. См. docs/release/v1/adr/0015-project-entities.md.
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
 | `GET /projects` | 200 `ProjectListResponse` | 401 |
 | `POST /projects` | 201 `ProjectResponse` | 401; 403 `CSRF_ORIGIN_INVALID`; 409 `PROJECT_LIMIT_REACHED`; 422 `VALIDATION_ERROR` |
 | `GET /projects/{id}` | 200 `ProjectResponse` | 401; 404 `NOT_FOUND` |
-| `PATCH /projects/{id}` | 200 `ProjectResponse` | 401; 403; 404; 422 `VALIDATION_ERROR`; 422 `PROJECT_INCOMPLETE` (emptying a required field of a published project) |
-| `DELETE /projects/{id}` | 204 (its screenshot files are deleted after the commit) | 401; 403; 404 |
-| `POST /projects/{id}/publish` | 200 `ProjectResponse` (idempotent) | 401; 403; 404; 422 `PROJECT_INCOMPLETE` |
-| `POST /projects/{id}/archive` | 200 `ProjectResponse` (idempotent) | 401; 403; 404; 409 `PROJECT_TRANSITION_INVALID` (from `DRAFT`) |
-| `POST /projects/{id}/visibility` | 200 `ProjectResponse` (idempotent) | 401; 403; 404; 409 `PROJECT_TRANSITION_INVALID` (not `PUBLISHED`); 422 `VALIDATION_ERROR` |
+| `PATCH /projects/{id}` | 200 `ProjectResponse` | 401; 403; 404; 422 `VALIDATION_ERROR`; 422 `PROJECT_INCOMPLETE` (очистка обязательного поля опубликованного проекта) |
+| `DELETE /projects/{id}` | 204 (файлы его скриншотов удаляются после коммита) | 401; 403; 404 |
+| `POST /projects/{id}/publish` | 200 `ProjectResponse` (идемпотентно) | 401; 403; 404; 422 `PROJECT_INCOMPLETE` |
+| `POST /projects/{id}/archive` | 200 `ProjectResponse` (идемпотентно) | 401; 403; 404; 409 `PROJECT_TRANSITION_INVALID` (из `DRAFT`) |
+| `POST /projects/{id}/visibility` | 200 `ProjectResponse` (идемпотентно) | 401; 403; 404; 409 `PROJECT_TRANSITION_INVALID` (не `PUBLISHED`); 422 `VALIDATION_ERROR` |
 
-Every endpoint may also return 500 `INTERNAL_ERROR`.
+Любая ручка может также вернуть 500 `INTERNAL_ERROR`.
 
-States (ADR-015): a new project is `DRAFT` + `PRIVATE`. Allowed pairs: `DRAFT`+`PRIVATE`, `PUBLISHED`+`PUBLIC`, `PUBLISHED`+`PRIVATE`, `ARCHIVED`+`PRIVATE`.
+Состояния (ADR-015): новый проект — `DRAFT` + `PRIVATE`. Допустимые пары: `DRAFT`+`PRIVATE`, `PUBLISHED`+`PUBLIC`, `PUBLISHED`+`PRIVATE`, `ARCHIVED`+`PRIVATE`.
 
-- publish: `DRAFT` or `ARCHIVED` → `PUBLISHED` + `PUBLIC`; already `PUBLISHED` → no change (a hidden project stays hidden).
-- archive: `PUBLISHED` → `ARCHIVED` + `PRIVATE`; already `ARCHIVED` → no change; `DRAFT` → 409.
-- visibility: only while `PUBLISHED`; the same value → no change.
-- Archiving, hiding and deleting remove the project from featured projects.
+- publish: `DRAFT` или `ARCHIVED` → `PUBLISHED` + `PUBLIC`; уже `PUBLISHED` → без изменений (скрытый проект остаётся скрытым).
+- archive: `PUBLISHED` → `ARCHIVED` + `PRIVATE`; уже `ARCHIVED` → без изменений; `DRAFT` → 409.
+- visibility: только пока `PUBLISHED`; то же значение → без изменений.
+- Архивация, скрытие и удаление убирают проект из главных.
 
-`ProjectWrite` (request body of `POST /projects` and `PATCH /projects/{id}`): any subset of the fields below; `POST` may send `{}`. On `PATCH` a field that is present changes, `null` clears it. Unknown fields (including `status`, `visibility`, `id`) give 422 `extra_forbidden`. Text values are trimmed, blank becomes `null`, control characters are rejected; `description`, `problem`, `results` and `contribution` allow newlines (`\r\n` → `\n`); `title`, `summary` and `role` also reject U+2028 and U+2029 (`control_characters`). Technology names collapse any whitespace run, line breaks included, to one space.
+`ProjectWrite` (тело запроса `POST /projects` и `PATCH /projects/{id}`): любое подмножество полей ниже; `POST` может отправить `{}`. В `PATCH` присутствующее поле меняется, `null` очищает его. Неизвестные поля (включая `status`, `visibility`, `id`) дают 422 `extra_forbidden`. Текстовые значения обрезаются по краям, пустое становится `null`, управляющие символы отклоняются; `description`, `problem`, `results` и `contribution` допускают переносы строк (`\r\n` → `\n`); `title`, `summary` и `role` отклоняют ещё и U+2028 и U+2029 (`control_characters`). В названиях технологий любая последовательность пробельных символов, включая переносы строк, схлопывается в один пробел.
 
 ```json
 {
@@ -293,9 +293,9 @@ States (ADR-015): a new project is `DRAFT` + `PRIVATE`. Allowed pairs: `DRAFT`+`
 }
 ```
 
-`demo_url` is the live demo link (ADR-0023), checked by the rules of an `OTHER` contact: trimmed, `http` or `https` only (the scheme is stored in lower case), a host with a dot, no login, whitespace, backslash or control characters, ≤ 2048. Unlike the text fields, a blank value is an error, not a clear: send `null`. Errors: `invalid_url`, `string_too_short`, `string_too_long`. The server never requests this URL. It is not required for publication and is not part of the public project cards.
+`demo_url` — ссылка на живое демо (ADR-0023), проверяется по правилам контакта `OTHER`: обрезается по краям, только `http` или `https` (схема хранится в нижнем регистре), хост с точкой, без логина, пробелов, обратной косой черты и управляющих символов, ≤ 2048. В отличие от текстовых полей, пустое значение — ошибка, а не очистка: отправляйте `null`. Ошибки: `invalid_url`, `string_too_short`, `string_too_long`. Сервер никогда не запрашивает этот URL. Для публикации он не обязателен и в публичные карточки проектов не входит.
 
-`technologies` replaces the whole list in the given order (at most 20). It cannot be `null`; `[]` clears it. Names are trimmed and inner whitespace is collapsed; two names equal ignoring case give 422 `VALIDATION_ERROR`. A name that already exists ignoring case is linked to the existing technology and shown in its stored spelling.
+`technologies` заменяет весь список в данном порядке (не больше 20). Не может быть `null`; `[]` очищает. Названия обрезаются по краям, внутренние пробелы схлопываются; два названия, равные без учёта регистра, дают 422 `VALIDATION_ERROR`. Название, которое уже существует без учёта регистра, связывается с существующей технологией и показывается в её сохранённом написании.
 
 `ProjectResponse`:
 
@@ -319,9 +319,9 @@ States (ADR-015): a new project is `DRAFT` + `PRIVATE`. Allowed pairs: `DRAFT`+`
 }
 ```
 
-`github` is the project's linked repository, or `null` when there is none; see "GitHub" below. `screenshots` are the project's screenshots in their order (at most 6, `[]` when none); see "Screenshots" below.
+`github` — привязанный репозиторий проекта или `null`, если его нет; см. «GitHub» ниже. `screenshots` — скриншоты проекта в их порядке (не больше 6, `[]`, если их нет); см. «Скриншоты» ниже.
 
-`ProjectListResponse`: `{"items": [ProjectSummary]}`, newest first by creation time, at most 50 items (the project limit), no pagination. `ProjectSummary`:
+`ProjectListResponse`: `{"items": [ProjectSummary]}`, сначала новые по времени создания, не больше 50 элементов (лимит проектов), без пагинации. `ProjectSummary`:
 
 ```json
 {
@@ -336,13 +336,13 @@ States (ADR-015): a new project is `DRAFT` + `PRIVATE`. Allowed pairs: `DRAFT`+`
 }
 ```
 
-`github` is the project's linked repository, or `null` when there is none. `ProjectSummaryGitHub`: `{"full_name": "string", "html_url": "string"}`, the stored values, the same as `full_name` and `html_url` of `ProjectGitHub`. It carries no relation, languages or sync state; the cabinet reads those from `GET /projects/{id}`. It is not hidden for an unavailable repository or a `NONE` relation: it says only which repository is linked. The list is read with a fixed number of database queries, whatever the number of projects.
+`github` — привязанный репозиторий проекта или `null`, если его нет. `ProjectSummaryGitHub`: `{"full_name": "string", "html_url": "string"}`, сохранённые значения, те же, что `full_name` и `html_url` в `ProjectGitHub`. Он не несёт связи, языков и состояния синхронизации; кабинет читает их из `GET /projects/{id}`. Он не скрывается для недоступного репозитория или связи `NONE`: он говорит только, какой репозиторий привязан. Список читается фиксированным числом запросов к базе при любом числе проектов.
 
-`ProjectVisibilityUpdate` (body of `POST /projects/{id}/visibility`): `{"visibility": "PUBLIC | PRIVATE"}`.
+`ProjectVisibilityUpdate` (тело `POST /projects/{id}/visibility`): `{"visibility": "PUBLIC | PRIVATE"}`.
 
-`PROJECT_INCOMPLETE` details: `{"missing_fields": ["title", "summary", "role", "contribution", "technologies"]}` (only the missing ones).
+Подробности `PROJECT_INCOMPLETE`: `{"missing_fields": ["title", "summary", "role", "contribution", "technologies"]}` (только незаполненные).
 
-## Screenshots
+## Скриншоты
 
 ```http
 POST   /projects/{id}/screenshots
@@ -351,20 +351,20 @@ DELETE /projects/{id}/screenshots/{screenshot_id}
 POST   /projects/{id}/screenshots/reorder
 ```
 
-At most 6 screenshots per project, in any project state (ADR-0022). The rules of project ids apply to `screenshot_id`; a screenshot of another project is 404 `NOT_FOUND`. Every endpoint answers with `ScreenshotListResponse`: `{"items": [Screenshot]}`, the project's screenshots in their order.
+Не больше 6 скриншотов на проект, в любом состоянии проекта (ADR-0022). Правила id проекта действуют и для `screenshot_id`; скриншот другого проекта — 404 `NOT_FOUND`. Каждая ручка отвечает `ScreenshotListResponse`: `{"items": [Screenshot]}`, скриншоты проекта в их порядке.
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
 | `POST /projects/{id}/screenshots` | 201 `ScreenshotListResponse` | 401; 403; 404; 409 `SCREENSHOT_LIMIT_REACHED` (`{"limit": 6}`); 422 `VALIDATION_ERROR` |
 | `PATCH /projects/{id}/screenshots/{screenshot_id}` | 200 `ScreenshotListResponse` | 401; 403; 404; 422 `VALIDATION_ERROR` |
 | `DELETE /projects/{id}/screenshots/{screenshot_id}` | 200 `ScreenshotListResponse` | 401; 403; 404 |
 | `POST /projects/{id}/screenshots/reorder` | 200 `ScreenshotListResponse` | 401; 403; 404; 409 `SCREENSHOT_ORDER_MISMATCH`; 422 `VALIDATION_ERROR` |
 
-Upload: `multipart/form-data` with `file` (required) and `caption` (optional). The file is a JPEG, PNG or WebP up to 5 MB, told by its content, not by its name or `Content-Type`, with at most 40 million pixels, checked from the header before decoding. It is re-encoded to WebP with the long side reduced to 2560 px: the EXIF orientation is applied, EXIF and XMP (GPS included) are dropped, an animation keeps its first frame. Errors of the `file` field: `missing`, `invalid_image`, `image_too_large`, `too_many_pixels`. In production Nginx stops a body over 6 MB on this path with its own 413 page, not the JSON error format; the frontend checks the size before sending.
+Загрузка: `multipart/form-data` с `file` (обязателен) и `caption` (необязателен). Файл — JPEG, PNG или WebP до 5 МБ, определяется по содержимому, а не по имени или `Content-Type`, с не больше чем 40 миллионами пикселей, что проверяется по заголовку до декодирования. Он перекодируется в WebP с длинной стороной, уменьшенной до 2560 px: ориентация из EXIF применяется, EXIF и XMP (включая GPS) удаляются, у анимации остаётся первый кадр. Ошибки поля `file`: `missing`, `invalid_image`, `image_too_large`, `too_many_pixels`. В продакшне Nginx останавливает тело больше 6 МБ на этом пути своей страницей 413, а не форматом ошибки JSON; фронтенд проверяет размер до отправки.
 
-`caption` (upload and `ScreenshotCaptionUpdate` `{"caption": "string | null"}`) is the alt text: plain single-line text, trimmed, ≤ 200; blank or `null` means none.
+`caption` (при загрузке и в `ScreenshotCaptionUpdate` `{"caption": "string | null"}`) — альтернативный текст: простой однострочный текст, обрезается по краям, ≤ 200; пустое или `null` значит, что подписи нет.
 
-`ScreenshotReorderRequest`: `{"screenshot_ids": ["uuid"]}`, the complete current set in the new order; another set is 409 `SCREENSHOT_ORDER_MISMATCH`, a repeated id is 422 `duplicate_screenshot`.
+`ScreenshotReorderRequest`: `{"screenshot_ids": ["uuid"]}`, весь текущий набор в новом порядке; другой набор — 409 `SCREENSHOT_ORDER_MISMATCH`, повторённый id — 422 `duplicate_screenshot`.
 
 `Screenshot`:
 
@@ -378,9 +378,9 @@ Upload: `multipart/form-data` with `file` (required) and `caption` (optional). T
 }
 ```
 
-`url` is a path on the site's own origin; the file behind it never changes (a new upload gets a new name). Whoever knows the URL can open it, also for a draft or private project; deleting the screenshot or the project deletes the file after the commit. Public responses get screenshots in step 4.3, only for visible projects.
+`url` — путь на собственном origin сайта; файл за ним никогда не меняется (новая загрузка получает новое имя). Кто знает URL, тот может его открыть, в том числе у черновика или закрытого проекта; удаление скриншота или проекта удаляет файл после коммита. Публичные ответы получают скриншоты в шаге 4.3, только у видимых проектов.
 
-## Showcase (featured projects)
+## Витрина (главные проекты)
 
 ```http
 POST   /projects/{id}/showcase
@@ -388,12 +388,12 @@ DELETE /projects/{id}/showcase
 POST   /profile/featured-projects/reorder
 ```
 
-A featured project is a showcase record with a position 1..3 without gaps; at most three per profile (ADR-015). The profile may be private. `PATCH /projects/{id}/showcase` is not part of the contract until the showcase has its own fields (description, highlights).
+Главный проект — запись витрины с позицией 1..3 без пропусков; не больше трёх на профиль (ADR-015). Профиль может быть закрытым. `PATCH /projects/{id}/showcase` не входит в контракт, пока у витрины нет своих полей (описание, основные моменты).
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
-| `POST /projects/{id}/showcase` | 200 `FeaturedProjectsResponse`; adds the project last; already featured → no change | 401; 403; 404; 409 `PROJECT_NOT_FEATURABLE`; 409 `FEATURED_LIMIT_REACHED` |
-| `DELETE /projects/{id}/showcase` | 200 `FeaturedProjectsResponse`; the rest move up; not featured → no change | 401; 403; 404 |
+| `POST /projects/{id}/showcase` | 200 `FeaturedProjectsResponse`; добавляет проект последним; уже главный → без изменений | 401; 403; 404; 409 `PROJECT_NOT_FEATURABLE`; 409 `FEATURED_LIMIT_REACHED` |
+| `DELETE /projects/{id}/showcase` | 200 `FeaturedProjectsResponse`; остальные сдвигаются вверх; не главный → без изменений | 401; 403; 404 |
 | `POST /profile/featured-projects/reorder` | 200 `FeaturedProjectsResponse` | 401; 403; 409 `FEATURED_ORDER_MISMATCH`; 422 `VALIDATION_ERROR` |
 
 `FeaturedProjectsResponse`:
@@ -406,7 +406,7 @@ A featured project is a showcase record with a position 1..3 without gaps; at mo
 }
 ```
 
-`FeaturedReorderRequest`: `{"project_ids": ["uuid"]}`, the complete current featured set in the new order (0–3 unique UUIDs in the canonical form; anything else gives 422 `VALIDATION_ERROR`). A list that is not the current set gives 409 `FEATURED_ORDER_MISMATCH`; the client should reload.
+`FeaturedReorderRequest`: `{"project_ids": ["uuid"]}`, весь текущий набор главных в новом порядке (0–3 уникальных UUID в каноническом виде; всё остальное даёт 422 `VALIDATION_ERROR`). Список, который не совпадает с текущим набором, даёт 409 `FEATURED_ORDER_MISMATCH`; клиенту следует перезагрузить данные.
 
 ## GitHub
 
@@ -418,25 +418,25 @@ POST   /projects/{id}/repository
 DELETE /projects/{id}/repository
 ```
 
-V1 reads only public GitHub data, with the platform's app credentials; the user grants no repository access, so there is no connect, callback or disconnect endpoint (ADR-016). All endpoints require a session; `POST` and `DELETE` require the frontend `Origin` (ADR-013). `{id}` under `/integrations/github/repositories/` is GitHub's numeric repository id (`github_repo_id`) as a positive decimal integer without a sign or leading zeros, at most 9223372036854775807; anything else is 404 `NOT_FOUND`. `{id}` under `/projects/` is the project id, as for every project endpoint. Linking, import and sync rules: ADR-017 and ADR-018.
+V1 читает только публичные данные GitHub учётными данными приложения платформы; пользователь не выдаёт доступа к репозиториям, поэтому ручек connect, callback и disconnect нет (ADR-016). Все ручки требуют сессии; `POST` и `DELETE` требуют `Origin` фронтенда (ADR-013). `{id}` под `/integrations/github/repositories/` — числовой id репозитория в GitHub (`github_repo_id`) как положительное десятичное целое без знака и ведущих нулей, не больше 9223372036854775807; всё остальное — 404 `NOT_FOUND`. `{id}` под `/projects/` — id проекта, как во всех ручках проектов. Правила привязки, импорта и синхронизации: ADR-017 и ADR-018.
 
-| Endpoint | Success | Errors |
+| Ручка | Успех | Ошибки |
 |---|---|---|
-| `GET /integrations/github/repositories?page=N` | 200 `GitHubRepositoryListResponse` | 401; 409 `GITHUB_LOGIN_OUTDATED`; 422 `VALIDATION_ERROR` (`page` not an integer 1..100); 429 `GITHUB_USER_LIMIT_REACHED`; 502 `GITHUB_UNAVAILABLE`; 503 `GITHUB_RATE_LIMITED` |
-| `POST /integrations/github/repositories/{id}/import` | 201 `ProjectResponse`: a new `DRAFT` + `PRIVATE` project titled after the repository, linked to it | 401; 403; 404 `NOT_FOUND` (malformed id, or the repository is not found or not public); 409 `PROJECT_LIMIT_REACHED`; 409 `GITHUB_REPOSITORY_ALREADY_LINKED`; 422 `GITHUB_RELATION_NOT_FOUND`; 429 `GITHUB_USER_LIMIT_REACHED`; 502 `GITHUB_UNAVAILABLE`; 503 `GITHUB_RATE_LIMITED` |
-| `POST /integrations/github/repositories/{id}/sync` | 202 `GitHubSync`; an active job is reused | 401; 403; 404 `NOT_FOUND` (malformed id, or none of the user's projects links this repository); 429 `GITHUB_SYNC_TOO_SOON`; 429 `GITHUB_USER_LIMIT_REACHED` |
-| `POST /projects/{id}/repository` | 200 `ProjectResponse`; replaces the project's previous link; the same repository again re-checks the relation | 401; 403; 404 `NOT_FOUND` (project); 409 `GITHUB_REPOSITORY_ALREADY_LINKED`; 422 `VALIDATION_ERROR`; 422 `GITHUB_REPOSITORY_NOT_FOUND`; 422 `GITHUB_RELATION_NOT_FOUND`; 429 `GITHUB_USER_LIMIT_REACHED`; 502 `GITHUB_UNAVAILABLE`; 503 `GITHUB_RATE_LIMITED` |
-| `DELETE /projects/{id}/repository` | 200 `ProjectResponse` with `github: null`; not linked → no change | 401; 403; 404 `NOT_FOUND` |
+| `GET /integrations/github/repositories?page=N` | 200 `GitHubRepositoryListResponse` | 401; 409 `GITHUB_LOGIN_OUTDATED`; 422 `VALIDATION_ERROR` (`page` — не целое 1..100); 429 `GITHUB_USER_LIMIT_REACHED`; 502 `GITHUB_UNAVAILABLE`; 503 `GITHUB_RATE_LIMITED` |
+| `POST /integrations/github/repositories/{id}/import` | 201 `ProjectResponse`: новый проект `DRAFT` + `PRIVATE` с названием репозитория, привязанный к нему | 401; 403; 404 `NOT_FOUND` (неверный id или репозиторий не найден или не публичный); 409 `PROJECT_LIMIT_REACHED`; 409 `GITHUB_REPOSITORY_ALREADY_LINKED`; 422 `GITHUB_RELATION_NOT_FOUND`; 429 `GITHUB_USER_LIMIT_REACHED`; 502 `GITHUB_UNAVAILABLE`; 503 `GITHUB_RATE_LIMITED` |
+| `POST /integrations/github/repositories/{id}/sync` | 202 `GitHubSync`; активное задание переиспользуется | 401; 403; 404 `NOT_FOUND` (неверный id или ни один проект пользователя не привязывает этот репозиторий); 429 `GITHUB_SYNC_TOO_SOON`; 429 `GITHUB_USER_LIMIT_REACHED` |
+| `POST /projects/{id}/repository` | 200 `ProjectResponse`; заменяет прежнюю привязку проекта; тот же репозиторий повторно перепроверяет связь | 401; 403; 404 `NOT_FOUND` (проект); 409 `GITHUB_REPOSITORY_ALREADY_LINKED`; 422 `VALIDATION_ERROR`; 422 `GITHUB_REPOSITORY_NOT_FOUND`; 422 `GITHUB_RELATION_NOT_FOUND`; 429 `GITHUB_USER_LIMIT_REACHED`; 502 `GITHUB_UNAVAILABLE`; 503 `GITHUB_RATE_LIMITED` |
+| `DELETE /projects/{id}/repository` | 200 `ProjectResponse` с `github: null`; не привязан → без изменений | 401; 403; 404 `NOT_FOUND` |
 
-Every endpoint may also return 500 `INTERNAL_ERROR`.
+Любая ручка может также вернуть 500 `INTERNAL_ERROR`.
 
-On every error of link and import nothing is stored, and an existing link stays as it was. A link or import queues a sync job; a link reads GitHub in the request (the repository, once more by id when the name is an old one that GitHub redirects, and at most 5 pages of its contributors), so it may take a few seconds. A link by an old name links the repository under its current name (ADR-017). An import checks the project limit and whether one of the user's projects already links the repository before calling GitHub, so these errors cost no GitHub requests; the write transaction checks both again. A repository name that GitHub would not allow (the pattern of `RepositoryLinkRequest`) is a malformed answer: 502 `GITHUB_UNAVAILABLE`.
+При любой ошибке привязки и импорта ничего не сохраняется, а существующая привязка остаётся как была. Привязка или импорт ставит задание синхронизации в очередь; привязка читает GitHub в запросе (репозиторий, ещё раз по id, когда имя старое и GitHub его перенаправляет, и не больше 5 страниц его контрибьюторов), поэтому может занять несколько секунд. Привязка по старому имени привязывает репозиторий под его текущим именем (ADR-017). Импорт проверяет лимит проектов и то, не привязывает ли уже один из проектов пользователя этот репозиторий, до обращения к GitHub, так что эти ошибки не стоят запросов к GitHub; пишущая транзакция проверяет оба условия ещё раз. Имя репозитория, которое GitHub не допустил бы (шаблон `RepositoryLinkRequest`), — неверный ответ: 502 `GITHUB_UNAVAILABLE`.
 
-The repository list is not stored in the database; a page GitHub returned is kept in the backend's memory for 5 minutes, and `linked_project_id` is read on every call (ADR-017).
+Список репозиториев в базе не хранится; страница, которую вернул GitHub, держится в памяти бэкенда 5 минут, а `linked_project_id` читается при каждом вызове (ADR-017).
 
-`RepositoryLinkRequest` (body of `POST /projects/{id}/repository`): `{"full_name": "owner/name"}`. `owner` matches `^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`; `name` matches `^[A-Za-z0-9._-]{1,100}$` and is not `.` or `..`. Anything else, and unknown fields, give 422 `VALIDATION_ERROR` before GitHub is called.
+`RepositoryLinkRequest` (тело `POST /projects/{id}/repository`): `{"full_name": "owner/name"}`. `owner` соответствует `^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$`; `name` соответствует `^[A-Za-z0-9._-]{1,100}$` и не равен `.` или `..`. Всё остальное и неизвестные поля дают 422 `VALIDATION_ERROR` до обращения к GitHub.
 
-`GitHubRepositoryListResponse`: the current user's own public repositories, read from GitHub in the request, 100 per page, most recently pushed first; nothing is stored. `next_page` is `null` on the last page. The list is read by the login stored at sign-in; items owned by another GitHub account are not returned (ADR-017).
+`GitHubRepositoryListResponse`: собственные публичные репозитории текущего пользователя, прочитанные из GitHub в запросе, по 100 на страницу, сначала с самым свежим push; ничего не сохраняется. `next_page` равен `null` на последней странице. Список читается по логину, сохранённому при входе; элементы, принадлежащие другому аккаунту GitHub, не возвращаются (ADR-017).
 
 ```json
 {
@@ -456,9 +456,9 @@ The repository list is not stored in the database; a page GitHub returned is kep
 }
 ```
 
-`linked_project_id` is the user's own project that links the repository, if any. Repositories the user does not own but contributed to are linked by name through `POST /projects/{id}/repository`.
+`linked_project_id` — собственный проект пользователя, который привязывает репозиторий, если такой есть. Репозитории, которыми пользователь не владеет, но в которые вносил вклад, привязываются по имени через `POST /projects/{id}/repository`.
 
-`ProjectGitHub` (the `github` object of `ProjectResponse`, cabinet only):
+`ProjectGitHub` (объект `github` в `ProjectResponse`, только кабинет):
 
 ```json
 {
@@ -478,11 +478,11 @@ The repository list is not stored in the database; a page GitHub returned is kep
 }
 ```
 
-- `relation`: `NONE` means a sync found the developer neither the owner nor in the contributor list; the GitHub block is hidden publicly until a later sync finds the relation again.
-- `unavailable`: GitHub answered 404 twice in a row (deleted or made private); the GitHub block is hidden publicly.
-- `synced_at`: the older of the times metadata and languages were last read successfully; `null` before the first successful sync. `languages` is `[]` until then.
+- `relation`: `NONE` значит, что синхронизация не нашла разработчика ни владельцем, ни в списке контрибьюторов; публично блок GitHub скрыт, пока следующая синхронизация не найдёт связь снова.
+- `unavailable`: GitHub дважды подряд ответил 404 (удалён или стал приватным); публично блок GitHub скрыт.
+- `synced_at`: более раннее из времён последнего успешного чтения метаданных и языков; `null` до первой успешной синхронизации. До неё `languages` равен `[]`.
 
-`GitHubSync` (also the body of the 202 answer of `POST .../sync`):
+`GitHubSync` (он же тело ответа 202 на `POST .../sync`):
 
 ```json
 {
@@ -492,11 +492,11 @@ The repository list is not stored in the database; a page GitHub returned is kep
 }
 ```
 
-`status` is the latest sync job's state, `NOT_SYNCED` when there is none. `next_manual_sync_at` is when `POST .../sync` may queue a new job again (10 minutes after the repository's latest job was created, `GITHUB_MANUAL_SYNC_COOLDOWN_SECONDS`), `null` once that time has passed; it is shown while a job is active too. After a link or an import the status is `QUEUED`. A manual sync does not call GitHub. It returns an active job before the pause is checked, at no cost; a new job counts 7 requests against the user's budget. Job errors are not returned. The client polls `GET /projects/{id}` while the status is `QUEUED` or `SYNCING`; there is no separate status endpoint (ADR-018).
+`status` — состояние последнего задания синхронизации, `NOT_SYNCED`, если заданий нет. `next_manual_sync_at` — когда `POST .../sync` снова может поставить новое задание (через 10 минут после создания последнего задания репозитория, `GITHUB_MANUAL_SYNC_COOLDOWN_SECONDS`), `null`, когда это время прошло; показывается и пока задание активно. После привязки или импорта статус — `QUEUED`. Ручная синхронизация не обращается к GitHub. Она возвращает активное задание до проверки паузы, бесплатно; новое задание засчитывает 7 запросов в бюджет пользователя. Ошибки задания не возвращаются. Клиент опрашивает `GET /projects/{id}`, пока статус `QUEUED` или `SYNCING`; отдельной ручки статуса нет (ADR-018).
 
-## Analytics
+## Аналитика
 
-V1.1 (Phase 7), [ADR-0029](../release/v1/adr/0029-analytics-anonymous-daily-counters.md).
+V1.1 (фаза 7), [ADR-0029](../release/v1/adr/0029-analytics-anonymous-daily-counters.md).
 
 ```http
 POST /analytics/events            (step 7.1, done)
@@ -504,22 +504,22 @@ GET  /analytics/profile           (step 7.2, done)
 GET  /analytics/projects/{id}     (step 7.2, done)
 ```
 
-- `POST /analytics/events` — public, no session needed, the frontend Origin required. Body `{"type", "slug", "project_id"}`, `type` one of `PROFILE_VIEW`, `PROJECT_VIEW`, `DEMO_CLICK`, `GITHUB_CLICK`, `CONTACT_CLICK`. `202` with no body when counted and when silently dropped (profile not PUBLISHED, project not PUBLISHED + PUBLIC on that profile, a malformed `project_id`, `project_id` missing for `PROJECT_VIEW`/`DEMO_CLICK` or present for `PROFILE_VIEW`/`CONTACT_CLICK`, the owner's own session); `422 VALIDATION_ERROR` for a body of the wrong shape; `429 RATE_LIMITED` with `Retry-After` past 60 events a minute from one IP. Schema: `openapi.yaml`.
-- `GET /analytics/profile?days=7|30|90` (default 30) — owner only. `period` (`days`, `start`, `end`: UTC days, today included), `totals` (`profile_views`, `project_views`, `demo_clicks`, `github_clicks`, `contact_clicks`) and `projects`: every own project in the order of `GET /projects` with `id`, `title` (`null` for a draft without one), `status`, `visibility` and `counts` (`project_views`, `demo_clicks`, `github_clicks`), zeros included. The funnel is the stages of `totals`; there is no separate field.
-- `GET /analytics/projects/{id}?days=7|30|90` — owner only, any lifecycle state. `period`, `totals` and `daily`: every day of the period, oldest first, with the same `counts`, zeros included. Another user's project, a missing one and a malformed id → `404 NOT_FOUND`.
-- Both: `401 UNAUTHORIZED` without a session, `422 VALIDATION_ERROR` for another `days`. Sums of events, no visitor data, no unique visitors.
+- `POST /analytics/events` — публичная, сессия не нужна, нужен Origin фронтенда. Тело `{"type", "slug", "project_id"}`, `type` — один из `PROFILE_VIEW`, `PROJECT_VIEW`, `DEMO_CLICK`, `GITHUB_CLICK`, `CONTACT_CLICK`. `202` без тела и когда событие засчитано, и когда молча отброшено (профиль не PUBLISHED, проект не PUBLISHED + PUBLIC в этом профиле, неверный `project_id`, `project_id` нет для `PROJECT_VIEW`/`DEMO_CLICK` или он есть для `PROFILE_VIEW`/`CONTACT_CLICK`, собственная сессия владельца); `422 VALIDATION_ERROR` для тела неверной формы; `429 RATE_LIMITED` с `Retry-After` сверх 60 событий в минуту с одного IP. Схема: `openapi.yaml`.
+- `GET /analytics/profile?days=7|30|90` (по умолчанию 30) — только владелец. `period` (`days`, `start`, `end`: дни по UTC, сегодня включительно), `totals` (`profile_views`, `project_views`, `demo_clicks`, `github_clicks`, `contact_clicks`) и `projects`: каждый собственный проект в порядке `GET /projects` с `id`, `title` (`null` у черновика без названия), `status`, `visibility` и `counts` (`project_views`, `demo_clicks`, `github_clicks`), нули включены. Воронка — это этапы `totals`; отдельного поля нет.
+- `GET /analytics/projects/{id}?days=7|30|90` — только владелец, любое состояние жизненного цикла. `period`, `totals` и `daily`: каждый день периода, от старых к новым, с теми же `counts`, нули включены. Проект другого пользователя, отсутствующий и неверный id → `404 NOT_FOUND`.
+- Обе: `401 UNAUTHORIZED` без сессии, `422 VALIDATION_ERROR` для другого `days`. Суммы событий, без данных о посетителях и без уникальных посетителей.
 
-## Principles
+## Принципы
 
-- Explicit request/response schemas.
-- Never expose ORM/domain entities directly.
-- Server-side ownership checks.
-- Public endpoints expose only public information.
-- Sensitive values are never returned.
-- Every `POST`, `PUT`, `PATCH` and `DELETE` must carry an `Origin` header equal to the frontend origin (from `FRONTEND_URL`); otherwise 403 `CSRF_ORIGIN_INVALID`. `GET`, `HEAD` and `OPTIONS` are not checked. See ADR-013.
-- CORS allows only the frontend origin, with credentials; methods `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS` (`DELETE` added by ADR-015); request header `Content-Type`; `X-Request-ID` is exposed to the frontend.
+- Явные схемы запросов и ответов.
+- Никогда не отдавать сущности ORM и домена напрямую.
+- Проверки владения на сервере.
+- Публичные ручки отдают только публичную информацию.
+- Чувствительные значения никогда не возвращаются.
+- Каждый `POST`, `PUT`, `PATCH` и `DELETE` должен нести заголовок `Origin`, равный origin фронтенда (из `FRONTEND_URL`); иначе 403 `CSRF_ORIGIN_INVALID`. `GET`, `HEAD` и `OPTIONS` не проверяются. См. ADR-013.
+- CORS разрешает только origin фронтенда, с учётными данными; методы `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS` (`DELETE` добавлен ADR-015); заголовок запроса `Content-Type`; фронтенду открыт `X-Request-ID`.
 
-## Error shape
+## Формат ошибки
 
 ```json
 {
@@ -532,34 +532,34 @@ GET  /analytics/projects/{id}     (step 7.2, done)
 }
 ```
 
-Every error response, including framework errors, uses this shape:
+Каждый ответ с ошибкой, включая ошибки фреймворка, использует этот формат:
 
-- `request_id` equals the `X-Request-ID` response header. Every response carries this header. An incoming `X-Request-ID` is reused only if it is a canonical UUID; otherwise a new one is generated.
-- 422 `VALIDATION_ERROR`: `details.fields` is a list of `{"loc": [...], "type": "..."}`. Input values are never echoed.
-- 404 / 405 and other HTTP errors: `code` is the HTTP status name (`NOT_FOUND`, `METHOD_NOT_ALLOWED`).
-- 403 `CSRF_ORIGIN_INVALID`: missing or foreign `Origin` on a state-changing request. The response has `Vary: Origin` and `X-Request-ID` but no `Access-Control-Allow-Origin`.
-- 422 `PROFILE_INCOMPLETE`: `details.missing_fields` lists the fields required for publication that are empty.
-- 403 `TERMS_NOT_ACCEPTED`: a change in the cabinet before the current terms of use are accepted (ADR-0030).
-- 409 `CONSENT_VERSION_OUTDATED`: the version of the terms or of the consent text is not the current one; the client shows the new text.
-- 422 `CONSENT_CATEGORIES_REQUIRED`: the consent lacks required categories; `details.missing_categories`.
-- 422 `PROJECT_INCOMPLETE`: `details.missing_fields` lists the project fields required for publication that are empty (ADR-015).
-- 409 `PROJECT_LIMIT_REACHED`: the user already has the maximum number of projects; `details.limit` (50).
-- 409 `PROJECT_TRANSITION_INVALID`: the action is not allowed in the project's current state; `details.status`.
-- 409 `PROJECT_NOT_FEATURABLE`: only a `PUBLISHED` + `PUBLIC` project can be featured; `details.status`, `details.visibility`.
-- 409 `FEATURED_LIMIT_REACHED`: three projects are already featured; `details.limit` (3).
-- 409 `FEATURED_ORDER_MISMATCH`: the reorder list is not the current featured set.
-- 502 `GITHUB_UNAVAILABLE`: GitHub timed out, answered with an error status or an unexpected body during the request. GitHub's response is not copied into the error.
-- 503 `GITHUB_RATE_LIMITED`: the platform's GitHub request budget is exhausted; `Retry-After` header and `details.retry_after_seconds` (ADR-018).
-- 422 `GITHUB_REPOSITORY_NOT_FOUND`: the named repository does not exist or is not public (GitHub does not tell the two apart).
-- 422 `GITHUB_RELATION_NOT_FOUND`: the developer is neither the repository's owner nor in its contributor list according to GitHub (ADR-017).
-- 409 `GITHUB_REPOSITORY_ALREADY_LINKED`: another of the user's projects already links this repository; `details.project_id`.
-- 409 `GITHUB_LOGIN_OUTDATED`: GitHub has no user with the login stored at sign-in, or that login now belongs to another GitHub account; the user renamed their GitHub account since signing in, and signing in again refreshes the login (ADR-017).
-- 429 `GITHUB_SYNC_TOO_SOON`: a manual sync of this repository was requested less than 10 minutes after its latest job; `Retry-After` header and `details.retry_after_seconds`.
-- 429 `GITHUB_USER_LIMIT_REACHED`: the user's GitHub request budget for the last 60 minutes (60 requests by default) does not cover the operation (a list page 1, a link up to 7, an import up to 6, a new manual sync job 7); GitHub is not called; `Retry-After` header and `details.retry_after_seconds` (ADR-018).
-- A resource owned by another user returns the same 404 `NOT_FOUND` as a missing one; a malformed id in a project path is also `NOT_FOUND`, not `VALIDATION_ERROR`.
-- 500 `INTERNAL_ERROR`: generic message, empty `details`; the exception is logged server-side with the `request_id`.
+- `request_id` равен заголовку ответа `X-Request-ID`. Этот заголовок есть в каждом ответе. Входящий `X-Request-ID` переиспользуется, только если это канонический UUID; иначе генерируется новый.
+- 422 `VALIDATION_ERROR`: `details.fields` — список `{"loc": [...], "type": "..."}`. Введённые значения никогда не возвращаются в ответе.
+- 404 / 405 и другие HTTP-ошибки: `code` — имя HTTP-статуса (`NOT_FOUND`, `METHOD_NOT_ALLOWED`).
+- 403 `CSRF_ORIGIN_INVALID`: нет `Origin` или он чужой у изменяющего запроса. У ответа есть `Vary: Origin` и `X-Request-ID`, но нет `Access-Control-Allow-Origin`.
+- 422 `PROFILE_INCOMPLETE`: `details.missing_fields` перечисляет пустые поля, обязательные для публикации.
+- 403 `TERMS_NOT_ACCEPTED`: изменение в кабинете до принятия текущего пользовательского соглашения (ADR-0030).
+- 409 `CONSENT_VERSION_OUTDATED`: версия соглашения или текста согласия — не текущая; клиент показывает новый текст.
+- 422 `CONSENT_CATEGORIES_REQUIRED`: в согласии нет обязательных категорий; `details.missing_categories`.
+- 422 `PROJECT_INCOMPLETE`: `details.missing_fields` перечисляет пустые поля проекта, обязательные для публикации (ADR-015).
+- 409 `PROJECT_LIMIT_REACHED`: у пользователя уже максимальное число проектов; `details.limit` (50).
+- 409 `PROJECT_TRANSITION_INVALID`: действие недопустимо в текущем состоянии проекта; `details.status`.
+- 409 `PROJECT_NOT_FEATURABLE`: главным можно сделать только проект `PUBLISHED` + `PUBLIC`; `details.status`, `details.visibility`.
+- 409 `FEATURED_LIMIT_REACHED`: три проекта уже главные; `details.limit` (3).
+- 409 `FEATURED_ORDER_MISMATCH`: список для смены порядка — не текущий набор главных.
+- 502 `GITHUB_UNAVAILABLE`: GitHub во время запроса не ответил вовремя, ответил статусом ошибки или неожиданным телом. Ответ GitHub в ошибку не копируется.
+- 503 `GITHUB_RATE_LIMITED`: бюджет запросов платформы к GitHub исчерпан; заголовок `Retry-After` и `details.retry_after_seconds` (ADR-018).
+- 422 `GITHUB_REPOSITORY_NOT_FOUND`: названный репозиторий не существует или не публичный (GitHub эти случаи не различает).
+- 422 `GITHUB_RELATION_NOT_FOUND`: по данным GitHub разработчик не владелец репозитория и не в списке его контрибьюторов (ADR-017).
+- 409 `GITHUB_REPOSITORY_ALREADY_LINKED`: другой проект пользователя уже привязывает этот репозиторий; `details.project_id`.
+- 409 `GITHUB_LOGIN_OUTDATED`: у GitHub нет пользователя с логином, сохранённым при входе, или этот логин теперь принадлежит другому аккаунту GitHub; пользователь переименовал аккаунт GitHub после входа, и повторный вход обновляет логин (ADR-017).
+- 429 `GITHUB_SYNC_TOO_SOON`: ручная синхронизация этого репозитория запрошена меньше чем через 10 минут после его последнего задания; заголовок `Retry-After` и `details.retry_after_seconds`.
+- 429 `GITHUB_USER_LIMIT_REACHED`: бюджет запросов пользователя к GitHub за последние 60 минут (по умолчанию 60 запросов) не покрывает операцию (страница списка — 1, привязка — до 7, импорт — до 6, новое задание ручной синхронизации — 7); к GitHub не обращаются; заголовок `Retry-After` и `details.retry_after_seconds` (ADR-018).
+- Ресурс, принадлежащий другому пользователю, возвращает тот же 404 `NOT_FOUND`, что и отсутствующий; неверный id в пути проекта — тоже `NOT_FOUND`, а не `VALIDATION_ERROR`.
+- 500 `INTERNAL_ERROR`: общее сообщение, пустые `details`; исключение пишется в лог на сервере с `request_id`.
 
-## Status codes
+## Коды статуса
 
 - 200 OK
 - 201 Created
@@ -573,7 +573,7 @@ Every error response, including framework errors, uses this shape:
 - 422 Validation Error
 - 429 Too Many Requests
 - 500 Internal Server Error
-- 502 Bad Gateway (upstream GitHub failure)
-- 503 Service Unavailable (the platform's GitHub rate limit is exhausted)
+- 502 Bad Gateway (сбой GitHub на стороне вызова)
+- 503 Service Unavailable (исчерпан лимит запросов платформы к GitHub)
 
-This is the preliminary contract. Exact schemas should be finalized during implementation and reflected in generated OpenAPI.
+Это предварительный контракт. Точные схемы уточняются при реализации и отражаются в сгенерированном OpenAPI.
