@@ -96,7 +96,7 @@ function waitText(error: unknown, prefix: string, verb: string): string {
     : `${prefix} ${verb} через ${retryMinutes(seconds)} мин.`;
 }
 
-/** The "Responses → message → user action" table of DESIGN.md. */
+/** The «Ответы → сообщение → действие пользователя» table of DESIGN.md. */
 function githubMessage(
   error: unknown,
   request: GitHubRequest,

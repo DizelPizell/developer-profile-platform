@@ -34,7 +34,7 @@ import {
 
 import { BADGE } from "./project-texts";
 
-// Texts: DESIGN.md, "«Демо и скриншоты» in the project form"; mockup project-media.png.
+// Texts: DESIGN.md, ««Демо и скриншоты» в форме проекта»; mockup project-media.png.
 const TOO_LARGE = "Файл больше 5 МБ.";
 const WRONG_TYPE = "Подходят JPEG, PNG и WebP.";
 const LIMIT_TEXT = `Можно добавить не больше ${SCREENSHOTS_MAX} скриншотов.`;

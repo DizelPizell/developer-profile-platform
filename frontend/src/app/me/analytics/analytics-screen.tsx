@@ -22,7 +22,7 @@ import { ProjectStateBadge, UNTITLED } from "../projects/project-texts";
 import { fullDate } from "./dates";
 import { ProjectDays } from "./project-days";
 
-// The owner's counters (DESIGN.md, "Analytics"; mockup analytics.png; ADR-0029).
+// The owner's counters (DESIGN.md, «Аналитика»; mockup analytics.png; ADR-0029).
 // Every number is a sum of events, not of people, and the screen never ranks:
 // no percentages between the funnel stages, projects in the API order.
 

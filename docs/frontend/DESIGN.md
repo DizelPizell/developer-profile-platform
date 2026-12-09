@@ -1,38 +1,38 @@
-# Frontend Design Guide
+# Руководство по дизайну фронтенда
 
-Visual rules and screen descriptions for the V1 frontend. Stack and rendering: ADR-014-frontend-stack.md. API: `docs/api/API_CONTRACT.md`. Plan: `FRONTEND_PLAN.md`.
+Визуальные правила и описания экранов фронтенда V1. Стек и рендеринг: ADR-014-frontend-stack.md. API: `docs/api/API_CONTRACT.md`. План: `FRONTEND_PLAN.md`.
 
-## Style
+## Стиль
 
-- A game-style character profile in pixel style.
-- Purple is required: the accent and the background are purple.
-- The avatar is round. It is the only round element; everything else has square corners.
+- Профиль персонажа игры в пиксельном стиле.
+- Фиолетовый обязателен: акцент и фон — фиолетовые.
+- Аватар круглый. Это единственный круглый элемент, у всего остального квадратные углы.
 
-## Tokens
+## Токены
 
-Colors are defined once as tokens (CSS variables, mapped into the Tailwind theme) and are not written as raw values in components. shadcn/ui components use these tokens instead of their default theme.
+Цвета заданы один раз как токены (CSS-переменные, подключённые к теме Tailwind) и не пишутся в компонентах сырыми значениями. Компоненты shadcn/ui берут эти токены вместо своей темы по умолчанию.
 
-| Token | Value | Use |
+| Токен | Значение | Назначение |
 |---|---|---|
-| `--color-bg` | `#150d2e` | Page background |
-| `--color-grid` | `#1b1140` | Grid lines on the page background |
-| `--color-panel` | `#231650` | Panels and cards |
-| `--color-frame` | `#3b2a80` | Inner frame of panels |
-| `--color-outline` | `#0b0620` | Outer outline and hard shadows |
-| `--color-accent` | `#7c3aed` | Primary buttons, active states, highlights |
-| `--color-label` | `#ffd23f` | Labels, badges, focus ring |
-| `--color-text` | `#f3edff` | Main text |
-| `--color-text-muted` | `#b8a9e8` | Secondary text, input borders |
-| `--color-error` | `#ff5d8f` | Errors |
-| `--color-success` | `#22c55e` | Success states |
+| `--color-bg` | `#150d2e` | Фон страницы |
+| `--color-grid` | `#1b1140` | Линии сетки на фоне страницы |
+| `--color-panel` | `#231650` | Панели и карточки |
+| `--color-frame` | `#3b2a80` | Внутренняя рамка панелей |
+| `--color-outline` | `#0b0620` | Внешний контур и жёсткие тени |
+| `--color-accent` | `#7c3aed` | Основные кнопки, активные состояния, выделение |
+| `--color-label` | `#ffd23f` | Метки, бейджи, кольцо фокуса |
+| `--color-text` | `#f3edff` | Основной текст |
+| `--color-text-muted` | `#b8a9e8` | Второстепенный текст, рамки полей ввода |
+| `--color-error` | `#ff5d8f` | Ошибки |
+| `--color-success` | `#22c55e` | Успешные состояния |
 
-Allowed accent alternatives: `#a855f7`, `#6366f1`, `#d946ef`. Only one accent is used across the product at a time.
+Допустимые замены акцента: `#a855f7`, `#6366f1`, `#d946ef`. Во всём продукте одновременно используется только один акцент.
 
-### Contrast
+### Контраст
 
-WCAG contrast ratios for the palette (AA: 4.5 for normal text, 3 for large text and UI boundaries):
+Коэффициенты контраста WCAG для палитры (AA: 4.5 для обычного текста, 3 для крупного текста и границ элементов интерфейса):
 
-| Foreground | on `bg` | on `grid` | on `panel` |
+| Цвет | на `bg` | на `grid` | на `panel` |
 |---|---|---|---|
 | `text` `#f3edff` | 16.3 | 15.3 | 14.1 |
 | `text-muted` `#b8a9e8` | 8.8 | 8.2 | 7.6 |
@@ -42,801 +42,801 @@ WCAG contrast ratios for the palette (AA: 4.5 for normal text, 3 for large text 
 | `accent` `#7c3aed` | 3.3 | 3.1 | 2.8 |
 | `frame` `#3b2a80` | 1.6 | 1.5 | 1.4 |
 
-Text on accent fills:
+Текст на заливке акцентом:
 
-| Accent | `text` on it | `outline` on it |
+| Акцент | `text` на нём | `outline` на нём |
 |---|---|---|
 | `#7c3aed` | 5.0 | 3.5 |
 | `#a855f7` | 3.5 | 5.0 |
 | `#6366f1` | 3.9 | 4.4 |
 | `#d946ef` | 3.0 | 5.7 |
 
-Rules that follow:
+Отсюда правила:
 
-- `accent` is never used for text on dark backgrounds; it is a fill and border color.
-- Light text on the default accent `#7c3aed` is fine. With `#a855f7`, `#6366f1` or `#d946ef`, light text on the accent is allowed only for large text; otherwise use dark text (`outline`).
-- `frame` is decoration only; it is never the only visible boundary of an interactive element. Inputs use a `text-muted` border.
+- `accent` никогда не используется для текста на тёмном фоне: это цвет заливки и рамок.
+- Светлый текст на акценте по умолчанию `#7c3aed` допустим. С `#a855f7`, `#6366f1` или `#d946ef` светлый текст на акценте допустим только крупный; иначе — тёмный текст (`outline`).
+- `frame` — только украшение; он никогда не бывает единственной видимой границей интерактивного элемента. У полей ввода рамка `text-muted`.
 
-## Typography
+## Типографика
 
-- **Press Start 2P** (`font-heading`): only large headings — «DEV.PROFILE», section titles, page titles, the 404 code. Not for sentences, labels, form values or long names.
-  - The face is drawn on an 8 px grid and is crisp only at multiples of 8: section titles and the brand mark 16 px (`text-base`), page and screen titles 24 px (`text-2xl`), the 404 code 64 px. Other sizes give uneven strokes.
-- **Tektur** (`font-sans`): body text, form fields, buttons, names, and small labels.
-  - Small labels — the «Класс» label, «От автора», «Главный N», «Источник: GitHub», form labels, status and state badges, dialog and message titles — use the `caps-label` utility (`globals.css`): Tektur, 16 px, uppercase, letter spacing 0.04em.
-- **Decision (2026-11-10)**: Tektur replaced Pixelify Sans. Pixelify Sans draws Cyrillic «д», «в», «з», «ы», «ь» close to Latin «a», «б», «э», «bl», «b», so «делал» read as «аелал» at every size. Tektur is a smooth face with a game, sci-fi character, so the pixel world stays in the headings and the hard shadows while text reads cleanly. Tiny5, a pixel face, was tried first and rejected by the owner as too pixel. Small labels moved from Press Start 2P to Tektur: at 10–12 px Press Start 2P is off its grid and hard to read.
-- **Decision**: buttons with an important action (sign-in) are written in normal case, in Tektur, at a large size. Uppercase in Press Start 2P reads poorly.
-- Type scale: 14 px (`text-sm`) for metadata and hints, 16 px (`text-base`) body, 18 px (`text-lg`) larger body, 20 px (`text-xl`) card titles and the sign-in text, 24 px headings, 36 px the profile name. Nothing below 14 px.
-- Long text keeps a readable measure: «О себе» on the public page is at most 70 characters wide.
-- Both fonts must include the Cyrillic subset (`fonts.test.ts` checks it).
+- **Press Start 2P** (`font-heading`): только крупные заголовки — «DEV.PROFILE», заголовки разделов и страниц, код 404. Не для предложений, подписей, значений форм и длинных имён.
+  - Шрифт нарисован по сетке 8 px и чёткий только на кратных 8 размерах: заголовки разделов и логотип — 16 px (`text-base`), заголовки страниц и экранов — 24 px (`text-2xl`), код 404 — 64 px. Другие размеры дают неровные штрихи.
+- **Tektur** (`font-sans`): основной текст, поля форм, кнопки, имена и мелкие подписи.
+  - Мелкие подписи — метка «Класс», «От автора», «Главный N», «Источник: GitHub», подписи полей, бейджи статусов и состояний, заголовки диалогов и сообщений — используют утилиту `caps-label` (`globals.css`): Tektur, 16 px, заглавные, межбуквенный интервал 0.04em.
+- **Решение (2026-11-10)**: Tektur заменил Pixelify Sans. Pixelify Sans рисует кириллические «д», «в», «з», «ы», «ь» близко к латинским «a», «б», «э», «bl», «b», так что «делал» читалось как «аелал» на любом размере. Tektur — гладкий шрифт с игровым, научно-фантастическим характером: пиксельный мир остаётся в заголовках и жёстких тенях, а текст читается чисто. Сначала пробовали пиксельный Tiny5 — владелец отклонил его как слишком пиксельный. Мелкие подписи перешли с Press Start 2P на Tektur: на 10–12 px Press Start 2P сходит со своей сетки и читается плохо.
+- **Решение**: кнопки важных действий (вход) пишутся в обычном регистре, шрифтом Tektur, крупно. Заглавные в Press Start 2P читаются плохо.
+- Шкала размеров: 14 px (`text-sm`) — метаданные и подсказки, 16 px (`text-base`) — основной текст, 18 px (`text-lg`) — крупный основной текст, 20 px (`text-xl`) — заголовки карточек и текст входа, 24 px — заголовки, 36 px — имя в профиле. Меньше 14 px ничего нет.
+- Длинный текст держит удобную ширину строки: «О себе» на публичной странице — не шире 70 символов.
+- Оба шрифта должны включать кириллицу (это проверяет `fonts.test.ts`).
 
-## Borders, shadows and states
+## Рамки, тени и состояния
 
-- Outline: 4px solid `outline`. Panels add a 4px inner frame in `frame`.
-- No border radius, except the round avatar.
-- Hard shadows without blur, e.g. `4px 4px 0 var(--color-outline)`.
-- Hover is stepped: the element moves up-left by a few pixels and the shadow grows; pressed moves it down-right and the shadow shrinks. Transitions use steps, not smooth easing. With `prefers-reduced-motion` only the color changes.
-- Focus is always visible: `:focus-visible` draws a 4px `label` ring with an offset. Focus is never removed without a replacement.
-- Text contrast follows the table above.
+- Контур: 4px сплошной `outline`. Панели добавляют внутреннюю рамку 4px цвета `frame`.
+- Скруглений нет, кроме круглого аватара.
+- Жёсткие тени без размытия, например `4px 4px 0 var(--color-outline)`.
+- Наведение ступенчатое: элемент сдвигается на несколько пикселей вверх-влево, тень растёт; нажатие сдвигает вниз-вправо, тень уменьшается. Переходы — шагами (steps), не плавной кривой. При `prefers-reduced-motion` меняется только цвет.
+- Фокус всегда виден: `:focus-visible` рисует кольцо 4px цвета `label` с отступом. Фокус никогда не убирается без замены.
+- Контраст текста — по таблице выше.
 
-## Content rules
+## Правила содержимого
 
-- Placeholder text is written in square brackets: `[Пока без описания]`. Mockups use brackets for sample data; the implementation shows real values or hides the block.
-- No invented scores, ratings, levels, experience points or progress bars, even though the style is game-like (CLAUDE.md, ADR-007). «Класс» shows the developer's own `headline` and nothing else.
-- Blocks with GitHub data always carry a source mark «Источник: GitHub». This applies to `avatar_url` and `github_login`, which come from GitHub. On the public page, a block of developer-written text carries «От автора» (mockup `public-profile.png`), so the two sources stay distinguishable (CLAUDE.md); form fields in the cabinet have no mark. On a public project card both meet: the section keeps «От автора» for the developer's fields, and the GitHub block inside the card carries its own «Источник: GitHub».
-- `bio` is plain text: line breaks are preserved, markdown is not interpreted, and it is never rendered as HTML (ADR-013).
+- Текст-заглушка пишется в квадратных скобках: `[Пока без описания]`. В макетах скобками помечены примеры данных; реализация показывает настоящие значения или скрывает блок.
+- Никаких выдуманных оценок, рейтингов, уровней, очков опыта и шкал прогресса, хотя стиль игровой (CLAUDE.md, ADR-007). «Класс» показывает собственный `headline` разработчика и ничего больше.
+- Блоки с данными GitHub всегда несут отметку источника «Источник: GitHub». Это касается `avatar_url` и `github_login`, которые приходят из GitHub. На публичной странице блок с текстом разработчика несёт «От автора» (макет `public-profile.png`), чтобы два источника оставались различимы (CLAUDE.md); у полей формы в кабинете отметки нет. На публичной карточке проекта встречаются оба: раздел держит «От автора» для полей разработчика, а блок GitHub внутри карточки несёт свою «Источник: GitHub».
+- `bio` — простой текст: переносы строк сохраняются, markdown не интерпретируется, и текст никогда не выводится как HTML (ADR-013).
 
-## Routes
+## Маршруты
 
-| Route | Screen | Rendering |
+| Маршрут | Экран | Рендеринг |
 |---|---|---|
-| `/` | Redirects to `/me` | Client |
-| `/login` | Sign-in | Client |
-| `/me` | Cabinet | Client |
-| `/me/projects` | «Мои проекты» (F5) | Client |
-| `/me/projects/new` | New project (F5) | Client |
-| `/me/projects/[id]` | Edit project (F5) | Client |
-| `/me/repositories` | «Репозитории GitHub» (F-GH1) | Client |
-| `/me/analytics` | «Аналитика» (7.4) | Client |
-| `/u/[slug]` | Public profile | Server (SSR) |
-| `/u/[slug]/projects/[id]` | Public project page (4.6) | Server (SSR) |
-| `/privacy` | «Политика данных» (9.7b) | Server (static) |
-| `/terms` | «Пользовательское соглашение» (9.9e) | Server (static) |
-| anything else | 404 | — |
+| `/` | Перенаправляет на `/me` | Клиент |
+| `/login` | Вход | Клиент |
+| `/me` | Кабинет | Клиент |
+| `/me/projects` | «Мои проекты» (F5) | Клиент |
+| `/me/projects/new` | Новый проект (F5) | Клиент |
+| `/me/projects/[id]` | Редактирование проекта (F5) | Клиент |
+| `/me/repositories` | «Репозитории GitHub» (F-GH1) | Клиент |
+| `/me/analytics` | «Аналитика» (7.4) | Клиент |
+| `/u/[slug]` | Публичный профиль | Сервер (SSR) |
+| `/u/[slug]/projects/[id]` | Публичная страница проекта (4.6) | Сервер (SSR) |
+| `/privacy` | «Политика данных» (9.7b) | Сервер (статика) |
+| `/terms` | «Пользовательское соглашение» (9.9e) | Сервер (статика) |
+| всё остальное | 404 | — |
 
-## Screens
+## Экраны
 
-### Public profile — `/u/[slug]`
+### Публичный профиль — `/u/[slug]`
 
-Data: `GET /api/v1/public/profiles/{slug}` → `slug`, `display_name`, `headline`, `bio`, `location`, `avatar_url`, `github_login`, and since Phase 3 `featured` and `other` (projects with `id`, `title`, `summary`, `role`, `technologies`, plus `position` in `featured`; ADR-015). Since backend step 6.7 each project also carries a nullable `github` object (ADR-019), shown since F-GH2 (see "GitHub on public cards").
+Данные: `GET /api/v1/public/profiles/{slug}` → `slug`, `display_name`, `headline`, `bio`, `location`, `avatar_url`, `github_login`, а с фазы 3 — `featured` и `other` (проекты с `id`, `title`, `summary`, `role`, `technologies`, плюс `position` в `featured`; ADR-015). С шага бэкенда 6.7 у каждого проекта есть ещё объект `github`, который может быть `null` (ADR-019); показывается с F-GH2 (см. «GitHub на публичных карточках»).
 
-Blocks:
+Блоки:
 
-| Block | Data | Notes |
+| Блок | Данные | Примечания |
 |---|---|---|
-| Header | — | «DEV.PROFILE» and «Войти через GitHub», a link to `/login` (the mockup's top bar). |
-| Hero | `avatar_url`, `display_name`, `headline`, `location`, `github_login` | Round avatar, loaded only when `avatar_url` starts with `https://`; otherwise (including `null`) the default pixel avatar. `display_name` in Tektur (a long name, Typography rule), `@github_login` under it. `headline` follows the badge «Класс». «Локация: …»; empty `location` is hidden. Avatar and login each carry «Источник: GitHub». The «GitHub» button links to `https://github.com/{github_login}` in a new tab with `rel="noopener noreferrer"`. «Проекты» (secondary) links to the project area and is shown only when there is a public project (see "Projects on the public page"). «Контакты» (secondary) links to `#contacts` and is shown only when there is a contact (see "Contacts on the public page"). |
-| «Контакты» | `contacts` | Marked «От автора», next to «О себе». No contacts: no section. See "Contacts on the public page". |
-| «О себе» | `bio` | Marked «От автора». Plain text with line breaks (`white-space: pre-line`). Empty `bio` hides the block. |
-| «Скилы» | — | Pending: no backend source yet, phase not assigned. A plain list in future; never levels or bars. |
-| «Главные проекты» | `featured` | Up to 3 cards in `position` order, marked «От автора». See "Projects on the public page". |
-| «Данные GitHub» | — | The block drawn in `public-profile.png` is not built in V1: GitHub data lives on project cards (the nullable `github` object, see "GitHub on public cards") and on the project page, not in a profile-level block, and nothing is totalled across the profile (ADR-019). Any GitHub data is always marked «Источник: GitHub». |
-| «Другие проекты» | `other` | One row per project, in API order, marked «От автора». See "Projects on the public page". |
+| Шапка | — | «DEV.PROFILE» и «Войти через GitHub» — ссылка на `/login` (верхняя полоса макета). |
+| Герой | `avatar_url`, `display_name`, `headline`, `location`, `github_login` | Круглый аватар; загружается, только когда `avatar_url` начинается с `https://`, иначе (и при `null`) — пиксельный аватар по умолчанию. `display_name` шрифтом Tektur (длинное имя, правило типографики), под ним `@github_login`. `headline` идёт за бейджем «Класс». «Локация: …»; пустая `location` скрыта. Аватар и логин несут «Источник: GitHub». Кнопка «GitHub» ведёт на `https://github.com/{github_login}` в новой вкладке с `rel="noopener noreferrer"`. «Проекты» (второстепенная) ведёт к области проектов и показывается, только когда есть публичный проект (см. «Проекты на публичной странице»). «Контакты» (второстепенная) ведёт на `#contacts` и показывается, только когда есть контакт (см. «Контакты на публичной странице»). |
+| «Контакты» | `contacts` | С отметкой «От автора», рядом с «О себе». Нет контактов — нет раздела. См. «Контакты на публичной странице». |
+| «О себе» | `bio` | С отметкой «От автора». Простой текст с переносами (`white-space: pre-line`). Пустой `bio` скрывает блок. |
+| «Скилы» | — | Отложено: источника в бэкенде пока нет, фаза не назначена. В будущем — простой список, никогда не уровни и не шкалы. |
+| «Главные проекты» | `featured` | До 3 карточек в порядке `position`, с отметкой «От автора». См. «Проекты на публичной странице». |
+| «Данные GitHub» | — | Блок, нарисованный в `public-profile.png`, в V1 не строится: данные GitHub живут на карточках проектов (объект `github`, который может быть `null`, см. «GitHub на публичных карточках») и на странице проекта, а не в блоке уровня профиля, и ничего не суммируется по профилю (ADR-019). Любые данные GitHub всегда с отметкой «Источник: GitHub». |
+| «Другие проекты» | `other` | Строка на проект, в порядке API, с отметкой «От автора». См. «Проекты на публичной странице». |
 | «Условия распространения» | `distribution` | 9.9d: последний раздел, обязателен. См. «Согласие на распространение» ниже. |
 
-`display_name` and `headline` are never empty here: a profile can be published only with both (ADR-013). If one is missing anyway, the name falls back to `@github_login` and the «Класс» line is hidden.
+`display_name` и `headline` здесь никогда не пусты: профиль можно опубликовать только с обоими (ADR-013). Если одного всё же нет, вместо имени показывается `@github_login`, а строка «Класс» скрывается.
 
-Pending blocks are drawn in mockups with a bracketed placeholder. The F4 implementation does not render them on the public page until their data exists. The mockup's footer is an annotation and is not built.
+Отложенные блоки нарисованы в макетах с заглушкой в скобках. Реализация F4 не выводит их на публичной странице, пока для них нет данных. Подвал макета — аннотация, он не строится.
 
-Every value is rendered as text; fields outside the public whitelist are dropped when the response is read.
+Каждое значение выводится как текст; поля вне публичного белого списка отбрасываются при чтении ответа.
 
-Address:
+Адрес:
 
-- The slug must match `^[a-z0-9][a-z0-9-]{1,37}[a-z0-9]$` (3–39 characters, the database CHECK) after lowercasing; otherwise the 404 screen is shown without calling the API.
-- A slug with uppercase letters redirects (308) to its lowercase address, because the API ignores case. Each profile has one address; there is no canonical tag in V1.
+- Slug после приведения к нижнему регистру должен соответствовать `^[a-z0-9][a-z0-9-]{1,37}[a-z0-9]$` (3–39 символов, CHECK в базе); иначе показывается экран 404 без запроса к API.
+- Slug с заглавными буквами перенаправляет (308) на адрес в нижнем регистре, потому что API регистр не различает. У каждого профиля один адрес; канонического тега в V1 нет.
 
-Metadata: title «{display_name} — {headline}», description `headline`. No Open Graph image. The 404 and error screens keep the neutral title «Developer Profile Platform» (Next.js takes 404 metadata only from the root `not-found`). Next.js adds `noindex` to both.
+Метаданные: заголовок «{display_name} — {headline}», описание — `headline`. Картинки Open Graph нет. Экраны 404 и ошибки держат нейтральный заголовок «Developer Profile Platform» (Next.js берёт метаданные 404 только из корневого `not-found`). Next.js добавляет обоим `noindex`.
 
-States:
+Состояния:
 
-| API response | Result |
+| Ответ API | Результат |
 |---|---|
-| 200 | Profile page |
-| 404, or malformed slug | Profile 404 screen, HTTP status 404 |
-| Any other error: API unreachable, timeout (5 s), 5xx, unexpected body | Error screen «Не удалось загрузить профиль» with «Повторить», no internal details, HTTP status 500. It is drawn by the browser (`error.tsx` is a client component), so without JavaScript the page is empty |
+| 200 | Страница профиля |
+| 404 или неверный slug | Экран 404 профиля, HTTP-статус 404 |
+| Любая другая ошибка: API недоступен, таймаут (5 с), 5xx, неожиданное тело | Экран ошибки «Не удалось загрузить профиль» с «Повторить», без внутренних подробностей, HTTP-статус 500. Его рисует браузер (`error.tsx` — клиентский компонент), поэтому без JavaScript страница пуста |
 
-The page makes one API call per request. After an error Next.js renders the error page in a second pass, so the call is shared through the request's `headers()` object rather than React `cache()`.
+Страница делает один запрос к API на запрос к ней. После ошибки Next.js рендерит страницу ошибки вторым проходом, поэтому вызов разделяется через объект `headers()` запроса, а не через React `cache()`.
 
-#### Projects on the public page (F6)
+#### Проекты на публичной странице (F6)
 
-The layout comes from `public-profile.png`; only what the Phase 3 API provides is built. The mockup image still labels the cards «Избранное N»; the label is «Главный N», like «главные» in the cabinet.
+Раскладка взята из `public-profile.png`; строится только то, что даёт API фазы 3. На картинке макета карточки всё ещё подписаны «Избранное N»; подпись — «Главный N», как «главные» в кабинете.
 
-- The project area holds «Главные проекты» and then «Другие проекты», after «О себе». It has `id="projects"`.
-- Each section heading has the square marker (`label` for featured, `text-muted` for other), the title, a rule and «От автора» on the right: every project field is written by the developer (content rules). The GitHub block inside a card is the exception and has its own mark.
-- **«Главные проекты»** — a card per featured project, in `position` order (sorted when the response is read). One column on narrow screens, two from `sm`, three from `lg`:
-  - the label «Главный N» (N = `position`), `caps-label` on `label`;
-  - `title` in Tektur, wrapped at any point when a word is too long;
-  - `summary`, at most four lines (`line-clamp`), then cut;
-  - up to three technology chips, in the developer's order; the rest are not shown;
-  - «Моя роль: {role}» at the bottom of the card, with the GitHub block, when there is one, under it. Cards of a line keep one height: the role and the block are pushed down together.
-  - The mockup's striped image area and «Открыть проект ›» are not rendered. The title links to the project page (see "Public project page").
-- **«Другие проекты»** — a row per project, in API order (newest first):
-  - `title`, wrapped like on cards;
-  - `summary` on one line, cut with an ellipsis;
-  - a badge with the first technology (the developer's order, ADR-015). It sits on the right from `sm` (at most 40% of the row) and under the text on narrow screens, so a long name does not squeeze the title. A project without technologies cannot be public, but the row still renders without a badge.
-- An empty `featured` or `other` hides its section, heading included. With no public projects at all, the project area is not rendered.
-- The hero «Проекты» button (secondary) is an in-page link to `#projects`. It is rendered only when there is at least one public project.
-- Every value is rendered as text. `featured` and `other` are required in the response; a missing array or a project of the wrong shape is an unexpected body (error screen). Project fields outside the whitelist (`id`, `title`, `summary`, `role`, `technologies`, `github`, `position`) are dropped. A wrong `github` does not count as a project of the wrong shape: it hides only the block (see below).
+- Область проектов содержит «Главные проекты», затем «Другие проекты», после «О себе». У неё `id="projects"`.
+- У заголовка каждого раздела — квадратный маркер (`label` у главных, `text-muted` у других), название, линия и «От автора» справа: каждое поле проекта пишет разработчик (правила содержимого). Блок GitHub внутри карточки — исключение, у него своя отметка.
+- **«Главные проекты»** — карточка на каждый главный проект в порядке `position` (сортируется при чтении ответа). Одна колонка на узких экранах, две с `sm`, три с `lg`:
+  - метка «Главный N» (N = `position`), `caps-label` на `label`;
+  - `title` шрифтом Tektur, переносится в любом месте, когда слово слишком длинное;
+  - `summary` — не больше четырёх строк (`line-clamp`), дальше обрезается;
+  - до трёх чипов технологий в порядке разработчика; остальные не показываются;
+  - «Моя роль: {role}» внизу карточки, под ней блок GitHub, если он есть. Карточки одной строки держат одну высоту: роль и блок прижаты вниз вместе.
+  - Полосатая область картинки и «Открыть проект ›» из макета не выводятся. Заголовок ведёт на страницу проекта (см. «Публичная страница проекта»).
+- **«Другие проекты»** — строка на проект в порядке API (сначала новые):
+  - `title`, переносится как на карточках;
+  - `summary` в одну строку, обрезается многоточием;
+  - бейдж с первой технологией (порядок разработчика, ADR-015). С `sm` он справа (не больше 40% строки), на узких экранах — под текстом, чтобы длинное название не сжимало заголовок. Проект без технологий не может быть публичным, но строка и тогда выводится, без бейджа.
+- Пустой `featured` или `other` скрывает свой раздел вместе с заголовком. Если публичных проектов нет совсем, область проектов не выводится.
+- Кнопка героя «Проекты» (второстепенная) — ссылка внутри страницы на `#projects`. Выводится, только когда есть хотя бы один публичный проект.
+- Каждое значение выводится как текст. `featured` и `other` обязательны в ответе; отсутствующий массив или проект неверной формы — неожиданное тело (экран ошибки). Поля проекта вне белого списка (`id`, `title`, `summary`, `role`, `technologies`, `github`, `position`) отбрасываются. Неверный `github` не считается проектом неверной формы: он скрывает только блок (см. ниже).
 
-#### GitHub on public cards (F-GH2)
+#### GitHub на публичных карточках (F-GH2)
 
-The layout comes from `public-cards.png`. The block is a Server Component (`app/u/[slug]/project-github.tsx`, no `"use client"`) with a `div` as its root, under a 4 px `outline` line. `github: null` shows nothing: no block, no line, no stub. `null` means no link, no complete sync, an unavailable repository or a lost relation (ADR-019), and the page does not say which. The maximum of featured projects stays 3; the six cards of the mockup only illustrate the states.
+Раскладка взята из `public-cards.png`. Блок — серверный компонент (`app/u/[slug]/project-github.tsx`, без `"use client"`) с корневым `div`, под линией 4 px цвета `outline`. `github: null` не показывает ничего: ни блока, ни линии, ни заглушки. `null` значит: нет привязки, нет полной синхронизации, репозиторий недоступен или связь потеряна (ADR-019), — и страница не говорит, что именно. Максимум главных проектов остаётся 3; шесть карточек макета только иллюстрируют состояния.
 
-A featured card, under «Моя роль», top to bottom:
+Главная карточка, под «Моя роль», сверху вниз:
 
-1. «Источник: GitHub», `caps-label` on no background, `text-muted`.
-2. `full_name`, a link in `text-muted` opening `html_url` in a new tab (`rel="noopener noreferrer"`). Only a URL starting with `https://github.com/` is a link; anything else stays plain text.
-3. The relation in `text`: «Владелец репозитория» or «В списке контрибьюторов (по данным GitHub)». The API never sends `NONE` here.
-4. Chips, when they apply: «Форк {parent_full_name}» («Форк» when there is no parent) and «В архиве на GitHub».
-5. `description`, at most two lines, then cut. `null` or an empty text hides the line without a stub.
-6. The caption «Доля кода в байтах, по данным GitHub» over the languages: the first 3 as chips «Python 62 %», the rest as one «Другие — N %» in `text-muted`. Shares follow the cabinet's rules ("Languages" under F-GH1.5 below), from the same function. An empty list hides the languages and the caption, without the cabinet's placeholder.
+1. «Источник: GitHub», `caps-label` без фона, `text-muted`.
+2. `full_name` — ссылка цвета `text-muted`, открывающая `html_url` в новой вкладке (`rel="noopener noreferrer"`). Ссылкой становится только URL, начинающийся с `https://github.com/`; всё остальное остаётся простым текстом.
+3. Связь цветом `text`: «Владелец репозитория» или «В списке контрибьюторов (по данным GitHub)». `NONE` API здесь никогда не присылает.
+4. Чипы, когда применимы: «Форк {parent_full_name}» («Форк», когда родителя нет) и «В архиве на GitHub».
+5. `description` — не больше двух строк, дальше обрезается. `null` или пустой текст скрывает строку без заглушки.
+6. Подпись «Доля кода в байтах, по данным GitHub» над языками: первые 3 — чипы «Python 62 %», остальные — один чип «Другие — N %» цвета `text-muted`. Доли считаются по правилам кабинета («Языки» в F-GH1.5 ниже), той же функцией. Пустой список скрывает языки и подпись, без заглушки кабинета.
 7. «Данные GitHub от 01.11.2026».
 
-A row of «Другие проекты» becomes a column: the former row, unchanged, and under it the line and one wrapping line of source, `full_name`, relation, chips and date. No description and no languages. The date wraps to the next line when the rest fills the row.
+Строка «Другие проекты» становится колонкой: прежняя строка без изменений, а под ней линия и одна переносящаяся строка из источника, `full_name`, связи, чипов и даты. Без описания и языков. Дата переносится на следующую строку, когда остальное заполняет строку целиком.
 
-Rules for both:
+Правила для обоих:
 
-- All chips use the chip style of the public page (`CHIP`: `bg-bg`, a 2 px `outline` border, `text-sm`), as in the mockup, not the cabinet's status badge.
-- The date is `synced_at` as the day in UTC, without the time (`Intl.DateTimeFormat` `ru-RU` with `timeZone: "UTC"`), in `<time dateTime={synced_at}>`. The server and the reader see the same text, so nothing depends on the time zone, and old data reads as old. The cabinet shows the same moment in the user's zone, so near midnight the two dates can differ.
-- `pushed_at` is in the contract, but it is not read and not shown on the public page.
-- Text from GitHub is rendered as text. Long names wrap at any point. No stars, forks, commit counts, bars or levels, and none of «подтверждено», «проверено», «верифицирован» (ADR-019).
-- `github` is read through a whitelist (`readPublicGitHub`). A wrong shape (not an object, a field of a wrong type or missing, a relation other than `OWNER` or `CONTRIBUTOR`, a wrong language, `synced_at` that is not a date-time with an offset) gives `github: null`: the card and the profile keep working. The block is an addition to the card, so unlike a broken project it does not take the error screen. A wrong shape writes one line to the server log per project per request, with the project's id and the name of the first wrong field, never a value. A `github` field missing altogether is `null` without a log.
+- Все чипы — в стиле чипов публичной страницы (`CHIP`: `bg-bg`, рамка 2 px `outline`, `text-sm`), как в макете, а не бейдж статуса кабинета.
+- Дата — `synced_at` как день по UTC, без времени (`Intl.DateTimeFormat` `ru-RU` с `timeZone: "UTC"`), в `<time dateTime={synced_at}>`. Сервер и читатель видят один и тот же текст, поэтому ничего не зависит от часового пояса, а старые данные выглядят старыми. Кабинет показывает тот же момент в поясе пользователя, так что около полуночи две даты могут различаться.
+- `pushed_at` есть в контракте, но на публичной странице не читается и не показывается.
+- Текст из GitHub выводится как текст. Длинные имена переносятся в любом месте. Никаких звёзд, форков, числа коммитов, шкал и уровней, и никаких «подтверждено», «проверено», «верифицирован» (ADR-019).
+- `github` читается через белый список (`readPublicGitHub`). Неверная форма (не объект, поле неверного типа или отсутствует, связь не `OWNER` и не `CONTRIBUTOR`, неверный язык, `synced_at` — не дата-время со смещением) даёт `github: null`: карточка и профиль продолжают работать. Блок — дополнение к карточке, поэтому, в отличие от сломанного проекта, он не приводит к экрану ошибки. Неверная форма пишет одну строку в серверный лог на проект на запрос, с id проекта и именем первого неверного поля, никогда не значением. Полностью отсутствующее поле `github` — это `null` без записи в лог.
 
-#### Contacts on the public page (C.2)
+#### Контакты на публичной странице (C.2)
 
-The layout and texts come from `profile-contacts.png` (seven states and a rules card). Data: `contacts` of the profile response, and `GET /public/profiles/{slug}/contacts?type=EMAIL|PHONE` on a click (ADR-0020).
+Раскладка и тексты взяты из `profile-contacts.png` (семь состояний и карточка правил). Данные: `contacts` из ответа профиля и `GET /public/profiles/{slug}/contacts?type=EMAIL|PHONE` по клику (ADR-0020).
 
-- The section is «Контакты» with «От автора», `id="contacts"`. Without contacts there is no section, no hero button and no empty block.
-- Each contact is a small `text-muted` caption («Telegram», «LinkedIn», «Email», «Телефон», «Другое») over its value, in API order. The cabinet sends Telegram, LinkedIn, Email, Телефон, then «Другое», the order of the mockup.
-- Rendered on the server (`app/u/[slug]/profile-contacts.tsx`): Telegram as «@name», LinkedIn as «in/slug», «Другое» as «Название · хост». The host is `new URL(url).host`, so an IDN reads as punycode and the name cannot hide where the link leads.
-- A value is a link only after its check, otherwise it stays text: Telegram — `url` starts with `https://t.me/`; LinkedIn — with `https://www.linkedin.com/in/`; «Другое» — the URL parses and its protocol is `http:` or `https:` (no host is shown otherwise).
-- Links open a new tab with `rel="noopener noreferrer nofollow ugc"`. `mailto:` and `tel:` links have no `target`.
-- Email and phone are one client component (`contact-reveal.tsx`) with the props `type` and `slug` only: the value is never in the HTML or the props. States:
+- Раздел — «Контакты» с «От автора», `id="contacts"`. Без контактов нет ни раздела, ни кнопки в герое, ни пустого блока.
+- Каждый контакт — маленькая подпись `text-muted` («Telegram», «LinkedIn», «Email», «Телефон», «Другое») над значением, в порядке API. Кабинет отправляет Telegram, LinkedIn, Email, Телефон, затем «Другое» — порядок макета.
+- Рендерится на сервере (`app/u/[slug]/profile-contacts.tsx`): Telegram как «@name», LinkedIn как «in/slug», «Другое» как «Название · хост». Хост — `new URL(url).host`, поэтому IDN читается как punycode, и название не может скрыть, куда ведёт ссылка.
+- Значение становится ссылкой только после своей проверки, иначе остаётся текстом: Telegram — `url` начинается с `https://t.me/`; LinkedIn — с `https://www.linkedin.com/in/`; «Другое» — URL разбирается, и его протокол `http:` или `https:` (иначе хост не показывается).
+- Ссылки открывают новую вкладку с `rel="noopener noreferrer nofollow ugc"`. У ссылок `mailto:` и `tel:` нет `target`.
+- Email и телефон — один клиентский компонент (`contact-reveal.tsx`) только с пропсами `type` и `slug`: значения никогда нет ни в HTML, ни в пропсах. Состояния:
 
-| State | Shown |
+| Состояние | Что показано |
 |---|---|
-| Rest | The button «Показать email» / «Показать телефон» (secondary) |
-| Loading | The button reads «Загрузка…» and is disabled |
-| Shown | A link `mailto:` / `tel:` with the value as its text; it takes the focus, since the button is gone |
-| Error | «Не удалось получить email.» / «Не удалось получить телефон.» (`error`) and «Повторить» |
+| Покой | Кнопка «Показать email» / «Показать телефон» (второстепенная) |
+| Загрузка | Кнопка читает «Загрузка…» и неактивна |
+| Показано | Ссылка `mailto:` / `tel:` со значением в качестве текста; она получает фокус, потому что кнопки больше нет |
+| Ошибка | «Не удалось получить email.» / «Не удалось получить телефон.» (`error`) и «Повторить» |
 
-- The loading and error texts sit in a live region (`role="status"`). The answer is checked before it is shown: the type is the requested one and `url` equals `mailto:` or `tel:` plus the value; anything else is the error state. The browser log names only the field (`Contact EMAIL: request failed`).
-- Long values wrap at any point (state 7). Every value is React text.
-- `contacts` is read through a whitelist (`readContacts`), like `github` of a project: a missing field is `[]` without a log; a wrong shape (not a list, an unknown type, a public contact without `value` or `url`, «Другое» without a name) is `[]` and one server log line per profile with the first wrong field, never a value. The profile keeps working. For `EMAIL` and `PHONE` the reader always sets `value`, `label` and `url` to `null`, whatever the body holds.
+- Тексты загрузки и ошибки стоят в live-регионе (`role="status"`). Ответ проверяется перед показом: тип — запрошенный, а `url` равен `mailto:` или `tel:` плюс значение; всё остальное — состояние ошибки. Лог браузера называет только поле (`Contact EMAIL: request failed`).
+- Длинные значения переносятся в любом месте (состояние 7). Каждое значение — текст React.
+- `contacts` читается через белый список (`readContacts`), как `github` проекта: отсутствующее поле — `[]` без записи в лог; неверная форма (не список, неизвестный тип, публичный контакт без `value` или `url`, «Другое» без названия) — `[]` и одна строка серверного лога на профиль с первым неверным полем, никогда не значением. Профиль продолжает работать. Для `EMAIL` и `PHONE` читатель всегда ставит `value`, `label` и `url` в `null`, что бы ни было в теле.
 
-Decisions where the mockup differs (the owner, 2026-11-16):
+Решения там, где макет расходится (владелец, 2026-11-16):
 
-- **Place.** The mockup puts the block in a right column under «Инвентарь», which the page does not have. From `lg` «О себе» is on the left and «Контакты» on the right (20rem); below `lg` the section goes under «О себе»; without `bio` it takes the row alone.
-- **Hero button.** The mockup draws no hero; ADR-0020 requires the button.
-- **Phone.** The mockup shows «+7 999 123-45-67»; the page shows the E.164 value as the API returns it. Formatting international numbers without a library would be a guess.
+- **Место.** Макет ставит блок в правую колонку под «Инвентарь», которой на странице нет. С `lg` «О себе» слева, а «Контакты» справа (20rem); ниже `lg` раздел идёт под «О себе»; без `bio` он занимает строку один.
+- **Кнопка в герое.** Макет не рисует героя; ADR-0020 требует кнопку.
+- **Телефон.** Макет показывает «+7 999 123-45-67»; страница показывает значение E.164 так, как его возвращает API. Форматировать международные номера без библиотеки — значит угадывать.
 
-### Public project page — `/u/[slug]/projects/[id]` (4.6)
+### Публичная страница проекта — `/u/[slug]/projects/[id]` (4.6)
 
-Spec for the mockup `project-page.png` (step 4.4), drawn after this text; where the drawing differs, the conflict is raised, not silently picked. Data: `GET /api/v1/public/profiles/{slug}/projects/{id}` → `PublicProjectPage` (step 4.3): `id`, `title`, `summary`, `description`, `problem`, `results`, `role`, `contribution`, `technologies`, `demo_url`, `screenshots` (`url`, `caption`, `width`, `height`), `github`, `owner` (`slug`, `display_name`, `avatar_url`). Server rendered (SSR), one API call per request, like the profile.
+Спецификация для макета `project-page.png` (шаг 4.4), нарисованного по этому тексту; где рисунок расходится, конфликт поднимается, а не выбирается молча. Данные: `GET /api/v1/public/profiles/{slug}/projects/{id}` → `PublicProjectPage` (шаг 4.3): `id`, `title`, `summary`, `description`, `problem`, `results`, `role`, `contribution`, `technologies`, `demo_url`, `screenshots` (`url`, `caption`, `width`, `height`), `github`, `owner` (`slug`, `display_name`, `avatar_url`). Рендерится на сервере (SSR), один запрос к API на запрос к странице, как у профиля.
 
-Principle: **demo first** (PRD, ADR-0023). When the project has a demo, the demo block is the first large element after the title. There is no iframe: a preview and a link.
+Принцип: **демо первым** (PRD, ADR-0023). Когда у проекта есть демо, блок демо — первый крупный элемент после заголовка. Iframe нет: превью и ссылка.
 
-Blocks, top to bottom:
+Блоки сверху вниз:
 
-| Block | Data | Notes |
+| Блок | Данные | Примечания |
 |---|---|---|
-| Header | — | The profile page's top bar, unchanged. |
-| Back link | `owner` | «‹ {display_name}», a link to `/u/{owner.slug}`. No avatar: the name is enough to say where it leads. |
-| Title | `title`, `summary`, `technologies`, `role` | `title` in Tektur (`h1`, wraps at any point), `summary` under it, then all technology chips (`CHIP`) in the developer's order, then «Моя роль: {role}». Marked «От автора». |
-| «Демо» | `demo_url`, first of `screenshots` | Only when `demo_url` passes the link check below. See "Demo block". |
-| «Скриншоты» | `screenshots` | See "Screenshots". No screenshots left to show: no section. |
-| «Задача» | `problem` | «От автора», plain text, `white-space: pre-line`. `null` hides the block. |
-| «Мой вклад» | `contribution` | The same; never empty for a public project. |
-| «Результат» | `results` | The same; `null` hides it. |
-| «Подробнее» | `description` | The same; `null` hides it. |
-| «Данные GitHub» | `github` | The featured-card GitHub block of F-GH2 (source, `full_name`, relation, chips, description, languages, date), the same component and whitelist reader. `null`: no section, no stub. |
+| Шапка | — | Верхняя полоса страницы профиля без изменений. |
+| Ссылка назад | `owner` | «‹ {display_name}» — ссылка на `/u/{owner.slug}`. Без аватара: имени достаточно, чтобы сказать, куда она ведёт. |
+| Заголовок | `title`, `summary`, `technologies`, `role` | `title` шрифтом Tektur (`h1`, переносится в любом месте), под ним `summary`, затем все чипы технологий (`CHIP`) в порядке разработчика, затем «Моя роль: {role}». С отметкой «От автора». |
+| «Демо» | `demo_url`, первый из `screenshots` | Только когда `demo_url` проходит проверку ссылки ниже. См. «Блок демо». |
+| «Скриншоты» | `screenshots` | См. «Скриншоты». Не осталось скриншотов для показа — нет раздела. |
+| «Задача» | `problem` | «От автора», простой текст, `white-space: pre-line`. `null` скрывает блок. |
+| «Мой вклад» | `contribution` | То же; у публичного проекта никогда не пуст. |
+| «Результат» | `results` | То же; `null` скрывает. |
+| «Подробнее» | `description` | То же; `null` скрывает. |
+| «Данные GitHub» | `github` | Блок GitHub главной карточки из F-GH2 (источник, `full_name`, связь, чипы, описание, языки, дата), тот же компонент и та же функция чтения по белому списку. `null` — нет раздела, нет заглушки. |
 
-The order of the texts — task, contribution, result, details — puts the evidence of the developer's own work before the long description. No block is drawn empty and none says «нет демо» or «нет скриншотов»: a project needs neither (CLAUDE.md).
+Порядок текстов — задача, вклад, результат, подробности — ставит доказательства собственной работы разработчика перед длинным описанием. Ни один блок не рисуется пустым, и ни один не говорит «нет демо» или «нет скриншотов»: проекту не нужно ни то, ни другое (CLAUDE.md).
 
-#### Demo block
+#### Блок демо
 
-- A panel with the heading «Демо», the preview and the main button «Открыть демо ↗» (accent, `lg`).
-- The preview is the first screenshot: `<img>` with its `width` and `height` (no layout shift), scaled to the panel width, `alt` from its caption. The image itself is not a link: one link per target keeps the tab order short.
-- Without screenshots the panel shows the host of the demo in large text instead of the preview, and the same button.
-- Under the button: «{host} · откроется в новой вкладке» in `text-muted`, where host is `new URL(demo_url).host` (an IDN reads as punycode, so the text cannot hide where the link leads), and «Ссылку указал автор, платформа сайт демо не проверяет.» (ADR-0023: the server never requests the URL).
-- Link check, as for «Другое» in contacts: the URL parses and its protocol is `http:` or `https:`. Otherwise the whole block is hidden and one server log line names the project id and the field, never the value.
-- The link opens a new tab with `rel="noopener noreferrer nofollow ugc"`.
-- With a demo, the first screenshot is the preview and the «Скриншоты» section starts from the second. Without a demo it shows all of them.
+- Панель с заголовком «Демо», превью и главной кнопкой «Открыть демо ↗» (accent, `lg`).
+- Превью — первый скриншот: `<img>` с его `width` и `height` (без сдвига раскладки), по ширине панели, `alt` из подписи. Сама картинка не ссылка: одна ссылка на цель держит порядок табуляции коротким.
+- Без скриншотов панель вместо превью показывает крупным текстом хост демо, и ту же кнопку.
+- Под кнопкой: «{host} · откроется в новой вкладке» цветом `text-muted`, где host — `new URL(demo_url).host` (IDN читается как punycode, так что текст не может скрыть, куда ведёт ссылка), и «Ссылку указал автор, платформа сайт демо не проверяет.» (ADR-0023: сервер никогда не запрашивает этот URL).
+- Проверка ссылки, как у «Другое» в контактах: URL разбирается, и его протокол `http:` или `https:`. Иначе скрывается весь блок, и одна строка серверного лога называет id проекта и поле, никогда не значение.
+- Ссылка открывает новую вкладку с `rel="noopener noreferrer nofollow ugc"`.
+- С демо первый скриншот — превью, и раздел «Скриншоты» начинается со второго. Без демо он показывает все.
 
-#### Screenshots
+#### Скриншоты
 
-- Section «Скриншоты», «От автора». One column; two from `sm` when there are two or more.
-- Each is a `figure`: `<img>` with `width`, `height`, `loading="lazy"` (the demo preview is not lazy), `alt` = `caption`, or «Скриншот N проекта «{title}»» when there is none. A caption is also shown under the image in `text-muted`.
-- The image is a link to its own `url` in a new tab, named «Открыть скриншот N в полном размере»: no lightbox and no client JavaScript in V1.
-- A screenshot is used only when `url` starts with `/media/` (a path on the site's own origin) and `width` and `height` are integers from 1 to 2560; otherwise it is dropped with one server log line (project id, field). The page keeps working.
+- Раздел «Скриншоты», «От автора». Одна колонка; две с `sm`, когда скриншотов два или больше.
+- Каждый — `figure`: `<img>` с `width`, `height`, `loading="lazy"` (превью демо не ленивое), `alt` = `caption`, а без подписи — «Скриншот N проекта «{title}»». Подпись показывается ещё и под картинкой цветом `text-muted`.
+- Картинка — ссылка на свой `url` в новой вкладке с именем «Открыть скриншот N в полном размере»: ни лайтбокса, ни клиентского JavaScript в V1.
+- Скриншот используется, только когда `url` начинается с `/media/` (путь на собственном origin сайта), а `width` и `height` — целые от 1 до 2560; иначе он отбрасывается с одной строкой серверного лога (id проекта, поле). Страница продолжает работать.
 
-Rules:
+Правила:
 
-- Every value is rendered as text. The response is read through a whitelist (`readPublicProjectPage`); fields outside `PublicProjectPage` are dropped. A missing required field or a wrong type of a project field is an unexpected body (error screen); a wrong `github` hides only its section, like on the cards.
-- No scores, counters, views or «проверено» marks. GitHub data stays in its own marked section (content rules).
+- Каждое значение выводится как текст. Ответ читается через белый список (`readPublicProjectPage`); поля вне `PublicProjectPage` отбрасываются. Отсутствующее обязательное поле или неверный тип поля проекта — неожиданное тело (экран ошибки); неверный `github` скрывает только свой раздел, как на карточках.
+- Никаких оценок, счётчиков, просмотров и отметок «проверено». Данные GitHub остаются в своём отмеченном разделе (правила содержимого).
 
-Address:
+Адрес:
 
-- The slug follows the profile rules (lowercased, the same pattern; uppercase → 308 to `/u/{lowercase}/projects/{id}`).
-- `id` must be a canonical UUID (8-4-4-4-12 hex, as the API's `parse_canonical_uuid`); anything else is the project 404 without calling the API. Uppercase hex redirects (308) to lowercase together with the slug, so a project has one address.
+- Slug — по правилам профиля (нижний регистр, тот же шаблон; заглавные → 308 на `/u/{lowercase}/projects/{id}`).
+- `id` должен быть каноническим UUID (8-4-4-4-12 hex, как `parse_canonical_uuid` в API); всё остальное — 404 проекта без запроса к API. Hex в верхнем регистре перенаправляет (308) на нижний вместе со slug, так что у проекта один адрес.
 
-Metadata: title «{title} — {owner.display_name}», description `summary`. No Open Graph image in V1.
+Метаданные: заголовок «{title} — {owner.display_name}», описание — `summary`. Картинки Open Graph в V1 нет.
 
-States:
+Состояния:
 
-| API response | Result |
+| Ответ API | Результат |
 |---|---|
-| 200 | Project page |
-| 404, malformed slug or id | Project 404 screen, HTTP status 404: «Проект не найден» and «Возможно, он скрыт, ещё не опубликован или ссылка неверна.» No link back: the profile may be private too, and the one 404 must not tell which case it is (step 4.3) |
-| Any other error | «Не удалось загрузить проект» with «Повторить», HTTP status 500, as on the profile |
+| 200 | Страница проекта |
+| 404, неверный slug или id | Экран 404 проекта, HTTP-статус 404: «Проект не найден» и «Возможно, он скрыт, ещё не опубликован или ссылка неверна.» Ссылки назад нет: профиль тоже может быть закрыт, и единый 404 не должен выдавать, какой это случай (шаг 4.3) |
+| Любая другая ошибка | «Не удалось загрузить проект» с «Повторить», HTTP-статус 500, как у профиля |
 
-Responsive: at 375 px everything is one column; the demo button takes the full width.
+Адаптивность: на 375 px всё в одну колонку; кнопка демо во всю ширину.
 
-Links from the profile (part of 4.6): on a featured card and in an «Другие проекты» row the `title` becomes a link to `/u/{slug}/projects/{id}`. There is no separate «Открыть проект ›»: a second link to the same place adds a tab stop and nothing else. The cards get no image: the card whitelist has no screenshots (ADR-019), and the mockup's striped area is dropped in V1.
+Ссылки из профиля (часть 4.6): на главной карточке и в строке «Другие проекты» `title` становится ссылкой на `/u/{slug}/projects/{id}`. Отдельного «Открыть проект ›» нет: вторая ссылка туда же добавляет остановку табуляции и ничего больше. Картинки у карточек нет: в белом списке карточки нет скриншотов (ADR-019), а полосатая область макета в V1 убрана.
 
-### Cabinet — `/me`
+### Кабинет — `/me`
 
-Data: `GET /api/v1/profile` → `slug`, `status`, `display_name`, `headline`, `bio`, `location`, `avatar_url`, `github_login`, `contacts`. The cabinet does not call `/auth/me`: the profile response carries everything it shows, and its 401 means there is no session.
+Данные: `GET /api/v1/profile` → `slug`, `status`, `display_name`, `headline`, `bio`, `location`, `avatar_url`, `github_login`, `contacts`. Кабинет не вызывает `/auth/me`: ответ профиля несёт всё, что он показывает, а его 401 значит, что сессии нет.
 
-The mockup `cabinet.png` sets the layout and texts. Where it differs from the rules above, the decisions are:
+Макет `cabinet.png` задаёт раскладку и тексты. Где он расходится с правилами выше, решения такие:
 
-- the cabinet labels `headline` «Заголовок»; the public page keeps «Класс»;
-- buttons stay in Tektur, normal case (Typography decision), with the mockup's colors: «Сохранить» accent, «Опубликовать» `label` fill with `outline` text, «Скрыть» panel;
-- the header keeps «Источник: GitHub» under the login, although the mockup omits it;
-- the mockup's «Состояния статуса» legend is an annotation and is not built; its sentence sits under the public address.
+- в кабинете `headline` подписан «Заголовок»; публичная страница оставляет «Класс»;
+- кнопки остаются шрифтом Tektur в обычном регистре (решение из типографики), с цветами макета: «Сохранить» — accent, «Опубликовать» — заливка `label` с текстом `outline`, «Скрыть» — panel;
+- шапка оставляет «Источник: GitHub» под логином, хотя в макете его нет;
+- легенда макета «Состояния статуса» — аннотация, она не строится; её фраза стоит под публичным адресом.
 
-Blocks:
+Блоки:
 
-| Block | Data | Notes |
+| Блок | Данные | Примечания |
 |---|---|---|
-| Header | `avatar_url`, `github_login` | «DEV.PROFILE» on the left. On the right: round avatar (`null` → default pixel avatar), `@github_login` with «Источник: GitHub», «Выйти» (secondary). While loading or after a load error only «Выйти» is shown. |
-| «Мой профиль» | `slug`, `status` | «Публичный адрес: /u/{slug} (не меняется)» and «Опубликованный профиль видят все по этой ссылке.» The address is a link to the public page only while `PUBLISHED`. On the right «Статус» and a badge: `PRIVATE` → «Черновик · PRIVATE» (`label`), `PUBLISHED` → «В сети · PUBLISHED» (`success`). |
-| Form | `display_name`, `headline`, `bio`, `location` | Fields in mockup order, labels in `caps-label` (Tektur uppercase), required ones marked «*» (required for publication, not for saving). Each has a hint and a counter «N / limit». Buttons «Сохранить», «Опубликовать», «Скрыть» and the saved message. |
+| Шапка | `avatar_url`, `github_login` | «DEV.PROFILE» слева. Справа: круглый аватар (`null` → пиксельный аватар по умолчанию), `@github_login` с «Источник: GitHub», «Выйти» (второстепенная). Во время загрузки и после ошибки загрузки показывается только «Выйти». |
+| «Мой профиль» | `slug`, `status` | «Публичный адрес: /u/{slug} (не меняется)» и «Опубликованный профиль видят все по этой ссылке.» Адрес — ссылка на публичную страницу, только пока `PUBLISHED`. Справа «Статус» и бейдж: `PRIVATE` → «Черновик · PRIVATE» (`label`), `PUBLISHED` → «В сети · PUBLISHED» (`success`). |
+| Форма | `display_name`, `headline`, `bio`, `location` | Поля в порядке макета, подписи в `caps-label` (Tektur, заглавные), обязательные помечены «*» (обязательны для публикации, не для сохранения). У каждого — подсказка и счётчик «N / лимит». Кнопки «Сохранить», «Опубликовать», «Скрыть» и сообщение о сохранении. |
 
-Fields:
+Поля:
 
-| Field | Label | Placeholder | Hint | Limit |
+| Поле | Подпись | Плейсхолдер | Подсказка | Лимит |
 |---|---|---|---|---|
 | `display_name` | «Имя *» | «Как вас называть» | «Обязательно для публикации» | 100 |
 | `location` | «Локация» | «Город, страна» | «Необязательно» | 100 |
 | `headline` | «Заголовок *» | «Например: Fullstack-разработчик, Python и TypeScript» | «Одна строка под именем. Обязательно для публикации» | 160 |
-| `bio` | «О себе» (multi-line) | «Чем занимаетесь, что умеете, какие задачи решаете лучше всего» | «Простой текст, без разметки» | 2000 |
+| `bio` | «О себе» (многострочное) | «Чем занимаетесь, что умеете, какие задачи решаете лучше всего» | «Простой текст, без разметки» | 2000 |
 
-Input placeholders are hints for typing, so they have no square brackets; the bracket rule is for placeholders shown in place of missing content.
+Плейсхолдеры полей ввода — подсказки для набора, поэтому они без квадратных скобок; правило скобок — для заглушек на месте отсутствующего содержимого.
 
-Behavior:
+Поведение:
 
-- «Сохранить» is active only when a field differs from the stored value. It sends `PATCH /profile` with only the changed fields; an emptied field is sent as `null`. The form then shows the values from the response, which are normalized by the server (trimmed, blank → `null`), and «Сохранено» appears in `success` until the next edit.
-- «Опубликовать» is active only in `PRIVATE` without unsaved changes, because publish checks the stored values. With unsaved changes it shows «Сохраните изменения, чтобы опубликовать профиль.»
-- «Скрыть» is active only in `PUBLISHED`; in `PRIVATE` it shows the hint `«Скрыть» доступно, когда профиль опубликован.` Unpublish does not use the form, so unsaved edits do not block it and stay in the form.
+- «Сохранить» активна, только когда поле отличается от сохранённого значения. Она отправляет `PATCH /profile` только с изменёнными полями; очищенное поле отправляется как `null`. Затем форма показывает значения из ответа, нормализованные сервером (обрезаны пробелы, пустое → `null`), и до следующей правки появляется «Сохранено» цветом `success`.
+- «Опубликовать» активна только в `PRIVATE` без несохранённых изменений, потому что публикация проверяет сохранённые значения. С несохранёнными изменениями она показывает «Сохраните изменения, чтобы опубликовать профиль.»
+- «Скрыть» активна только в `PUBLISHED`; в `PRIVATE` она показывает подсказку `«Скрыть» доступно, когда профиль опубликован.` Снятие с публикации не использует форму, поэтому несохранённые правки ему не мешают и остаются в форме.
 - _9.9d: «Опубликовать» открывает диалог согласия, «Скрыть» уходит из формы в блок «Согласие на распространение», «Имя» становится «Отображаемое имя» — см. «Согласие на распространение» ниже._
-- While a request runs, all three buttons are disabled and the fields are read-only. A second click or Enter during a request sends nothing.
-- The status is updated from the `OwnProfileResponse` that every call returns.
-- Client-side limits (`maxLength`) mirror the API, but the API is the source of truth.
-- Errors stay until the next save, publish or unpublish.
+- Пока идёт запрос, все три кнопки неактивны, а поля только для чтения. Второй клик или Enter во время запроса ничего не отправляет.
+- Статус обновляется из `OwnProfileResponse`, который возвращает каждый вызов.
+- Ограничения на клиенте (`maxLength`) повторяют API, но источник истины — API.
+- Ошибки держатся до следующего сохранения, публикации или снятия с публикации.
 
-States and errors:
+Состояния и ошибки:
 
-| Case | Shown as |
+| Случай | Как показано |
 |---|---|
-| Loading | «Загрузка…» in a panel |
-| 401 from any call | Redirect to `/login` (the session is missing or expired) |
-| Load fails | The network or generic text below, and «Повторить» |
-| 422 `VALIDATION_ERROR` | Error under each field from `details.fields` (`loc` `["body", "<field>"]`): `string_too_long` → «Не больше N символов.», `control_characters` → «Недопустимые символы.», any other type → «Некорректное значение.». Entries for other locations are ignored; without any field entry the generic text is shown |
-| 422 `PROFILE_INCOMPLETE` from publish | Alert «Нельзя опубликовать» with «Заполните обязательные поля: «Имя» и «Заголовок».» (or «Заполните обязательное поле: «Имя».»), listing `details.missing_fields`; those fields are highlighted |
-| 422 `PROFILE_INCOMPLETE` from save | A save that clears `display_name` or `headline` of a published profile. Alert «Нельзя сохранить» with the same list and «Очистить их можно только у скрытого профиля.»; the fields are highlighted |
-| 403 `CSRF_ORIGIN_INVALID` | Cannot be read by the browser: the response has no `Access-Control-Allow-Origin` (ADR-013), so `fetch` fails like a network error. Shown as the network error below. In practice it means `FRONTEND_URL` does not match the frontend's origin (for example `127.0.0.1` instead of `localhost`) |
-| Network error or API unreachable | «Не удалось связаться с сервером.»; entered data is kept and the action can be repeated |
-| 500 `INTERNAL_ERROR`, other errors | «Что-то пошло не так. Попробуйте ещё раз.» and «Код запроса: <request_id>» from the error body (or `X-Request-ID`) when present |
-| Saved | «Сохранено» in `success` |
+| Загрузка | «Загрузка…» в панели |
+| 401 от любого вызова | Переход на `/login` (сессии нет или она истекла) |
+| Загрузка не удалась | Сетевой или общий текст ниже и «Повторить» |
+| 422 `VALIDATION_ERROR` | Ошибка под каждым полем из `details.fields` (`loc` `["body", "<field>"]`): `string_too_long` → «Не больше N символов.», `control_characters` → «Недопустимые символы.», любой другой тип → «Некорректное значение.». Записи для других мест игнорируются; без единой записи по полю показывается общий текст |
+| 422 `PROFILE_INCOMPLETE` от публикации | Сообщение «Нельзя опубликовать» с «Заполните обязательные поля: «Имя» и «Заголовок».» (или «Заполните обязательное поле: «Имя».»), со списком из `details.missing_fields`; эти поля подсвечены |
+| 422 `PROFILE_INCOMPLETE` от сохранения | Сохранение, которое очищает `display_name` или `headline` опубликованного профиля. Сообщение «Нельзя сохранить» с тем же списком и «Очистить их можно только у скрытого профиля.»; поля подсвечены |
+| 403 `CSRF_ORIGIN_INVALID` | Браузер не может его прочитать: у ответа нет `Access-Control-Allow-Origin` (ADR-013), поэтому `fetch` падает как при сетевой ошибке. Показывается как сетевая ошибка ниже. На практике это значит, что `FRONTEND_URL` не совпадает с origin фронтенда (например, `127.0.0.1` вместо `localhost`) |
+| Сетевая ошибка или API недоступен | «Не удалось связаться с сервером.»; введённые данные сохраняются, действие можно повторить |
+| 500 `INTERNAL_ERROR`, другие ошибки | «Что-то пошло не так. Попробуйте ещё раз.» и «Код запроса: <request_id>» из тела ошибки (или `X-Request-ID`), когда он есть |
+| Сохранено | «Сохранено» цветом `success` |
 
 #### «Удаление аккаунта» (9.7b)
 
-A section under the profile form: a heading with a grey marker, then a panel with «Удалятся профиль, контакты, проекты со скриншотами и привязки репозиториев. Публичная страница перестанет открываться. Отменить нельзя.», «Что мы храним и как долго — в политике данных.» (a link to `/privacy`) and «Удалить аккаунт» (`error` fill). No mockup: one panel and one dialog, built from the parts of the project deletion.
+Раздел под формой профиля: заголовок с серым маркером, затем панель с «Удалятся профиль, контакты, проекты со скриншотами и привязки репозиториев. Публичная страница перестанет открываться. Отменить нельзя.», «Что мы храним и как долго — в политике данных.» (ссылка на `/privacy`) и «Удалить аккаунт» (заливка `error`). Макета нет: одна панель и один диалог, собранные из частей удаления проекта.
 
-«Удалить аккаунт» opens an `AlertDialog` (focus on «Отмена»):
+«Удалить аккаунт» открывает `AlertDialog` (фокус на «Отмена»):
 
 - «Удалить аккаунт?», «Профиль, контакты, проекты и скриншоты удалятся сразу и навсегда. Отменить нельзя.»;
-- «Доступ приложения к GitHub отзывается отдельно — в настройках GitHub.»: the link opens `https://github.com/settings/applications` in a new tab. We hold no user token, so the app cannot revoke it (ADR-0016);
-- the field «Введите логин «{github_login}», чтобы подтвердить»; «Удалить навсегда» (`error` fill) is disabled until the field equals the login, ignoring case and surrounding spaces; Enter sends only then;
-- «Отмена» and Escape close the dialog and clear the field.
+- «Доступ приложения к GitHub отзывается отдельно — в настройках GitHub.»: ссылка открывает `https://github.com/settings/applications` в новой вкладке. Токена пользователя мы не храним, поэтому приложение не может отозвать доступ само (ADR-0016);
+- поле «Введите логин «{github_login}», чтобы подтвердить»; «Удалить навсегда» (заливка `error`) неактивна, пока поле не совпадёт с логином без учёта регистра и пробелов по краям; Enter отправляет только тогда;
+- «Отмена» и Escape закрывают диалог и очищают поле.
 
-«Удалить навсегда» sends `DELETE /api/v1/auth/me` once and reads «Удаляем…» meanwhile, with the field and both buttons disabled. 204 → `/login`. 401 → `/login` too. Any other failure stays in the dialog with the cabinet's network or generic text and the request id (ADR-0028).
+«Удалить навсегда» отправляет `DELETE /api/v1/auth/me` один раз и на это время читает «Удаляем…», поле и обе кнопки неактивны. 204 → `/login`. 401 → тоже `/login`. Любая другая неудача остаётся в диалоге с сетевым или общим текстом кабинета и кодом запроса (ADR-0028).
 
-#### Contacts in the profile form (C.2)
+#### Контакты в форме профиля (C.2)
 
-Mockup `profile-contacts.png`, states A–D. The block «Контакты» sits inside the profile form, above the buttons, and is saved by the same «Сохранить» (ADR-0020).
+Макет `profile-contacts.png`, состояния A–D. Блок «Контакты» стоит внутри формы профиля, над кнопками, и сохраняется той же «Сохранить» (ADR-0020).
 
-The note at the top follows the status:
+Примечание сверху зависит от статуса:
 
 - `PRIVATE`: «Контакты станут видны на публичной странице после публикации профиля. Email и телефон показываются только по клику.»
 - `PUBLISHED`: «Профиль опубликован: сохранённые контакты сразу видны на публичной странице. Email и телефон показываются только по клику.»
 
-Fields, in this order:
+Поля в таком порядке:
 
-| Type | Label | Placeholder | Hint | `maxLength` |
+| Тип | Подпись | Плейсхолдер | Подсказка | `maxLength` |
 |---|---|---|---|---|
 | `EMAIL` | «Email» | «name@example.com» | «Латиницей, без пробелов» | 254 |
 | `TELEGRAM` | «Telegram» | «@username» | «Имя пользователя или ссылка t.me/…» | 64 |
 | `LINKEDIN` | «LinkedIn» | «linkedin.com/in/…» | «Ссылка на профиль вида linkedin.com/in/имя» | 150 |
 | `PHONE` | «Телефон» | «+79991234567» | «Формат: +79991234567, пробелы и скобки уберём» | 32 |
 
-- `maxLength` is wider than the stored limit where the field also takes a link. The server's validation is not repeated on the client.
-- Contact fields have no counter «N / limit» (`FormField` with `counter={false}`), as in the mockup.
-- «+ Другие способы связи» adds a row «Другой способ N»: «Название» (placeholder «Например: Мой блог», hint «До 40 символов»), «Ссылка» (hint «Только http и https») and «Удалить». Under the button «Добавлено N из 3»; with three rows the button is disabled and the text is «Максимум 3 других способа связи» (`label`).
-- The list is built by one function (`buildContacts`): an empty standard field and a fully empty row are not sent; the order is Telegram, LinkedIn, Email, Телефон, then the rows. `contacts` goes into the PATCH only when this list differs from the same list built from the stored contacts, so an untouched form is never "changed". Clearing everything sends `[]`.
-- After a save the fields show the response: Email and Телефон — `value`, Telegram — «@» and `value`, LinkedIn — `url`, a row — `label` and `url`. LinkedIn takes `url` because the server stores the slug but accepts only `linkedin.com/in/{slug}`: a slug in the field would fail the next save.
-- A stored standard contact shows «Сохранено как: …» (the email, «@name», «in/slug», the number) instead of the hint while its field is untouched; an edited field shows the usual hint again.
-- Errors: the index in `loc` is the place in the list that was sent, so the form keeps the form key of every sent item and puts the error under that field or row, with the red outline, `aria-invalid` and `aria-describedby`.
+- `maxLength` шире хранимого лимита там, где поле принимает и ссылку. Валидация сервера на клиенте не повторяется.
+- У полей контактов нет счётчика «N / лимит» (`FormField` с `counter={false}`), как в макете.
+- «+ Другие способы связи» добавляет строку «Другой способ N»: «Название» (плейсхолдер «Например: Мой блог», подсказка «До 40 символов»), «Ссылка» (подсказка «Только http и https») и «Удалить». Под кнопкой «Добавлено N из 3»; при трёх строках кнопка неактивна, а текст — «Максимум 3 других способа связи» (`label`).
+- Список строит одна функция (`buildContacts`): пустое стандартное поле и полностью пустая строка не отправляются; порядок — Telegram, LinkedIn, Email, Телефон, затем строки. `contacts` попадает в PATCH, только когда этот список отличается от такого же списка, построенного из сохранённых контактов, поэтому нетронутая форма никогда не «изменена». Очистка всего отправляет `[]`.
+- После сохранения поля показывают ответ: Email и Телефон — `value`, Telegram — «@» и `value`, LinkedIn — `url`, строка — `label` и `url`. LinkedIn берёт `url`, потому что сервер хранит slug, но принимает только `linkedin.com/in/{slug}`: slug в поле не прошёл бы следующее сохранение.
+- Сохранённый стандартный контакт показывает «Сохранено как: …» (email, «@name», «in/slug», номер) вместо подсказки, пока его поле не тронуто; у изменённого поля снова обычная подсказка.
+- Ошибки: индекс в `loc` — место в отправленном списке, поэтому форма хранит ключ формы каждого отправленного элемента и ставит ошибку под это поле или строку, с красной рамкой, `aria-invalid` и `aria-describedby`.
 
-| Error | Text |
+| Ошибка | Текст |
 |---|---|
 | `invalid_email` | «Укажите адрес латиницей: кириллические домены пока не поддерживаются.» |
 | `invalid_telegram` | «Нужно имя пользователя или ссылка на профиль, а не приглашение.» |
 | `invalid_linkedin` | «Нужна ссылка на профиль вида linkedin.com/in/имя.» |
 | `invalid_phone` | «Укажите номер с плюсом, например +79991234567.» |
 | `invalid_url` | «Допустимы только ссылки http и https.» |
-| `string_too_short` on a link (a row with a name only) | «Укажите ссылку.» |
-| `missing` on a name | «Укажите название.» |
-| `string_too_long` on a name | «Не больше 40 символов.» |
-| `control_characters` on a name | «Недопустимые символы.» |
-| Any other type on a field | «Некорректное значение.» |
-| A list error (`too_many_other_contacts`, `duplicate_contact_type`, `too_long`) | The generic error with «Код запроса»: the form cannot send such a list |
+| `string_too_short` у ссылки (строка только с названием) | «Укажите ссылку.» |
+| `missing` у названия | «Укажите название.» |
+| `string_too_long` у названия | «Не больше 40 символов.» |
+| `control_characters` у названия | «Недопустимые символы.» |
+| Любой другой тип у поля | «Некорректное значение.» |
+| Ошибка списка (`too_many_other_contacts`, `duplicate_contact_type`, `too_long`) | Общая ошибка с «Код запроса»: форма не может отправить такой список |
 
-- Adding or removing a row clears the contact errors: row errors are kept by place.
+- Добавление или удаление строки очищает ошибки контактов: ошибки строк привязаны к месту.
 
-Decision where the mockup differs (the owner, 2026-11-16): state B keeps the typed text in the field and the normalized value only in the caption; the form shows the value from the response, like its other fields, and keeps the caption.
+Решение там, где макет расходится (владелец, 2026-11-16): состояние B оставляет набранный текст в поле, а нормализованное значение — только в подписи; форма показывает значение из ответа, как и в остальных своих полях, и оставляет подпись.
 
-### Projects in the cabinet — `/me/projects` (F5)
+### Проекты в кабинете — `/me/projects` (F5)
 
-Mockups `my-projects.png` (list) and `project-form.png` (form) set the layout and texts. The general rules above (tokens, typography, focus, content rules) apply. Where the mockups differ from them, the cabinet decisions hold: buttons in Tektur, normal case; the header keeps «Источник: GitHub».
+Макеты `my-projects.png` (список) и `project-form.png` (форма) задают раскладку и тексты. Общие правила выше (токены, типографика, фокус, правила содержимого) действуют. Где макеты с ними расходятся, держатся решения кабинета: кнопки шрифтом Tektur в обычном регистре; шапка оставляет «Источник: GitHub».
 
-Data: `GET /api/v1/projects` for the list, `GET /api/v1/projects/{id}` for editing, and the actions in `docs/api/API_CONTRACT.md` (ADR-015). The header (avatar, login, «Выйти») comes from `GET /profile`, as on `/me`.
+Данные: `GET /api/v1/projects` для списка, `GET /api/v1/projects/{id}` для редактирования и действия из `docs/api/API_CONTRACT.md` (ADR-015). Шапка (аватар, логин, «Выйти») берётся из `GET /profile`, как на `/me`.
 
-The cabinet has two tabs under the header, «Профиль» (`/me`) and «Проекты» (`/me/projects`); the current one is in `accent` with `aria-current="page"`. The form screens have no tabs, only the link «‹ Назад к проектам».
+Под шапкой у кабинета две вкладки, «Профиль» (`/me`) и «Проекты» (`/me/projects`); текущая — цветом `accent` с `aria-current="page"`. На экранах формы вкладок нет, только ссылка «‹ Назад к проектам».
 
-The mockups call featured projects «главные»: «Главные проекты», «Сделать главным», «Убрать из главных», the badge «Главный: N» and the counter «Главных: N из 3». The mockup image still shows «В избранном» in the counter; the text here wins.
+Макеты называют избранные проекты «главными»: «Главные проекты», «Сделать главным», «Убрать из главных», бейдж «Главный: N» и счётчик «Главных: N из 3». На картинке макета в счётчике ещё «В избранном»; побеждает текст здесь.
 
-#### «Мои проекты» — list
+#### «Мои проекты» — список
 
-Top panel: «Мои проекты», «Проектов: N из 50 · Главных: N из 3» and «Новый проект» (`label`), a link to `/me/projects/new`. At 50 projects the button is disabled with «Можно создать не больше 50 проектов.»; the API stays the source of truth (`PROJECT_LIMIT_REACHED`).
+Верхняя панель: «Мои проекты», «Проектов: N из 50 · Главных: N из 3» и «Новый проект» (`label`) — ссылка на `/me/projects/new`. При 50 проектах кнопка неактивна с «Можно создать не больше 50 проектов.»; источник истины остаётся за API (`PROJECT_LIMIT_REACHED`).
 
-«Главные проекты» (yellow square marker):
+«Главные проекты» (жёлтый квадратный маркер):
 
-- The text «Покажутся на публичной странице первыми, в этом порядке. Не больше 3. Опубликованный и видимый проект можно сделать главным. Если проект скрыть, отправить в архив или удалить, он пропадёт отсюда.»
-- One row per featured project in `position` order: the position in a `label` square, `title` (or «[Без названия]»), `summary` on one line, ▲ and ▼, «Убрать из главных». ▲ on the first row and ▼ on the last are disabled. The arrows are buttons with the names «Выше: {title}» and «Ниже: {title}», so the order can be changed from the keyboard. There is no drag-and-drop.
-- While fewer than 3 are featured, a dashed row «Свободное место для главного проекта: K из 3».
+- Текст «Покажутся на публичной странице первыми, в этом порядке. Не больше 3. Опубликованный и видимый проект можно сделать главным. Если проект скрыть, отправить в архив или удалить, он пропадёт отсюда.»
+- Строка на главный проект в порядке `position`: позиция в квадрате `label`, `title` (или «[Без названия]»), `summary` в одну строку, ▲ и ▼, «Убрать из главных». ▲ на первой строке и ▼ на последней неактивны. Стрелки — кнопки с именами «Выше: {title}» и «Ниже: {title}», так что порядок можно менять с клавиатуры. Перетаскивания нет.
+- Пока главных меньше 3 — пунктирная строка «Свободное место для главного проекта: K из 3».
 
-«Все проекты» (muted square marker), newest first (API order). Each card shows `title` (or «[Без названия]»), the state badge, «Главный: N» when featured, `summary` and the technologies when present, and the actions for its state:
+«Все проекты» (приглушённый квадратный маркер), сначала новые (порядок API). Каждая карточка показывает `title` (или «[Без названия]»), бейдж состояния, «Главный: N», если проект главный, `summary` и технологии, если они есть, и действия для своего состояния:
 
-| `status` + `visibility` | Badge (fill) | Actions |
+| `status` + `visibility` | Бейдж (заливка) | Действия |
 |---|---|---|
 | `DRAFT` + `PRIVATE` | «Черновик» (`frame`) | «Редактировать», «Опубликовать», «Удалить» |
-| `PUBLISHED` + `PUBLIC` | «Опубликован» (`success`) | «Редактировать», «Сделать главным» (when not featured), «Скрыть», «В архив» |
-| `PUBLISHED` + `PRIVATE` | «Скрыт» (`text-muted`) | «Редактировать», «Показать», «В архив»; the note «Опубликован, но не виден посетителям. Из главных убран.» (hiding removes a project from featured, ADR-015) |
-| `ARCHIVED` + `PRIVATE` | «В архиве» (`bg`, muted text) | «Редактировать», «Опубликовать снова», «Удалить» |
+| `PUBLISHED` + `PUBLIC` | «Опубликован» (`success`) | «Редактировать», «Сделать главным» (если не главный), «Скрыть», «В архив» |
+| `PUBLISHED` + `PRIVATE` | «Скрыт» (`text-muted`) | «Редактировать», «Показать», «В архив»; примечание «Опубликован, но не виден посетителям. Из главных убран.» (скрытие убирает проект из главных, ADR-015) |
+| `ARCHIVED` + `PRIVATE` | «В архиве» (`bg`, приглушённый текст) | «Редактировать», «Опубликовать снова», «Удалить» |
 
-- «Редактировать» opens `/me/projects/{id}`. «Опубликовать» and «Сделать главным» are `label`, «Удалить» is red text on a panel, the rest are secondary.
-- «Сделать главным» is shown only on a `PUBLISHED` + `PUBLIC` project that is not featured. With 3 featured it is disabled with «В главных уже 3 проекта. Уберите один, чтобы добавить другой.» Hidden, draft and archived cards do not show it.
-- A featured card has the note `«Скрыть» и «В архив» уберут проект из главных.`.
-- «Удалить» is offered only for `DRAFT` and `ARCHIVED` (mockup decision): a published project is archived or hidden first. The API itself allows deleting in any state.
-- A draft has no hint about missing fields until its publish fails: then the card shows «Чтобы опубликовать, не хватает: роль, технологии, вклад.» from `details.missing_fields` of `PROJECT_INCOMPLETE`. The list response does not carry the fields needed to compute it in advance.
-- An empty list shows «[Пока нет проектов]».
+- «Редактировать» открывает `/me/projects/{id}`. «Опубликовать» и «Сделать главным» — `label`, «Удалить» — красный текст на панели, остальные — второстепенные.
+- «Сделать главным» показывается только у проекта `PUBLISHED` + `PUBLIC`, который не главный. При 3 главных она неактивна с «В главных уже 3 проекта. Уберите один, чтобы добавить другой.» У скрытых, черновиков и архивных её нет.
+- У главной карточки примечание `«Скрыть» и «В архив» уберут проект из главных.`.
+- «Удалить» предлагается только для `DRAFT` и `ARCHIVED` (решение макета): опубликованный проект сначала отправляют в архив или скрывают. Сам API разрешает удаление в любом состоянии.
+- У черновика нет подсказки о незаполненных полях, пока его публикация не провалится: тогда карточка показывает «Чтобы опубликовать, не хватает: роль, технологии, вклад.» из `details.missing_fields` ошибки `PROJECT_INCOMPLETE`. Ответ списка не несёт полей, чтобы посчитать это заранее.
+- Пустой список показывает «[Пока нет проектов]».
 
-Delete asks in an accessible modal dialog (`AlertDialog`, focus starts on «Отмена», Escape closes it): title «Удалить проект?», text «Проект «{title}» удалится навсегда вместе со своими данными. Отменить нельзя.» It says nothing about featured projects or the archive: only drafts and archived projects can be deleted here, and they are never featured, buttons «Удалить навсегда» (`error` fill) and «Отмена». Nothing is sent before confirmation; on 204 the project leaves the list (and the featured rows).
+Удаление спрашивает в доступном модальном диалоге (`AlertDialog`, фокус сначала на «Отмена», Escape закрывает): заголовок «Удалить проект?», текст «Проект «{title}» удалится навсегда вместе со своими данными. Отменить нельзя.» Про главные проекты и архив он ничего не говорит: здесь можно удалить только черновики и архивные проекты, а они никогда не главные. Кнопки «Удалить навсегда» (заливка `error`) и «Отмена». До подтверждения ничего не отправляется; на 204 проект уходит из списка (и из строк главных).
 
-Behavior:
+Поведение:
 
-- After a feature, unfeature or reorder, featured positions come from `FeaturedProjectsResponse`, not computed locally.
-- A reorder swaps two neighbours and sends the complete featured set in the new order.
-- Hide, archive or delete of a featured project reloads the list, since the API removes it from the featured set.
-- While a request runs, all actions on the screen are disabled; a second click sends nothing.
+- После добавления в главные, удаления из главных или смены порядка позиции главных берутся из `FeaturedProjectsResponse`, а не считаются на месте.
+- Смена порядка меняет местами двух соседей и отправляет весь набор главных в новом порядке.
+- Скрытие, архивация или удаление главного проекта перезагружает список, потому что API убирает его из главных.
+- Пока идёт запрос, все действия на экране неактивны; второй клик ничего не отправляет.
 
-#### New and edit project — `/me/projects/new`, `/me/projects/[id]`
+#### Новый проект и редактирование — `/me/projects/new`, `/me/projects/[id]`
 
-Top panel: «Новый проект» or «Проект», the state badge (once saved) and «Публичная страница проекта появится позже» (from 4.5 a link or a note, see "«Демо и скриншоты» in the project form"). Fields in mockup order; «*» means required for publication, not for saving. `role` and `technologies` sit side by side, as do `problem` and `results`; on narrow screens they stack.
+Верхняя панель: «Новый проект» или «Проект», бейдж состояния (после сохранения) и «Публичная страница проекта появится позже» (с 4.5 — ссылка или примечание, см. ««Демо и скриншоты» в форме проекта»). Поля в порядке макета; «*» значит «обязательно для публикации», а не для сохранения. `role` и `technologies` стоят рядом, как и `problem` и `results`; на узких экранах — друг под другом.
 
-| Field | Label | Placeholder | Hint | Limit | Lines |
+| Поле | Подпись | Плейсхолдер | Подсказка | Лимит | Строки |
 |---|---|---|---|---|---|
-| `title` | «Название *» | «Как называется проект» | «Обязательно для публикации» | 100 | one |
-| `summary` | «Коротко о проекте *» | «Одна-две строки: что это и зачем» | «Показывается в карточке проекта. Обязательно для публикации» | 300 | one |
-| `role` | «Роль *» | «Например: бэкенд-разработчик» | «Обязательно для публикации» | 100 | one |
-| `technologies` | «Технологии *» | «Например: Python» | «До 20. Первая показывается в списке проектов на публичной странице» | 20 × 50 | chips |
-| `contribution` | «Ваш вклад *» | «Что именно сделали вы лично» | «Обязательно для публикации» | 2000 | many |
-| `description` | «Подробное описание» | «Расскажите о проекте подробнее» | «Необязательно» | 5000 | many |
-| `problem` | «Какую задачу решали» | «Какая была проблема» | «Необязательно» | 2000 | many |
-| `results` | «Результат» | «К чему пришли» | «Необязательно» | 2000 | many |
+| `title` | «Название *» | «Как называется проект» | «Обязательно для публикации» | 100 | одна |
+| `summary` | «Коротко о проекте *» | «Одна-две строки: что это и зачем» | «Показывается в карточке проекта. Обязательно для публикации» | 300 | одна |
+| `role` | «Роль *» | «Например: бэкенд-разработчик» | «Обязательно для публикации» | 100 | одна |
+| `technologies` | «Технологии *» | «Например: Python» | «До 20. Первая показывается в списке проектов на публичной странице» | 20 × 50 | чипы |
+| `contribution` | «Ваш вклад *» | «Что именно сделали вы лично» | «Обязательно для публикации» | 2000 | много |
+| `description` | «Подробное описание» | «Расскажите о проекте подробнее» | «Необязательно» | 5000 | много |
+| `problem` | «Какую задачу решали» | «Какая была проблема» | «Необязательно» | 2000 | много |
+| `results` | «Результат» | «К чему пришли» | «Необязательно» | 2000 | много |
 
-- Every field has a counter «N / limit». Text is plain: no markup, line breaks kept in multi-line fields.
-- Technologies are chips. A name is added with Enter or «Добавить» and removed with × («Удалить «{name}»»). The name is trimmed and inner whitespace collapsed, as the API does. A blank name is ignored. A name equal to an existing one ignoring case is not added: `«{name}» уже есть в списке.`. At 20 the input is read-only with «Не больше 20 технологий.». Technologies keep the entered order.
-- Under the form: «Демо, скриншоты и репозиторий GitHub добавим в следующих версиях.» From F-GH1 the line changes (see "GitHub in the cabinet"); from 4.5 it is gone.
+- У каждого поля счётчик «N / лимит». Текст простой: без разметки, переносы строк в многострочных полях сохраняются.
+- Технологии — чипы. Название добавляется по Enter или «Добавить» и удаляется по × («Удалить «{name}»»). Название обрезается по краям, внутренние пробелы схлопываются, как делает API. Пустое название игнорируется. Название, равное существующему без учёта регистра, не добавляется: `«{name}» уже есть в списке.`. При 20 поле ввода только для чтения с «Не больше 20 технологий.». Технологии хранят порядок ввода.
+- Под формой: «Демо, скриншоты и репозиторий GitHub добавим в следующих версиях.» С F-GH1 строка меняется (см. «GitHub в кабинете»); с 4.5 её нет.
 
-Actions (buttons under the form):
+Действия (кнопки под формой):
 
-| Action | Available when | Label |
+| Действие | Доступно, когда | Подпись |
 |---|---|---|
-| Save | A field differs from the stored value | «Сохранить» (accent) |
-| Publish | Saved, `DRAFT` or `ARCHIVED`, no unsaved changes | «Опубликовать» (`label`) |
-| Archive | `PUBLISHED` | «В архив» (secondary) |
+| Сохранить | Поле отличается от сохранённого значения | «Сохранить» (accent) |
+| Опубликовать | Сохранён, `DRAFT` или `ARCHIVED`, нет несохранённых изменений | «Опубликовать» (`label`) |
+| В архив | `PUBLISHED` | «В архив» (второстепенная) |
 
-- On `/me/projects/new` «Сохранить» sends `POST /projects` and moves to `/me/projects/{id}` of the created project; the button stays disabled until the page changes.
-- On an existing project «Сохранить» sends `PATCH /projects/{id}` with only the changed fields: an emptied text field as `null`, `technologies` as the whole list in the entered order. The form then shows the normalized values from the response, and «Сохранено» appears in `success` until the next edit.
-- With unsaved changes publish shows «Сохраните изменения, чтобы опубликовать проект.» Outside `PUBLISHED`, «В архив» is disabled with `«В архив» доступно у опубликованного проекта`; for a featured project it shows `«В архив» уберёт проект из главных.`. Archive does not use the form, so unsaved edits stay.
-- Hide, show, feature and delete live on the list, as in the mockup.
-- While a request runs, all buttons are disabled and the fields are read-only. A second click or Enter during a request sends nothing.
-- The error block sits above the form and is scrolled into view when it appears, because the buttons are at the bottom of a long form.
+- На `/me/projects/new` «Сохранить» отправляет `POST /projects` и переходит на `/me/projects/{id}` созданного проекта; кнопка остаётся неактивной, пока страница не сменится.
+- У существующего проекта «Сохранить» отправляет `PATCH /projects/{id}` только с изменёнными полями: очищенное текстовое поле — как `null`, `technologies` — весь список в порядке ввода. Затем форма показывает нормализованные значения из ответа, и до следующей правки появляется «Сохранено» цветом `success`.
+- С несохранёнными изменениями публикация показывает «Сохраните изменения, чтобы опубликовать проект.» Вне `PUBLISHED` «В архив» неактивна с `«В архив» доступно у опубликованного проекта`; у главного проекта она показывает `«В архив» уберёт проект из главных.`. Архивация не использует форму, поэтому несохранённые правки остаются.
+- Скрыть, показать, сделать главным и удалить можно в списке, как в макете.
+- Пока идёт запрос, все кнопки неактивны, а поля только для чтения. Второй клик или Enter во время запроса ничего не отправляет.
+- Блок ошибок стоит над формой и прокручивается в зону видимости при появлении, потому что кнопки — внизу длинной формы.
 
-States and errors (list and form):
+Состояния и ошибки (список и форма):
 
-| Case | Shown as |
+| Случай | Как показано |
 |---|---|
-| Loading, load failure, 401, network error, 500 | As in the profile cabinet table above: «Загрузка…»; the error text and «Повторить»; redirect to `/login`; «Не удалось связаться с сервером.»; «Что-то пошло не так. Попробуйте ещё раз.» with «Код запроса: …» |
-| 404 `NOT_FOUND` on the form | A panel «Проект не найден», «Такого проекта нет среди ваших.» and a link «Мои проекты» |
-| 404 `NOT_FOUND` from a list action | «Проект не найден. Данные загружены заново.»; the list is reloaded |
-| 422 `VALIDATION_ERROR` | Under each field from `details.fields`: «Не больше N символов.», «Недопустимые символы.», «Некорректное значение.». Technology entries: «Не больше 50 символов в названии технологии.», «Некорректное название технологии.», «Технологии не должны повторяться, даже с другим регистром букв.», «Не больше 20 технологий.» |
-| 422 `PROJECT_INCOMPLETE` from publish (form) | Alert «Нельзя опубликовать» with «Заполните обязательные поля: «Роль», «Технологии», «Ваш вклад».» (or «Заполните обязательное поле: …»). The fields are highlighted with «Заполните это поле», technologies with «Нужна хотя бы одна» |
-| 422 `PROJECT_INCOMPLETE` from save | A save that clears a required field of a published project. «Нельзя сохранить», the same list and «Опубликованный проект должен оставаться заполненным.» |
-| 422 `PROJECT_INCOMPLETE` from publish (list) | «Чтобы опубликовать, не хватает: …» on that card |
+| Загрузка, ошибка загрузки, 401, сетевая ошибка, 500 | Как в таблице кабинета профиля выше: «Загрузка…»; текст ошибки и «Повторить»; переход на `/login`; «Не удалось связаться с сервером.»; «Что-то пошло не так. Попробуйте ещё раз.» с «Код запроса: …» |
+| 404 `NOT_FOUND` в форме | Панель «Проект не найден», «Такого проекта нет среди ваших.» и ссылка «Мои проекты» |
+| 404 `NOT_FOUND` от действия в списке | «Проект не найден. Данные загружены заново.»; список перезагружается |
+| 422 `VALIDATION_ERROR` | Под каждым полем из `details.fields`: «Не больше N символов.», «Недопустимые символы.», «Некорректное значение.». Для технологий: «Не больше 50 символов в названии технологии.», «Некорректное название технологии.», «Технологии не должны повторяться, даже с другим регистром букв.», «Не больше 20 технологий.» |
+| 422 `PROJECT_INCOMPLETE` от публикации (форма) | Сообщение «Нельзя опубликовать» с «Заполните обязательные поля: «Роль», «Технологии», «Ваш вклад».» (или «Заполните обязательное поле: …»). Поля подсвечены с «Заполните это поле», технологии — с «Нужна хотя бы одна» |
+| 422 `PROJECT_INCOMPLETE` от сохранения | Сохранение, которое очищает обязательное поле опубликованного проекта. «Нельзя сохранить», тот же список и «Опубликованный проект должен оставаться заполненным.» |
+| 422 `PROJECT_INCOMPLETE` от публикации (список) | «Чтобы опубликовать, не хватает: …» на этой карточке |
 | 409 `PROJECT_LIMIT_REACHED` | «Можно создать не больше 50 проектов.» |
-| 409 `PROJECT_TRANSITION_INVALID` | «Это действие недоступно в текущем состоянии проекта. Данные загружены заново.»; the data is reloaded (the form keeps its edits) |
-| 409 `PROJECT_NOT_FEATURABLE` | «Главным можно сделать только опубликованный и видимый проект. Данные загружены заново.»; the list is reloaded |
-| 409 `FEATURED_LIMIT_REACHED` | «В главных уже 3 проекта. Уберите один, чтобы добавить другой.»; the list is reloaded |
-| 409 `FEATURED_ORDER_MISMATCH` | «Список главных изменился, порядок загружен заново.»; the list is reloaded |
+| 409 `PROJECT_TRANSITION_INVALID` | «Это действие недоступно в текущем состоянии проекта. Данные загружены заново.»; данные перезагружаются (форма сохраняет свои правки) |
+| 409 `PROJECT_NOT_FEATURABLE` | «Главным можно сделать только опубликованный и видимый проект. Данные загружены заново.»; список перезагружается |
+| 409 `FEATURED_LIMIT_REACHED` | «В главных уже 3 проекта. Уберите один, чтобы добавить другой.»; список перезагружается |
+| 409 `FEATURED_ORDER_MISMATCH` | «Список главных изменился, порядок загружен заново.»; список перезагружается |
 
-#### «Демо и скриншоты» in the project form (4.5)
+#### «Демо и скриншоты» в форме проекта (4.5)
 
-Spec for the mockup `project-media.png` (step 4.4: the block in its states and a rules card), drawn after this text. API: `demo_url` in `ProjectWrite` / `ProjectResponse` (step 4.1, ADR-0023) and the "Screenshots" section of `docs/api/API_CONTRACT.md` (step 4.2a, ADR-0022).
+Спецификация для макета `project-media.png` (шаг 4.4: блок в его состояниях и карточка правил), нарисованного по этому тексту. API: `demo_url` в `ProjectWrite` / `ProjectResponse` (шаг 4.1, ADR-0023) и раздел «Скриншоты» в `docs/api/API_CONTRACT.md` (шаг 4.2a, ADR-0022).
 
-Place: after «Результат», before «Репозиторий GitHub» (demo first, as on the public page). Heading «Демо и скриншоты», «Необязательно». It replaces the line «Демо и скриншоты добавим в следующих версиях.» under the form; that line goes away with nothing in its place.
+Место: после «Результат», перед «Репозиторий GitHub» (демо первым, как на публичной странице). Заголовок «Демо и скриншоты», «Необязательно». Блок заменяет строку «Демо и скриншоты добавим в следующих версиях.» под формой; эта строка уходит, и на её месте ничего нет.
 
-The top panel's «Публичная страница проекта появится позже» changes:
+«Публичная страница проекта появится позже» в верхней панели меняется:
 
-- a `PUBLISHED` + `PUBLIC` project of a `PUBLISHED` profile: the link «Открыть публичную страницу ↗» to `/u/{slug}/projects/{id}`, in a new tab (the slug and status come from `GET /profile`, already read for the header);
-- otherwise: «Публичная страница появится, когда проект и профиль будут опубликованы.»
+- проект `PUBLISHED` + `PUBLIC` у профиля `PUBLISHED`: ссылка «Открыть публичную страницу ↗» на `/u/{slug}/projects/{id}` в новой вкладке (slug и статус берутся из `GET /profile`, который уже прочитан для шапки);
+- иначе: «Публичная страница появится, когда проект и профиль будут опубликованы.»
 
-**Demo link** — an ordinary form field, saved by «Сохранить» with the other fields:
+**Ссылка на демо** — обычное поле формы, сохраняется кнопкой «Сохранить» вместе с остальными полями:
 
-| Field | Label | Placeholder | Hint | `maxLength` |
+| Поле | Подпись | Плейсхолдер | Подсказка | `maxLength` |
 |---|---|---|---|---|
 | `demo_url` | «Ссылка на демо» | «https://demo.example.com» | «Только http и https. У посетителя откроется в новой вкладке; превью — первый скриншот» | 2048 |
 
-- No counter (like contact links). An emptied field is sent as `null`: the API rejects a blank string (contract). The field shows the stored value after a save (the scheme in lower case).
-- Errors under the field: `invalid_url` → «Допустимы только ссылки http и https.» (the contact text), `string_too_long` → «Не больше 2048 символов.», any other → «Некорректное значение.».
-- The client does not check the URL before sending; the server is the source of truth.
+- Без счётчика (как ссылки контактов). Очищенное поле отправляется как `null`: пустую строку API отклоняет (контракт). После сохранения поле показывает сохранённое значение (схема в нижнем регистре).
+- Ошибки под полем: `invalid_url` → «Допустимы только ссылки http и https.» (текст контактов), `string_too_long` → «Не больше 2048 символов.», любая другая → «Некорректное значение.».
+- Клиент не проверяет URL перед отправкой; источник истины — сервер.
 
-**Screenshots** — work at once, like linking a repository, and do not depend on «Сохранить».
+**Скриншоты** — работают сразу, как привязка репозитория, и не зависят от «Сохранить».
 
-- On `/me/projects/new`: only «Скриншоты можно добавить после первого сохранения.» (an upload needs a project id).
-- The note: «Скриншоты сохраняются сразу и не зависят от кнопки «Сохранить». Файл открывается по прямой ссылке у любого, кто её знает, даже пока проект — черновик.» The second sentence is the contract's rule (ADR-0022), said to the owner before they upload.
-- «Скриншотов: N из 6» and «Добавить скриншот» (`label`). The button opens a file picker (`accept="image/jpeg,image/png,image/webp"`, one file). Hint: «JPEG, PNG или WebP, до 5 МБ. Метаданные (EXIF, в том числе место съёмки) удаляются.»
-- Before sending, two checks without a request: over 5 MB → «Файл больше 5 МБ.»; a type other than the three → «Подходят JPEG, PNG и WebP.» The server still decides by the content.
-- At 6 the button is disabled with «Можно добавить не больше 6 скриншотов.»
-- Upload sends `POST /projects/{id}/screenshots` with the file and no caption. Meanwhile the button reads «Загружаем…», and all form buttons are disabled (a request at a time, as everywhere). No progress bar: `fetch` does not report upload progress, and 5 MB does not need one.
-- An empty list shows «[Пока нет скриншотов]».
+- На `/me/projects/new`: только «Скриншоты можно добавить после первого сохранения.» (для загрузки нужен id проекта).
+- Примечание: «Скриншоты сохраняются сразу и не зависят от кнопки «Сохранить». Файл открывается по прямой ссылке у любого, кто её знает, даже пока проект — черновик.» Второе предложение — правило контракта (ADR-0022), сказанное владельцу до загрузки.
+- «Скриншотов: N из 6» и «Добавить скриншот» (`label`). Кнопка открывает выбор файла (`accept="image/jpeg,image/png,image/webp"`, один файл). Подсказка: «JPEG, PNG или WebP, до 5 МБ. Метаданные (EXIF, в том числе место съёмки) удаляются.»
+- Перед отправкой две проверки без запроса: больше 5 МБ → «Файл больше 5 МБ.»; тип не из трёх → «Подходят JPEG, PNG и WebP.» Окончательно решает сервер по содержимому.
+- При 6 кнопка неактивна с «Можно добавить не больше 6 скриншотов.»
+- Загрузка отправляет `POST /projects/{id}/screenshots` с файлом без подписи. На это время кнопка читает «Загружаем…», и все кнопки формы неактивны (один запрос за раз, как везде). Шкалы прогресса нет: `fetch` не сообщает о ходе загрузки, а 5 МБ она не нужна.
+- Пустой список показывает «[Пока нет скриншотов]».
 
-A row per screenshot, in order:
+Строка на скриншот, по порядку:
 
-- the position N in a `label` square; the first row also carries «Превью демо» while a demo link is saved;
-- a thumbnail (`url`, 160 px wide, `object-contain`, `width`/`height` set), `alt` = caption or «Скриншот N»;
-- «Подпись» (placeholder «Что на скриншоте», hint «Для тех, кто не видит картинку. До 200 символов», counter, one line) and «Сохранить подпись» (secondary), active when the text differs from the stored one. Enter in the field saves the caption, not the form. It sends `PATCH …/screenshots/{screenshot_id}`; an emptied caption is `null`;
-- ▲ and ▼ with the names «Выше: скриншот N» and «Ниже: скриншот N» (disabled on the edges, no drag-and-drop, as for featured projects). A move sends `POST …/screenshots/reorder` with the whole set in the new order;
-- «Удалить» (red text on a panel) asks in an `AlertDialog` (focus on «Отмена»): «Удалить скриншот?», «Файл удалится навсегда. Отменить нельзя.», «Удалить» (`error` fill), «Отмена».
+- позиция N в квадрате `label`; первая строка ещё несёт «Превью демо», пока сохранена ссылка на демо;
+- миниатюра (`url`, ширина 160 px, `object-contain`, заданы `width`/`height`), `alt` = подпись или «Скриншот N»;
+- «Подпись» (плейсхолдер «Что на скриншоте», подсказка «Для тех, кто не видит картинку. До 200 символов», счётчик, одна строка) и «Сохранить подпись» (второстепенная), активна, когда текст отличается от сохранённого. Enter в поле сохраняет подпись, а не форму. Отправляет `PATCH …/screenshots/{screenshot_id}`; очищенная подпись — `null`;
+- ▲ и ▼ с именами «Выше: скриншот N» и «Ниже: скриншот N» (неактивны на краях, без перетаскивания, как у главных проектов). Перемещение отправляет `POST …/screenshots/reorder` со всем набором в новом порядке;
+- «Удалить» (красный текст на панели) спрашивает в `AlertDialog` (фокус на «Отмена»): «Удалить скриншот?», «Файл удалится навсегда. Отменить нельзя.», «Удалить» (заливка `error`), «Отмена».
 
-Behavior:
+Поведение:
 
-- Every screenshot call returns `ScreenshotListResponse`; the form replaces its list with it and touches nothing else, so unsaved field edits stay.
-- Focus: after an upload — the new row's caption field; after a delete — the next row's «Удалить», or «Добавить скриншот» when none is left; after a move — the same arrow in the row's new place (or the other arrow when it became disabled).
-- Results and errors are announced in a live region of the block (`role="status"`): «Загружаем скриншот…», «Скриншот добавлен.», «Подпись сохранена.», «Скриншот удалён.», «Порядок изменён.», and the error texts below. An upload error also names the file.
+- Каждый вызов скриншотов возвращает `ScreenshotListResponse`; форма заменяет им свой список и больше ничего не трогает, так что несохранённые правки полей остаются.
+- Фокус: после загрузки — поле подписи новой строки; после удаления — «Удалить» следующей строки или «Добавить скриншот», если строк не осталось; после перемещения — та же стрелка на новом месте строки (или другая стрелка, если эта стала неактивной).
+- Результаты и ошибки объявляются в live-регионе блока (`role="status"`): «Загружаем скриншот…», «Скриншот добавлен.», «Подпись сохранена.», «Скриншот удалён.», «Порядок изменён.» и тексты ошибок ниже. Ошибка загрузки называет ещё и файл.
 
-Errors, shown inside the block (under the upload button, or under the row they belong to):
+Ошибки, показываются внутри блока (под кнопкой загрузки или под строкой, к которой относятся):
 
-| Response | Text |
+| Ответ | Текст |
 |---|---|
-| 422 `invalid_image` on `file` | «Не получилось прочитать картинку. Подходят JPEG, PNG и WebP.» |
-| 422 `image_too_large` on `file`, or 413 from Nginx (an HTML body, read by the status) | «Файл больше 5 МБ.» |
-| 422 `too_many_pixels` on `file` | «Слишком большое изображение: не больше 40 мегапикселей.» |
-| 422 on `caption` | «Не больше 200 символов.», «Недопустимые символы.» or «Некорректное значение.» |
-| 409 `SCREENSHOT_LIMIT_REACHED` | «Можно добавить не больше 6 скриншотов. Список загружен заново.»; the list is reloaded from `GET /projects/{id}` (only `screenshots` taken) |
-| 409 `SCREENSHOT_ORDER_MISMATCH` | «Список скриншотов изменился, порядок загружен заново.»; reloaded the same way |
-| 404 `NOT_FOUND` | One code for a missing screenshot and a missing project, so the form reloads `GET /projects/{id}`: 200 → «Скриншот не найден. Список загружен заново.»; 404 → the «Проект не найден» panel |
-| 401, network, 500 | The form's usual handling (`/login`, the cabinet texts with «Код запроса») |
+| 422 `invalid_image` у `file` | «Не получилось прочитать картинку. Подходят JPEG, PNG и WebP.» |
+| 422 `image_too_large` у `file` или 413 от Nginx (тело HTML, читается по статусу) | «Файл больше 5 МБ.» |
+| 422 `too_many_pixels` у `file` | «Слишком большое изображение: не больше 40 мегапикселей.» |
+| 422 у `caption` | «Не больше 200 символов.», «Недопустимые символы.» или «Некорректное значение.» |
+| 409 `SCREENSHOT_LIMIT_REACHED` | «Можно добавить не больше 6 скриншотов. Список загружен заново.»; список перезагружается из `GET /projects/{id}` (берутся только `screenshots`) |
+| 409 `SCREENSHOT_ORDER_MISMATCH` | «Список скриншотов изменился, порядок загружен заново.»; перезагружается так же |
+| 404 `NOT_FOUND` | Один код для отсутствующего скриншота и отсутствующего проекта, поэтому форма перезагружает `GET /projects/{id}`: 200 → «Скриншот не найден. Список загружен заново.»; 404 → панель «Проект не найден» |
+| 401, сеть, 500 | Обычная обработка формы (`/login`, тексты кабинета с «Код запроса») |
 
-### GitHub in the cabinet (F-GH1)
+### GitHub в кабинете (F-GH1)
 
-Mockups: `repositories.png` (the repository list), `github-states.png` (messages and confirmations), the «Репозиторий GitHub» block of `project-form.png`, and the «Импорт из GitHub» button and GitHub label of the updated «Мои проекты» mockup. API: the GitHub section of `docs/api/API_CONTRACT.md` (ADR-016, ADR-017, ADR-018). Where a mockup differs from the contract, the contract wins; the differences are listed for the mockup owner, not built.
+Макеты: `repositories.png` (список репозиториев), `github-states.png` (сообщения и подтверждения), блок «Репозиторий GitHub» в `project-form.png`, а также кнопка «Импорт из GitHub» и метка GitHub в обновлённом макете «Мои проекты». API: раздел GitHub в `docs/api/API_CONTRACT.md` (ADR-016, ADR-017, ADR-018). Где макет расходится с контрактом, побеждает контракт; расхождения перечислены для владельца макетов и не строятся.
 
-The general cabinet rules apply: tokens, typography, buttons in Tektur in normal case, the header from `GET /profile` with «Источник: GitHub», focus, a second click during a request sends nothing.
+Действуют общие правила кабинета: токены, типографика, кнопки шрифтом Tektur в обычном регистре, шапка из `GET /profile` с «Источник: GitHub», фокус, второй клик во время запроса ничего не отправляет.
 
-Sync is not part of F-GH1.1–F-GH1.3 (FRONTEND_PLAN; F-GH1.4 is folded into F-GH1.3). The sync status, the languages, «Обновить данные» with its pause and polling while `QUEUED` or `SYNCING` are F-GH1.5 ("Sync status, languages and «Обновить данные»" below). The public «Данные GitHub» data on project cards is F-GH2.
+Синхронизация не входит в F-GH1.1–F-GH1.3 (FRONTEND_PLAN; F-GH1.4 вошёл в F-GH1.3). Статус синхронизации, языки, «Обновить данные» с паузой и опрос, пока `QUEUED` или `SYNCING`, — это F-GH1.5 («Статус синхронизации, языки и «Обновить данные»» ниже). Публичные «Данные GitHub» на карточках проектов — F-GH2.
 
-#### Wording
+#### Формулировки
 
-- Every block with GitHub data carries «Источник: GitHub»: the top panel of `/me/repositories`, the form block, and the «GitHub» chip in front of a repository name on a project card.
-- The relation states the fact (ADR-017, ADR-019):
+- Каждый блок с данными GitHub несёт «Источник: GitHub»: верхняя панель `/me/repositories`, блок формы и чип «GitHub» перед именем репозитория на карточке проекта.
+- Связь называет факт (ADR-017, ADR-019):
   - `OWNER` → «Владелец репозитория»;
   - `CONTRIBUTOR` → «В списке контрибьюторов (по данным GitHub)»;
-  - `NONE` → no label, the explanation from "States of a linked repository" instead.
-- The words «подтверждено», «проверено» and «верифицирован» are not used anywhere: a link confirms only the relation, not the project's text.
-- A fork: «Форк {parent_full_name}», or «Форк» when `parent_full_name` is `null` (the list items carry no parent). An archived repository: «В архиве на GitHub».
-- Before the first successful sync (`synced_at = null`) the block shows an honest placeholder instead of languages: «Языки и другие данные появятся после первой синхронизации с GitHub. Сейчас данные ещё не загружены.» Nothing is guessed or filled in on the client.
-- Languages, once a sync has read them, are shares of GitHub's byte counts labelled «Доля кода в байтах, по данным GitHub» (ADR-019; F-GH1.5 below). They are not skills and are never levels, scales or bars.
-- No other numbers are shown: no stars, forks, commit counts or totals (CLAUDE.md, ADR-019).
-- `pushed_at` is «Обновлён: {date}», the date only in the user's time zone (`ru-RU`, `30.10.2026`). A `null` value hides the line. This is the cabinet only: the public page does not show it.
-- A `null` `description` is «У этого репозитория нет описания на GitHub». A long description is cut after two lines.
-- Text from GitHub (`full_name`, `description`, `parent_full_name`) is rendered as text, never as HTML.
-- `full_name` links to `html_url` in a new tab with `rel="noopener noreferrer"`, only when `html_url` starts with `https://github.com/`; otherwise it is plain text.
+  - `NONE` → метки нет, вместо неё пояснение из «Состояния привязанного репозитория».
+- Слова «подтверждено», «проверено» и «верифицирован» не используются нигде: привязка подтверждает только связь, а не текст проекта.
+- Форк: «Форк {parent_full_name}» или «Форк», когда `parent_full_name` равен `null` (у элементов списка родителя нет). Архивный репозиторий: «В архиве на GitHub».
+- До первой успешной синхронизации (`synced_at = null`) блок вместо языков показывает честную заглушку: «Языки и другие данные появятся после первой синхронизации с GitHub. Сейчас данные ещё не загружены.» Ничего не угадывается и не дорисовывается на клиенте.
+- Языки, когда синхронизация их прочитала, — доли от числа байтов GitHub с подписью «Доля кода в байтах, по данным GitHub» (ADR-019; F-GH1.5 ниже). Это не навыки, и они никогда не уровни, шкалы или полосы.
+- Других чисел нет: ни звёзд, ни форков, ни числа коммитов, ни сумм (CLAUDE.md, ADR-019).
+- `pushed_at` — «Обновлён: {date}», только дата в часовом поясе пользователя (`ru-RU`, `30.10.2026`). Значение `null` скрывает строку. Это только кабинет: публичная страница его не показывает.
+- `description`, равный `null`, — «У этого репозитория нет описания на GitHub». Длинное описание обрезается после двух строк.
+- Текст из GitHub (`full_name`, `description`, `parent_full_name`) выводится как текст, никогда как HTML.
+- `full_name` — ссылка на `html_url` в новой вкладке с `rel="noopener noreferrer"`, только когда `html_url` начинается с `https://github.com/`; иначе — простой текст.
 
-#### Entry points
+#### Точки входа
 
-- «Импорт из GitHub» (secondary) on «Мои проекты», left of «Новый проект», opens `/me/repositories`. It stays active at 50 projects: linking still works there.
-- In the project form, the link «выберите из своего списка» under the repository input opens `/me/repositories`.
-- The cabinet gets no third tab. `/me/repositories` has no tabs, only «‹ Назад к проектам» (`/me/projects`), like the form.
+- «Импорт из GitHub» (второстепенная) в «Мои проекты», слева от «Новый проект», открывает `/me/repositories`. При 50 проектах она остаётся активной: привязка там всё равно работает.
+- В форме проекта ссылка «выберите из своего списка» под полем репозитория открывает `/me/repositories`.
+- Третьей вкладки кабинет не получает. У `/me/repositories` вкладок нет, только «‹ Назад к проектам» (`/me/projects`), как у формы.
 
 #### «Репозитории GitHub» — `/me/repositories`
 
-Data:
+Данные:
 
 - `GET /integrations/github/repositories?page=N`.
-- `GET /projects`, for three things: project titles for «Проект: {title}», the projects in the link dialog, and the project count for the 50 limit.
-- `GET /profile`, for the header.
+- `GET /projects` — для трёх вещей: названий проектов в «Проект: {title}», проектов в диалоге привязки и числа проектов для лимита 50.
+- `GET /profile` — для шапки.
 
-The page number lives in the address (`/me/repositories?page=2`). A missing or invalid value (not a plain 1..100) means page 1; the address is left as it is.
+Номер страницы живёт в адресе (`/me/repositories?page=2`). Отсутствующее или неверное значение (не простое 1..100) значит страницу 1; адрес остаётся как есть.
 
-Top panel:
+Верхняя панель:
 
-- «Репозитории GitHub» with «Источник: GitHub».
+- «Репозитории GitHub» с «Источник: GitHub».
 - «Ваши публичные репозитории. Мы только читаем данные, ничего не меняем на GitHub.»
 - «Привязать можно репозиторий, в котором вы владелец или входите в список контрибьюторов. Список обновляется раз в 5 минут: новый репозиторий появится не сразу.»
 
-The 5 minutes is the backend's page cache (contract). The page has no «Обновить список» button: it would return the same cached page.
+5 минут — это кэш страниц в бэкенде (контракт). Кнопки «Обновить список» на странице нет: она вернула бы ту же закэшированную страницу.
 
-A card per item, in API order (most recently pushed first):
+Карточка на элемент, в порядке API (сначала с самым свежим push):
 
-- `full_name` (the link rule above), the labels «Форк» and «В архиве на GitHub» when they apply, and «Обновлён: {date}» on the right.
-- `description` or the empty-description text.
-- Without `linked_project_id`:
-  - «Импортировать как проект» (`label`) and «Привязать к проекту…» (secondary);
-  - the hint «Импорт создаёт черновик с названием репозитория. Остальное вы заполняете сами.»
-  - Forks and archived repositories can be imported and linked (ADR-017).
-- With `linked_project_id`:
-  - the badge «Привязан» and «Проект: {title}», a link to `/me/projects/{linked_project_id}`;
-  - the title comes from `GET /projects`, «[Без названия]» when `null`, and «Открыть проект» when the project is not in that list;
-  - no import or link buttons: both would answer 409 `GITHUB_REPOSITORY_ALREADY_LINKED`.
+- `full_name` (правило ссылки выше), метки «Форк» и «В архиве на GitHub», когда применимы, и «Обновлён: {date}» справа.
+- `description` или текст пустого описания.
+- Без `linked_project_id`:
+  - «Импортировать как проект» (`label`) и «Привязать к проекту…» (второстепенная);
+  - подсказка «Импорт создаёт черновик с названием репозитория. Остальное вы заполняете сами.»
+  - Форки и архивные репозитории можно импортировать и привязывать (ADR-017).
+- С `linked_project_id`:
+  - бейдж «Привязан» и «Проект: {title}» — ссылка на `/me/projects/{linked_project_id}`;
+  - название берётся из `GET /projects`, «[Без названия]» при `null` и «Открыть проект», когда проекта нет в этом списке;
+  - кнопок импорта и привязки нет: обе ответили бы 409 `GITHUB_REPOSITORY_ALREADY_LINKED`.
 
-Pagination:
+Пагинация:
 
 - «‹ Назад», «Страница N», «Вперёд ›».
-- «Назад» is disabled on page 1. «Вперёд» is disabled when `next_page` is `null`.
-- A page change loads only the repository list.
+- «Назад» неактивна на странице 1. «Вперёд» неактивна, когда `next_page` равен `null`.
+- Смена страницы загружает только список репозиториев.
 
-A later empty page (typed into the address) shows «На этой странице репозиториев нет.» with the pagination, so «Назад» leads back.
+Пустая дальняя страница (набранная в адресе) показывает «На этой странице репозиториев нет.» с пагинацией, так что «Назад» ведёт обратно.
 
-An empty page 1 shows a dashed panel:
+Пустая страница 1 показывает пунктирную панель:
 
 - «На вашем аккаунте GitHub нет публичных репозиториев. Приватные мы не показываем. Проект можно создать и без репозитория.»
-- The link «Создать проект вручную» to `/me/projects/new`.
+- Ссылка «Создать проект вручную» на `/me/projects/new`.
 
-Import:
+Импорт:
 
-- At 50 projects (counted from `GET /projects`) the import buttons are disabled with «Можно создать не больше 50 проектов.». The API stays the source of truth (`PROJECT_LIMIT_REACHED`).
-- «Импортировать как проект» sends `POST /integrations/github/repositories/{github_repo_id}/import`.
-  - The import reads GitHub and may take a few seconds. The button reads «Импортируем…», and every action on the page is disabled.
-- 201 moves to `/me/projects/{id}` of the new project. The form shows a success panel at the top:
-  - «Проект создан» and «Из репозитория {full_name} создан черновик «{title}». Заполните «Коротко о проекте», «Роль», «Ваш вклад» и «Технологии», чтобы опубликовать его.»;
-  - the values come from the project response;
-  - the panel is shown once, after the import (a marker in the address that the form removes), and closes on the next save.
-- The mockup's banner on the repository page with «Открыть проект» is not built.
+- При 50 проектах (по `GET /projects`) кнопки импорта неактивны с «Можно создать не больше 50 проектов.». Источник истины остаётся за API (`PROJECT_LIMIT_REACHED`).
+- «Импортировать как проект» отправляет `POST /integrations/github/repositories/{github_repo_id}/import`.
+  - Импорт читает GitHub и может занять несколько секунд. Кнопка читает «Импортируем…», и все действия на странице неактивны.
+- 201 переходит на `/me/projects/{id}` нового проекта. Форма показывает сверху панель успеха:
+  - «Проект создан» и «Из репозитория {full_name} создан черновик «{title}». Заполните «Коротко о проекте», «Роль», «Ваш вклад» и «Технологии», чтобы опубликовать его.»;
+  - значения берутся из ответа проекта;
+  - панель показывается один раз, после импорта (метка в адресе, которую форма убирает), и закрывается при следующем сохранении.
+- Баннер макета на странице репозиториев с «Открыть проект» не строится.
 
-Link from the list:
+Привязка из списка:
 
-- «Привязать к проекту…» opens an accessible modal dialog (focus starts on the first project, Escape closes it).
-  - Title: «Привязать к проекту», then «Репозиторий: {full_name}», since a modal hides the card it was opened from.
-  - A radio list of all the user's projects from `GET /projects`, in API order: `title` (or «[Без названия]») and the state badge from «Мои проекты».
-  - Under a project whose `github` is not `null`: «Уже привязан к {github.full_name}. Новая привязка заменит старую.» (`label` text).
-  - The note «Привязка не меняет статус, видимость и тексты проекта.»
-  - «Привязать» (accent; disabled until a project is chosen) and «Отмена».
-  - With no projects: «[Пока нет проектов]» and only «Отмена».
-- «Привязать» sends `POST /projects/{id}/repository` with `{"full_name": item.full_name}`. The button reads «Проверяем на GitHub…», and Escape and «Отмена» wait for the answer. Errors are shown inside the dialog, which stays open.
-- On 200:
-  - the dialog closes and the card shows «Привязан · Проект: {title}»;
-  - another card that pointed to the same project loses its badge, since the link replaced it;
-  - the project's `github` in the loaded project list takes `full_name` and `html_url` from the response;
-  - the confirmation from `github-states.png` appears above the list: «Репозиторий привязан», «Проект «{title}» привязан к {full_name}. Статус, видимость и тексты проекта не менялись.»;
-  - the confirmation takes the focus, since the card's «Привязать к проекту…» is gone;
-  - `GET /projects` is read again for the titles and the «Уже привязан к …» lines (decided with the owner in F-GH1.2); the repository list is not reloaded, its cards change locally. If that read fails, the locally updated project list stays.
+- «Привязать к проекту…» открывает доступный модальный диалог (фокус сначала на первом проекте, Escape закрывает).
+  - Заголовок: «Привязать к проекту», затем «Репозиторий: {full_name}», потому что модальное окно закрывает карточку, из которой его открыли.
+  - Список радиокнопок со всеми проектами пользователя из `GET /projects` в порядке API: `title` (или «[Без названия]») и бейдж состояния из «Мои проекты».
+  - Под проектом, у которого `github` не `null`: «Уже привязан к {github.full_name}. Новая привязка заменит старую.» (текст `label`).
+  - Примечание «Привязка не меняет статус, видимость и тексты проекта.»
+  - «Привязать» (accent; неактивна, пока проект не выбран) и «Отмена».
+  - Без проектов: «[Пока нет проектов]» и только «Отмена».
+- «Привязать» отправляет `POST /projects/{id}/repository` с `{"full_name": item.full_name}`. Кнопка читает «Проверяем на GitHub…», а Escape и «Отмена» ждут ответа. Ошибки показываются внутри диалога, который остаётся открытым.
+- На 200:
+  - диалог закрывается, и карточка показывает «Привязан · Проект: {title}»;
+  - другая карточка, указывавшая на тот же проект, теряет бейдж, потому что привязка её заменила;
+  - `github` проекта в загруженном списке проектов берёт `full_name` и `html_url` из ответа;
+  - над списком появляется подтверждение из `github-states.png`: «Репозиторий привязан», «Проект «{title}» привязан к {full_name}. Статус, видимость и тексты проекта не менялись.»;
+  - подтверждение получает фокус, потому что «Привязать к проекту…» на карточке больше нет;
+  - `GET /projects` читается заново для названий и строк «Уже привязан к …» (решено с владельцем в F-GH1.2); список репозиториев не перезагружается, его карточки меняются на месте. Если это чтение не удалось, остаётся список проектов, обновлённый на месте.
 
-Action errors (import, link from the list) appear in an alert above the list, scrolled into view. Load errors of the list replace the cards.
+Ошибки действий (импорт, привязка из списка) появляются в сообщении над списком и прокручиваются в зону видимости. Ошибки загрузки списка заменяют карточки.
 
-#### «Репозиторий GitHub» in the project form — `/me/projects/[id]`
+#### «Репозиторий GitHub» в форме проекта — `/me/projects/[id]`
 
-The block sits after «Результат», before the form buttons.
+Блок стоит после «Результат», перед кнопками формы.
 
-- Its heading is «Репозиторий GitHub» with «Источник: GitHub» and «Необязательно».
-- On `/me/projects/new` it shows only «Репозиторий можно привязать после первого сохранения.»: a link needs a project id.
+- Его заголовок — «Репозиторий GitHub» с «Источник: GitHub» и «Необязательно».
+- На `/me/projects/new` он показывает только «Репозиторий можно привязать после первого сохранения.»: для привязки нужен id проекта.
 
-Not linked (`github` is `null`):
+Не привязан (`github` равен `null`):
 
 - «Привяжите репозиторий, и в проекте появятся факты из GitHub. Привязать можно репозиторий, в котором вы владелец или входите в список контрибьюторов.»
-- An input with the placeholder «владелец/репозиторий» and «Привязать» (accent).
-- The hint «Только публичные репозитории. Формат: имя владельца, косая черта, имя репозитория. Или выберите из своего списка.» The last words are the link to `/me/repositories`.
-- The value is trimmed. A value that does not match the contract's `owner/name` pattern shows «Формат: владелец/репозиторий.» without a request. The API stays the source of truth: its 422 `VALIDATION_ERROR` shows the same hint. «Привязать» is disabled while the input is empty, and Enter in the input links instead of submitting the form.
-- «Привязать» sends `POST /projects/{id}/repository`. The link reads GitHub and may take a few seconds, so the button reads «Проверяем на GitHub…».
+- Поле ввода с плейсхолдером «владелец/репозиторий» и «Привязать» (accent).
+- Подсказка «Только публичные репозитории. Формат: имя владельца, косая черта, имя репозитория. Или выберите из своего списка.» Последние слова — ссылка на `/me/repositories`.
+- Значение обрезается по краям. Значение, не подходящее под шаблон `owner/name` из контракта, показывает «Формат: владелец/репозиторий.» без запроса. Источник истины остаётся за API: его 422 `VALIDATION_ERROR` показывает ту же подсказку. «Привязать» неактивна, пока поле пусто, а Enter в поле привязывает вместо отправки формы.
+- «Привязать» отправляет `POST /projects/{id}/repository`. Привязка читает GitHub и может занять несколько секунд, поэтому кнопка читает «Проверяем на GitHub…».
 
-Linked:
+Привязан:
 
-- The panel shows `full_name` (link rule), «Обновлён: {date}», `description`, and the labels: relation, fork, archived.
-- Under the labels sit the sync message, the languages (or the placeholder while `synced_at` is `null`) and the data date: "Sync status, languages and «Обновить данные»" below.
-- Under the panel: «Заменить репозиторий» (secondary) and «Отвязать» (red text on a panel).
-  - «Заменить репозиторий» shows the input again with «Отмена». A successful link replaces the previous one (contract).
-  - «Отвязать» asks in an `AlertDialog` (focus starts on «Отмена»): «Отвязать репозиторий?», «Проект и его тексты останутся. Пропадёт только связь с {full_name}. Привязать можно снова.», «Отвязать» (`error` fill) and «Отмена». Confirming closes the dialog and sends `DELETE /projects/{id}/repository`; the button reads «Отвязываем…» meanwhile, and an error is shown under the buttons with the cabinet texts (unlink does not read GitHub).
+- Панель показывает `full_name` (правило ссылки), «Обновлён: {date}», `description` и метки: связь, форк, архив.
+- Под метками — сообщение синхронизации, языки (или заглушка, пока `synced_at` равен `null`) и дата данных: «Статус синхронизации, языки и «Обновить данные»» ниже.
+- Под панелью: «Заменить репозиторий» (второстепенная) и «Отвязать» (красный текст на панели).
+  - «Заменить репозиторий» снова показывает поле ввода с «Отмена». Успешная привязка заменяет предыдущую (контракт).
+  - «Отвязать» спрашивает в `AlertDialog` (фокус сначала на «Отмена»): «Отвязать репозиторий?», «Проект и его тексты останутся. Пропадёт только связь с {full_name}. Привязать можно снова.», «Отвязать» (заливка `error`) и «Отмена». Подтверждение закрывает диалог и отправляет `DELETE /projects/{id}/repository`; на это время кнопка читает «Отвязываем…», а ошибка показывается под кнопками текстами кабинета (отвязка не читает GitHub).
 
-States of a linked repository (ADR-017):
+Состояния привязанного репозитория (ADR-017):
 
-| Field | Shown in the block |
+| Поле | Что показано в блоке |
 |---|---|
-| `unavailable: true` | Warning «Репозиторий недоступен: удалён или стал приватным. Публично данные GitHub не показываются.» The rest of the panel shows the stored data. |
-| `relation: "NONE"` | Warning «По данным GitHub вы сейчас не владелец репозитория и не в списке его контрибьюторов. Публично данные GitHub не показываются, пока связь не найдётся снова.» No relation label. |
+| `unavailable: true` | Предупреждение «Репозиторий недоступен: удалён или стал приватным. Публично данные GitHub не показываются.» Остальная панель показывает сохранённые данные. |
+| `relation: "NONE"` | Предупреждение «По данным GitHub вы сейчас не владелец репозитория и не в списке его контрибьюторов. Публично данные GitHub не показываются, пока связь не найдётся снова.» Метки связи нет. |
 
-Behavior:
+Поведение:
 
-- Link and unlink work at once and do not depend on «Сохранить». The note under the block says: «Привязка и отвязка работают сразу и не зависят от кнопки «Сохранить». Они не меняют статус, видимость и тексты проекта.»
-- Link and unlink return the whole `ProjectResponse`. The form takes only `github` from it, so unsaved edits in the text fields stay.
-- While a link or unlink runs, all form buttons are disabled, as for every request.
-- The line under the form becomes «Демо и скриншоты добавим в следующих версиях.»
-- Link errors are shown inside the block, under the input. For `GITHUB_REPOSITORY_ALREADY_LINKED` the form reads `GET /projects` once, only on that error, to name the other project (decided with the owner in F-GH1.3).
-- After a link the focus moves to the linked panel; after an unlink, to the input (their triggers are gone).
+- Привязка и отвязка работают сразу и не зависят от «Сохранить». Примечание под блоком говорит: «Привязка и отвязка работают сразу и не зависят от кнопки «Сохранить». Они не меняют статус, видимость и тексты проекта.»
+- Привязка и отвязка возвращают весь `ProjectResponse`. Форма берёт из него только `github`, так что несохранённые правки в текстовых полях остаются.
+- Пока идёт привязка или отвязка, все кнопки формы неактивны, как для любого запроса.
+- Строка под формой становится «Демо и скриншоты добавим в следующих версиях.»
+- Ошибки привязки показываются внутри блока, под полем ввода. Для `GITHUB_REPOSITORY_ALREADY_LINKED` форма один раз читает `GET /projects`, только на этой ошибке, чтобы назвать другой проект (решено с владельцем в F-GH1.3).
+- После привязки фокус переходит на панель привязанного репозитория; после отвязки — на поле ввода (их кнопок больше нет).
 
-#### Sync status, languages and «Обновить данные» (F-GH1.5)
+#### Статус синхронизации, языки и «Обновить данные» (F-GH1.5)
 
-Mockup: `repository-sync.png` (11 states and a rules card). It does not draw an unavailable repository: that state follows the tables here. API: `sync`, `synced_at` and `languages` of `ProjectGitHub`, and `POST /integrations/github/repositories/{github_repo_id}/sync` (contract, GitHub; ADR-018, ADR-019). Decided with the owner on 2026-11-01. The mockup draws each state in one frame; the panel keeps its border from `project-form.png`, and the new elements take the mockup's order.
+Макет: `repository-sync.png` (11 состояний и карточка правил). Недоступный репозиторий он не рисует: это состояние следует таблицам здесь. API: `sync`, `synced_at` и `languages` в `ProjectGitHub` и `POST /integrations/github/repositories/{github_repo_id}/sync` (контракт, GitHub; ADR-018, ADR-019). Решено с владельцем 2026-11-01. Макет рисует каждое состояние в одном кадре; панель сохраняет рамку из `project-form.png`, а новые элементы идут в порядке макета.
 
-Order, top to bottom. Inside the panel: `full_name` and «Обновлён: {date}», the description, the labels, the sync message, the languages or a placeholder, «Данные GitHub от {date}», the `unavailable` and `NONE` warnings. Under the panel: «Обновить данные» on its own row, «Заменить репозиторий» and «Отвязать», the pause hint while a pause runs, the note on link and unlink.
+Порядок сверху вниз. Внутри панели: `full_name` и «Обновлён: {date}», описание, метки, сообщение синхронизации, языки или заглушка, «Данные GitHub от {date}», предупреждения `unavailable` и `NONE`. Под панелью: «Обновить данные» отдельной строкой, «Заменить репозиторий» и «Отвязать», подсказка паузы, пока пауза идёт, примечание о привязке и отвязке.
 
-The sync message, at most one, by `sync.status` and `synced_at`. Its tones are those of the GitHub messages (`label` or `error` border on `bg`); it sits in a live region (`role="status"`), so a change is announced. The job's error is never shown: the API does not return it (ADR-018).
+Сообщение синхронизации — не больше одного, по `sync.status` и `synced_at`. Его тона — как у сообщений GitHub (рамка `label` или `error` на `bg`); оно стоит в live-регионе (`role="status"`), так что изменение объявляется. Ошибка задания никогда не показывается: API её не возвращает (ADR-018).
 
-| State | Message |
+| Состояние | Сообщение |
 |---|---|
-| `QUEUED` or `SYNCING` (one message: a failed attempt returns to `QUEUED`) | «Получаем данные с GitHub…» with three squares that step through brightness (static with `prefers-reduced-motion`); a `text-muted` border on `panel` |
-| `NOT_SYNCED` (links made before backend step 6.2) | «Ещё не синхронизирован с GitHub.»; the same box without the squares |
-| `SYNCED` | None: the data date says it |
-| `FAILED`, `synced_at` set | «Не удалось обновить данные с GitHub. Показаны данные от {date}.» (`error`) |
-| `FAILED`, `synced_at` `null` | «Не удалось получить данные с GitHub. Попробуйте обновить позже.» (`error`) |
-| `FAILED` with `unavailable: true` (F-GH1.6) | None: the `unavailable` warning says it, and a job of an unavailable repository ends `FAILED` every day |
-| Polling stopped after its 24 reads | «Синхронизация идёт дольше обычного. Проверьте позже.» and «Проверить снова» (`label`: the job may still finish) |
-| Three failed reads in a row | «Не удалось узнать статус синхронизации.» and «Проверить снова» (`error`) |
+| `QUEUED` или `SYNCING` (одно сообщение: неудачная попытка возвращается в `QUEUED`) | «Получаем данные с GitHub…» с тремя квадратами, которые шагами меняют яркость (статичны при `prefers-reduced-motion`); рамка `text-muted` на `panel` |
+| `NOT_SYNCED` (привязки, сделанные до шага бэкенда 6.2) | «Ещё не синхронизирован с GitHub.»; та же рамка без квадратов |
+| `SYNCED` | Нет: об этом говорит дата данных |
+| `FAILED`, `synced_at` задан | «Не удалось обновить данные с GitHub. Показаны данные от {date}.» (`error`) |
+| `FAILED`, `synced_at` равен `null` | «Не удалось получить данные с GitHub. Попробуйте обновить позже.» (`error`) |
+| `FAILED` с `unavailable: true` (F-GH1.6) | Нет: об этом говорит предупреждение `unavailable`, а задание недоступного репозитория каждый день заканчивается `FAILED` |
+| Опрос остановлен после своих 24 чтений | «Синхронизация идёт дольше обычного. Проверьте позже.» и «Проверить снова» (`label`: задание ещё может завершиться) |
+| Три неудачных чтения подряд | «Не удалось узнать статус синхронизации.» и «Проверить снова» (`error`) |
 
-The `unavailable` warning has a live region of its own, `aria-live="polite"` with `aria-atomic`, mounted while it is empty, so it is announced when a sync ends with it. That is what `role="status"` implies; the panel keeps one `role="status"`, the sync message.
+У предупреждения `unavailable` свой live-регион, `aria-live="polite"` с `aria-atomic`, смонтированный, пока он пуст, так что он объявляется, когда синхронизация заканчивается с ним. Это то, что подразумевает `role="status"`; у панели остаётся один `role="status"` — сообщение синхронизации.
 
-Languages (ADR-019):
+Языки (ADR-019):
 
-- Shown once `synced_at` is set, under the caption «Доля кода в байтах, по данным GitHub».
-- A share is a language's bytes over the sum of all the repository's languages, as a whole percent (`Math.round`); a share under 0.5 % reads «<1 %». Shares are not adjusted to add up to 100.
-- The first 6 languages in the API's order (bytes descending) are chips «Python 62 %» (status badge style, `text` on `panel`, a non-breaking space before «%»). The rest, when there are any, make one chip «Другие — N %» from their summed bytes, with the same rounding, in `text-muted` on `frame`.
-- No bars, scales, levels or byte totals.
-- A sum of 0 bytes (the contract allows it) shows the names without shares.
-- An empty list with `synced_at` set: «GitHub не нашёл в репозитории кода на известных ему языках.» in the dashed box of the placeholder.
-- With `synced_at` `null` the existing placeholder stays, whatever the status.
-- Language names from GitHub are text; a long name wraps.
-- The shares are computed in `src/lib/github-languages.ts`. The public cards use the same function with 3 chips instead of 6, in their own chip style ("GitHub on public cards").
+- Показываются, когда `synced_at` задан, под подписью «Доля кода в байтах, по данным GitHub».
+- Доля — байты языка, делённые на сумму по всем языкам репозитория, в целых процентах (`Math.round`); доля меньше 0.5 % читается «<1 %». Доли не подгоняются под сумму 100.
+- Первые 6 языков в порядке API (по убыванию байтов) — чипы «Python 62 %» (стиль бейджа статуса, `text` на `panel`, неразрывный пробел перед «%»). Остальные, если есть, дают один чип «Другие — N %» из суммы их байтов, с тем же округлением, `text-muted` на `frame`.
+- Никаких полос, шкал, уровней и сумм байтов.
+- При сумме 0 байт (контракт это допускает) показываются названия без долей.
+- Пустой список при заданном `synced_at`: «GitHub не нашёл в репозитории кода на известных ему языках.» в пунктирной рамке заглушки.
+- При `synced_at`, равном `null`, остаётся прежняя заглушка, каким бы ни был статус.
+- Названия языков из GitHub — текст; длинное название переносится.
+- Доли считаются в `src/lib/github-languages.ts`. Публичные карточки используют ту же функцию с 3 чипами вместо 6, в своём стиле чипов («GitHub на публичных карточках»).
 
-The data date:
+Дата данных:
 
-- «Данные GitHub от 01.11.2026, 12:30» from `synced_at`: the date and time in the user's time zone (`ru-RU`). It is shown whenever `synced_at` is set, also with `FAILED`, so old data reads as old (ADR-019). «Обновлён: {date}» stays the date of the last push (`pushed_at`).
-- `sync.last_success_at` holds the same time; the panel reads `synced_at`.
-- The public cards show the same `synced_at` as a day in UTC, without the time ("GitHub on public cards").
+- «Данные GitHub от 01.11.2026, 12:30» из `synced_at`: дата и время в часовом поясе пользователя (`ru-RU`). Показывается всегда, когда `synced_at` задан, и при `FAILED` тоже, чтобы старые данные выглядели старыми (ADR-019). «Обновлён: {date}» остаётся датой последнего push (`pushed_at`).
+- В `sync.last_success_at` то же время; панель читает `synced_at`.
+- Публичные карточки показывают тот же `synced_at` как день по UTC, без времени («GitHub на публичных карточках»).
 
 «Обновить данные» (accent):
 
-- Sends `POST /integrations/github/repositories/{github_repo_id}/sync`. Meanwhile it reads «Ставим в очередь…», and every block and form button is disabled, as for a link.
-- Disabled, with its usual text, while the status is `QUEUED` or `SYNCING`, while any form or block request runs, and while a countdown of a message runs.
-- The pause: when the status is not `QUEUED` or `SYNCING` and `next_manual_sync_at` is later than the browser's clock, the button is disabled and reads «Обновить через {N} мин» (`N` rounded up, at least 1, recounted every second like the message countdown), and «Данные одного репозитория можно обновлять раз в 10 минут.» is shown under «Заменить репозиторий» and «Отвязать». When the pause ends the button becomes active without a request.
-- The pause belongs to the repository and is shared by everyone who linked it, so its texts never say «вы». A link or an import starts it: right after them the button waits up to 10 minutes.
-- It works for an unavailable repository and a `NONE` relation too: a sync is how they recover (ADR-018).
-- 202 `GitHubSync`: the block takes it as `github.sync` when the panel still shows the same `github_repo_id`, and polls while it is `QUEUED` or `SYNCING`. The focus moves to the panel, since the button becomes disabled.
-- Errors are shown under the button, as the table below says. A 404 `NOT_FOUND` means none of the user's projects links the repository any longer (unlinked or replaced elsewhere): the form reads `GET /projects/{id}` once and takes only `github`, without a message; a 404 of that read is «Проект не найден».
+- Отправляет `POST /integrations/github/repositories/{github_repo_id}/sync`. На это время читает «Ставим в очередь…», и все кнопки блока и формы неактивны, как при привязке.
+- Неактивна, с обычным текстом, пока статус `QUEUED` или `SYNCING`, пока идёт любой запрос формы или блока и пока идёт обратный отсчёт сообщения.
+- Пауза: когда статус не `QUEUED` и не `SYNCING`, а `next_manual_sync_at` позже часов браузера, кнопка неактивна и читает «Обновить через {N} мин» (`N` округляется вверх, не меньше 1, пересчитывается каждую секунду, как отсчёт сообщения), а под «Заменить репозиторий» и «Отвязать» показывается «Данные одного репозитория можно обновлять раз в 10 минут.». Когда пауза кончается, кнопка становится активной без запроса.
+- Пауза принадлежит репозиторию и общая для всех, кто его привязал, поэтому её тексты никогда не говорят «вы». Привязка или импорт её запускают: сразу после них кнопка ждёт до 10 минут.
+- Работает и для недоступного репозитория, и для связи `NONE`: синхронизация — это то, как они восстанавливаются (ADR-018).
+- 202 `GitHubSync`: блок берёт его как `github.sync`, когда панель всё ещё показывает тот же `github_repo_id`, и опрашивает, пока он `QUEUED` или `SYNCING`. Фокус переходит на панель, потому что кнопка становится неактивной.
+- Ошибки показываются под кнопкой, как говорит таблица ниже. 404 `NOT_FOUND` значит, что ни один проект пользователя больше не привязывает этот репозиторий (отвязан или заменён в другом месте): форма один раз читает `GET /projects/{id}` и берёт только `github`, без сообщения; 404 этого чтения — «Проект не найден».
 
-Polling (ADR-018):
+Опрос (ADR-018):
 
-- While `sync.status` is `QUEUED` or `SYNCING`, the form reads `GET /projects/{id}` every 5 seconds and takes only `github`, as for a link, so unsaved edits stay. The first read comes 5 seconds after the status became active: when the form opens, after a link or import, after «Обновить данные».
-- It stops at any other status, when the repository is unlinked or replaced, and when the form unmounts.
-- A hidden tab sends nothing; when the tab is shown again, one read goes out at once.
-- At most 24 reads in a row (2 minutes of a visible tab). Three failed reads in a row (network or a 5xx) also stop it. «Проверить снова» sends one read at once and starts a new series if the status is still active.
-- 401 goes to `/login`; a 404 is «Проект не найден». Other failed reads show nothing until the third.
-- A form or block request cancels a read in flight. An answer is taken only for the same `github_repo_id` and when no form or block request has started since it was sent, so a late answer cannot bring back an unlinked repository.
+- Пока `sync.status` равен `QUEUED` или `SYNCING`, форма каждые 5 секунд читает `GET /projects/{id}` и берёт только `github`, как при привязке, так что несохранённые правки остаются. Первое чтение — через 5 секунд после того, как статус стал активным: при открытии формы, после привязки или импорта, после «Обновить данные».
+- Останавливается на любом другом статусе, когда репозиторий отвязан или заменён и когда форма размонтирована.
+- Скрытая вкладка ничего не отправляет; когда вкладку снова показывают, сразу уходит одно чтение.
+- Не больше 24 чтений подряд (2 минуты видимой вкладки). Три неудачных чтения подряд (сеть или 5xx) тоже его останавливают. «Проверить снова» сразу отправляет одно чтение и начинает новую серию, если статус всё ещё активен.
+- 401 ведёт на `/login`; 404 — «Проект не найден». Другие неудачные чтения ничего не показывают до третьего.
+- Запрос формы или блока отменяет идущее чтение. Ответ принимается только для того же `github_repo_id` и когда с его отправки не начался ни один запрос формы или блока, так что поздний ответ не может вернуть отвязанный репозиторий.
 
-«Мои проекты» and `/me/repositories` show no sync state: `ProjectSummary.github` and the repository list carry none (contract).
+«Мои проекты» и `/me/repositories` не показывают состояние синхронизации: `ProjectSummary.github` и список репозиториев его не несут (контракт).
 
-#### GitHub label on «Мои проекты»
+#### Метка GitHub в «Мои проекты»
 
-A card of a project whose `github` (in `GET /projects`, backend step 5.6) is not `null` shows a line under the technologies: the «GitHub» chip (`label` text on `bg`), which is the source mark, and `full_name` (the link rule above). The label says only which repository is linked: no relation, languages or sync state, and it is shown in every project state. `github: null` hides the line. The project list is not reloaded for the label; link and unlink elsewhere change it on the next load of «Мои проекты».
+Карточка проекта, у которого `github` (в `GET /projects`, шаг бэкенда 5.6) не `null`, показывает строку под технологиями: чип «GitHub» (текст `label` на `bg`), он же отметка источника, и `full_name` (правило ссылки выше). Метка говорит только, какой репозиторий привязан: ни связи, ни языков, ни состояния синхронизации, и показывается в любом состоянии проекта. `github: null` скрывает строку. Ради метки список проектов не перезагружается; привязка и отвязка в другом месте меняют её при следующей загрузке «Мои проекты».
 
-#### Responses → message → user action
+#### Ответы → сообщение → действие пользователя
 
-The code in small type above a message in `github-states.png` is a mockup annotation and is not shown to the user. Titles are `caps-label`, texts Tektur.
+Код мелким шрифтом над сообщением в `github-states.png` — аннотация макета, пользователю он не показывается. Заголовки — `caps-label`, тексты — Tektur.
 
-| Code | Can come from | Title and text | User action |
+| Код | Откуда может прийти | Заголовок и текст | Действие пользователя |
 |---|---|---|---|
-| 401 | any, also a polling read | — | Redirect to `/login` |
-| 409 `GITHUB_LOGIN_OUTDATED` | list | «Логин на GitHub изменился». «Мы запомнили ваш прежний логин и не видим ваши репозитории. Войдите заново, и мы обновим его.» | «Войти через GitHub»: a full-page navigation to the login URL, as on `/login` |
-| 422 `GITHUB_RELATION_NOT_FOUND` | link, import | «Связь с репозиторием не найдена». «Вы не владелец этого репозитория и не входите в список его контрибьюторов по данным GitHub. Если вы делали коммиты с личной почтой, GitHub может вас не показывать.» | None; another repository can be chosen |
-| 409 `GITHUB_REPOSITORY_ALREADY_LINKED` | link, import | «Репозиторий уже привязан». «Этот репозиторий уже привязан к вашему проекту «{title}». Один репозиторий можно привязать только к одному вашему проекту.» `{title}` is found by `details.project_id` in `GET /projects`; when it is not there, «к другому вашему проекту» | «Открыть проект» → `/me/projects/{details.project_id}`. On the list page the card is marked «Привязан» locally |
-| 422 `GITHUB_REPOSITORY_NOT_FOUND` | link | «Репозиторий не найден». «Такого публичного репозитория нет. Проверьте написание: «владелец/репозиторий». Приватные репозитории мы не читаем.» | Fix the name and repeat |
-| 404 `NOT_FOUND` | import (the repository) | «Репозиторий не найден». «GitHub больше не отдаёт этот репозиторий: его могли удалить или сделать приватным. Список обновится в течение 5 минут.» | None |
-| 404 `NOT_FOUND` | link, unlink, a polling read (the project) | As in the project form: «Проект не найден» | Link «Мои проекты» |
-| 404 `NOT_FOUND` | sync (the repository is no longer linked) | None: the form reads the project once and takes only `github` | — |
-| 422 `VALIDATION_ERROR` | link (`full_name`); list (`page`) | Link: «Формат: владелец/репозиторий.» under the input. List: not reachable from the page (the page number is checked first); handled as page 1 | Fix the name |
-| 409 `PROJECT_LIMIT_REACHED` | import | «Достигнут лимит проектов». «У вас уже {details.limit} проектов, это максимум. Удалите ненужный проект, чтобы импортировать репозиторий.» | «К моим проектам» → `/me/projects` |
-| 429 `GITHUB_SYNC_TOO_SOON` | sync | «Данные недавно обновлялись». «Этот репозиторий недавно синхронизировался. Обновить можно через {N} мин.» | Same countdown |
-| 429 `GITHUB_USER_LIMIT_REACHED` | list, link, import, sync | «Слишком много обращений к GitHub». «Вы много раз обращались к GitHub за последний час. Повторите через {N} мин.» | Disabled «Повторить через {N} мин» with a countdown, then «Повторить» |
-| 503 `GITHUB_RATE_LIMITED` | list, link, import | «GitHub ограничил запросы платформы». «Это не ваша вина: лимит общий на всех. Попробуйте через {N} мин.» | Same countdown |
-| 502 `GITHUB_UNAVAILABLE` | list, link, import | «GitHub сейчас недоступен». «Не получилось связаться с GitHub. Повторите чуть позже.» | «Повторить» repeats the same request once per click; there is no automatic retry |
-| 500 `INTERNAL_ERROR` | any | As in the cabinet: «Что-то пошло не так. Попробуйте ещё раз.» and «Код запроса: <request_id>» | Repeat the action |
-| Network error, unreadable 403 `CSRF_ORIGIN_INVALID` | any | As in the cabinet: «Не удалось связаться с сервером.» | Repeat the action |
+| 401 | любой запрос, в том числе чтение опроса | — | Переход на `/login` |
+| 409 `GITHUB_LOGIN_OUTDATED` | список | «Логин на GitHub изменился». «Мы запомнили ваш прежний логин и не видим ваши репозитории. Войдите заново, и мы обновим его.» | «Войти через GitHub»: переход всей страницей на адрес входа, как на `/login` |
+| 422 `GITHUB_RELATION_NOT_FOUND` | привязка, импорт | «Связь с репозиторием не найдена». «Вы не владелец этого репозитория и не входите в список его контрибьюторов по данным GitHub. Если вы делали коммиты с личной почтой, GitHub может вас не показывать.» | Нет; можно выбрать другой репозиторий |
+| 409 `GITHUB_REPOSITORY_ALREADY_LINKED` | привязка, импорт | «Репозиторий уже привязан». «Этот репозиторий уже привязан к вашему проекту «{title}». Один репозиторий можно привязать только к одному вашему проекту.» `{title}` ищется по `details.project_id` в `GET /projects`; если его там нет — «к другому вашему проекту» | «Открыть проект» → `/me/projects/{details.project_id}`. На странице списка карточка помечается «Привязан» на месте |
+| 422 `GITHUB_REPOSITORY_NOT_FOUND` | привязка | «Репозиторий не найден». «Такого публичного репозитория нет. Проверьте написание: «владелец/репозиторий». Приватные репозитории мы не читаем.» | Исправить имя и повторить |
+| 404 `NOT_FOUND` | импорт (репозиторий) | «Репозиторий не найден». «GitHub больше не отдаёт этот репозиторий: его могли удалить или сделать приватным. Список обновится в течение 5 минут.» | Нет |
+| 404 `NOT_FOUND` | привязка, отвязка, чтение опроса (проект) | Как в форме проекта: «Проект не найден» | Ссылка «Мои проекты» |
+| 404 `NOT_FOUND` | синхронизация (репозиторий больше не привязан) | Нет: форма один раз читает проект и берёт только `github` | — |
+| 422 `VALIDATION_ERROR` | привязка (`full_name`); список (`page`) | Привязка: «Формат: владелец/репозиторий.» под полем. Список: со страницы не достичь (номер страницы проверяется заранее); обрабатывается как страница 1 | Исправить имя |
+| 409 `PROJECT_LIMIT_REACHED` | импорт | «Достигнут лимит проектов». «У вас уже {details.limit} проектов, это максимум. Удалите ненужный проект, чтобы импортировать репозиторий.» | «К моим проектам» → `/me/projects` |
+| 429 `GITHUB_SYNC_TOO_SOON` | синхронизация | «Данные недавно обновлялись». «Этот репозиторий недавно синхронизировался. Обновить можно через {N} мин.» | Тот же отсчёт |
+| 429 `GITHUB_USER_LIMIT_REACHED` | список, привязка, импорт, синхронизация | «Слишком много обращений к GitHub». «Вы много раз обращались к GitHub за последний час. Повторите через {N} мин.» | Неактивная «Повторить через {N} мин» с отсчётом, затем «Повторить» |
+| 503 `GITHUB_RATE_LIMITED` | список, привязка, импорт | «GitHub ограничил запросы платформы». «Это не ваша вина: лимит общий на всех. Попробуйте через {N} мин.» | Тот же отсчёт |
+| 502 `GITHUB_UNAVAILABLE` | список, привязка, импорт | «GitHub сейчас недоступен». «Не получилось связаться с GitHub. Повторите чуть позже.» | «Повторить» повторяет тот же запрос один раз на клик; автоматического повтора нет |
+| 500 `INTERNAL_ERROR` | любой | Как в кабинете: «Что-то пошло не так. Попробуйте ещё раз.» и «Код запроса: <request_id>» | Повторить действие |
+| Сетевая ошибка, нечитаемый 403 `CSRF_ORIGIN_INVALID` | любой | Как в кабинете: «Не удалось связаться с сервером.» | Повторить действие |
 
-The countdown for 429 and 503 (a sync can get only the two 429s: it does not call GitHub):
+Обратный отсчёт для 429 и 503 (синхронизация может получить только два 429: она не обращается к GitHub):
 
-- `{N}` comes from `details.retry_after_seconds`, rounded up to whole minutes, at least 1. The `Retry-After` header cannot be read by the browser: CORS exposes only `X-Request-ID` (contract, Principles).
-- While it runs, the action that failed stays disabled: list paging for the list, import and link buttons for an action, «Обновить данные» (with its usual text) for a sync.
-- When it ends, the button becomes «Повторить». For the list it reloads the page. For an action it closes the message, and the user repeats the action.
-- Without a valid `details.retry_after_seconds` the text ends with «Попробуйте позже.» and «Повторить» is active at once.
+- `{N}` берётся из `details.retry_after_seconds`, округлённого вверх до целых минут, не меньше 1. Заголовок `Retry-After` браузер прочитать не может: CORS открывает только `X-Request-ID` (контракт, «Принципы»).
+- Пока он идёт, неудавшееся действие остаётся неактивным: пагинация — для списка, кнопки импорта и привязки — для действия, «Обновить данные» (с обычным текстом) — для синхронизации.
+- Когда он кончается, кнопка становится «Повторить». Для списка она перезагружает страницу. Для действия она закрывает сообщение, и пользователь повторяет действие.
+- Без верного `details.retry_after_seconds` текст заканчивается на «Попробуйте позже.», а «Повторить» сразу активна.
 
-### Analytics — `/me/analytics` (7.4)
+### Аналитика — `/me/analytics` (7.4)
 
-Mockup `analytics.png` (7.4a). Data: `GET /api/v1/analytics/profile?days=N` for the screen, `GET /api/v1/analytics/projects/{id}?days=N` for the opened project (step 7.2, ADR-0029); the header through `useAccount`, whose `GET /profile` also gives the profile status for the empty state. Every number is a sum of events, not people, and the screen says so.
+Макет `analytics.png` (7.4a). Данные: `GET /api/v1/analytics/profile?days=N` для экрана, `GET /api/v1/analytics/projects/{id}?days=N` для открытого проекта (шаг 7.2, ADR-0029); шапка — через `useAccount`, чей `GET /profile` даёт ещё и статус профиля для пустого состояния. Каждое число — сумма событий, а не людей, и экран так и говорит.
 
-The cabinet tabs become «Профиль», «Проекты», «Аналитика»; the analytics tab is the third.
+Вкладки кабинета становятся «Профиль», «Проекты», «Аналитика»; вкладка аналитики — третья.
 
-Blocks, top to bottom, in one panel:
+Блоки сверху вниз, в одной панели:
 
-| Block | Data | Notes |
+| Блок | Данные | Примечания |
 |---|---|---|
-| Title and period | `period` | «Аналитика»; under it «С {start} по {end} · дни по UTC, сегодня включительно» (`ДД.ММ.ГГГГ`). On the right a group «Период» of three buttons «7 дней», «30 дней», «90 дней» (`aria-pressed`, the active one accent), 30 by default. The period lives in the screen's state, not in the address. |
-| «Воронка» | `totals` | Four tiles on `bg`, numbers in Press Start 2P: «Профиль» = `profile_views` («просмотров профиля»), «Проекты» = `project_views` («просмотров проектов»), «Демо и GitHub» = `demo_clicks + github_clicks` («демо N · GitHub N»), «Контакты» = `contact_clicks` («кликов по контактам»), joined by «›». No percentages between stages and no colour that grades a number. Under it: «Это суммы событий за период, а не люди: одно обновление страницы — ещё один просмотр. Ваши собственные просмотры не считаются. Посетители с блокировщиками не видны, поэтому цифры — нижняя граница.» |
-| «Проекты» | `projects` | A table: «Проект», «Статус», «Просмотры», «Демо», «GitHub», and a button «По дням ▾» per row. Every own project in the API order (the order of «Мои проекты»), never sorted by a number: a sort would be a ranking. Zeros in `text-muted`. The status badge and its text are those of «Мои проекты» (`project-texts.tsx`). Under the table: «Счётчики идут только у опубликованных и видимых проектов. Порядок — как в «Мои проекты».» and «GitHub в воронке — это ещё и кнопка «GitHub» в шапке профиля, поэтому сумма может быть больше, чем по проектам.» |
-| Project by day | `daily`, `totals` | «По дням» opens a panel under its row (`aria-expanded`, the button «По дням ▴» accent); one project at a time, a second click closes it. The panel: «{title} · просмотры по дням», «дни по UTC», the chart, «За N дней: просмотры X, демо Y, GitHub Z» (counts after a label, so no plural forms are needed), and a `<details>` «Таблица по дням» with «День», «Просмотры», «Демо», «GitHub» for every day, oldest first. |
+| Заголовок и период | `period` | «Аналитика»; под ним «С {start} по {end} · дни по UTC, сегодня включительно» (`ДД.ММ.ГГГГ`). Справа группа «Период» из трёх кнопок «7 дней», «30 дней», «90 дней» (`aria-pressed`, активная — accent), по умолчанию 30. Период живёт в состоянии экрана, не в адресе. |
+| «Воронка» | `totals` | Четыре плитки на `bg`, числа шрифтом Press Start 2P: «Профиль» = `profile_views` («просмотров профиля»), «Проекты» = `project_views` («просмотров проектов»), «Демо и GitHub» = `demo_clicks + github_clicks` («демо N · GitHub N»), «Контакты» = `contact_clicks` («кликов по контактам»), соединены «›». Ни процентов между этапами, ни цвета, оценивающего число. Под ними: «Это суммы событий за период, а не люди: одно обновление страницы — ещё один просмотр. Ваши собственные просмотры не считаются. Посетители с блокировщиками не видны, поэтому цифры — нижняя граница.» |
+| «Проекты» | `projects` | Таблица: «Проект», «Статус», «Просмотры», «Демо», «GitHub» и кнопка «По дням ▾» на строку. Каждый собственный проект в порядке API (порядок «Мои проекты»), никогда не сортируется по числу: сортировка была бы рейтингом. Нули — `text-muted`. Бейдж статуса и его текст — как в «Мои проекты» (`project-texts.tsx`). Под таблицей: «Счётчики идут только у опубликованных и видимых проектов. Порядок — как в «Мои проекты».» и «GitHub в воронке — это ещё и кнопка «GitHub» в шапке профиля, поэтому сумма может быть больше, чем по проектам.» |
+| Проект по дням | `daily`, `totals` | «По дням» открывает панель под своей строкой (`aria-expanded`, кнопка «По дням ▴» — accent); один проект за раз, второй клик закрывает. Панель: «{title} · просмотры по дням», «дни по UTC», график, «За N дней: просмотры X, демо Y, GitHub Z» (числа после подписи, так что формы множественного числа не нужны) и `<details>` «Таблица по дням» с «День», «Просмотры», «Демо», «GitHub» на каждый день, от старых к новым. |
 
-The chart:
+График:
 
-- one series, `project_views` per day; the clicks are numbers under it and in the table, never a second scale;
-- bars in `accent` on a `bg` box: on `panel` the accent has a contrast of 2.83:1, under the 3:1 a mark needs; the hovered or focused bar is `label`;
-- bars anchored to the baseline with 4px rounded tops and a 2px gap (1px at 90 days); a day with zero is a 2px `frame` line on the axis, so the day is still there;
-- the Y axis shows 0 and the period's maximum, with one dashed `frame` line at the maximum; the X axis shows the first, the middle and the last day as `ДД.ММ`;
-- no legend: the heading names the series;
-- hover on a bar shows a tooltip «ДД.ММ · просмотры N», «демо N · GitHub N» above the bar, kept inside the plot at its edges; the bars are hidden from screen readers and are not tab stops, the day table is the keyboard and screen reader version (7.4b: the 7.4a text said "hover or focus", but a bar that is not a tab stop cannot take the focus);
-- at 375 px the 90 bars are narrow; the table carries the exact numbers.
+- один ряд, `project_views` по дням; клики — числа под ним и в таблице, никогда не вторая шкала;
+- столбцы цветом `accent` на рамке `bg`: на `panel` у акцента контраст 2.83:1, ниже 3:1, нужных метке; столбец под курсором или в фокусе — `label`;
+- столбцы стоят на базовой линии, верх скруглён на 4px, промежуток 2px (1px при 90 днях); день с нулём — линия 2px цвета `frame` на оси, так что день всё равно виден;
+- ось Y показывает 0 и максимум периода, с одной пунктирной линией `frame` на максимуме; ось X показывает первый, средний и последний день как `ДД.ММ`;
+- без легенды: ряд называет заголовок;
+- наведение на столбец показывает подсказку «ДД.ММ · просмотры N», «демо N · GitHub N» над столбцом, у краёв она остаётся внутри графика; столбцы скрыты от скринридеров и не участвуют в табуляции, клавиатурная и скринридерная версия — таблица по дням (7.4b: текст 7.4a говорил «наведение или фокус», но столбец вне табуляции не может получить фокус);
+- на 375 px 90 столбцов узкие; точные числа несёт таблица.
 
-Dates are UTC days as the API returns them, never converted to the browser's time zone: otherwise "today" would not match the counter's day.
+Даты — дни по UTC так, как их возвращает API, никогда не переводятся в часовой пояс браузера: иначе «сегодня» не совпадало бы с днём счётчика.
 
-Under 768 px the funnel is a 2×2 grid without «›». Under 1024 px the table becomes rows: the title, the badge, the three numbers with their labels, «По дням» (7.4b: six columns with the badge do not fit the panel narrower than that; the mockup drew 640 px for both).
+Меньше 768 px воронка — сетка 2×2 без «›». Меньше 1024 px таблица становится строками: название, бейдж, три числа с подписями, «По дням» (7.4b: шесть колонок с бейджем не помещаются в панель уже этого; макет рисовал 640 px для обоих).
 
-States and errors:
+Состояния и ошибки:
 
-| Case | Shown as |
+| Случай | Как показано |
 |---|---|
-| Loading | `LoadingPanel` |
-| 401 from any call | Redirect to `/login` |
-| Load fails | `LoadErrorPanel` with «Повторить» |
-| Period change | The numbers stay until the answer, with «Загрузка…» (`role="status"`) under the period; the period buttons and «По дням» are disabled, so a second period cannot be requested meanwhile; an answer read after the screen left is dropped. An opened project is loaded again for the new period |
-| Period change fails | The numbers of the previous period stay, the request error is shown under the period, and the buttons are active again |
-| All zeros | The funnel and the table stay, with zeros; above the table «За этот период событий нет.» and, for a `PRIVATE` profile, «Профиль скрыт — счётчики появятся после публикации.» with a link «Открыть профиль» to `/me`; for a published one «Счётчики растут, когда профиль открывают посетители.» |
-| No projects | Instead of the table «Проектов пока нет.» and a link «Мои проекты» |
-| Project 404 (deleted meanwhile) | Inside its panel «Проект не найден — возможно, он удалён.»; the table stays |
-| Project load fails | Inside its panel the request error and «Повторить» |
+| Загрузка | `LoadingPanel` |
+| 401 от любого вызова | Переход на `/login` |
+| Загрузка не удалась | `LoadErrorPanel` с «Повторить» |
+| Смена периода | Числа остаются до ответа, под периодом «Загрузка…» (`role="status"`); кнопки периода и «По дням» неактивны, так что второй период тем временем не запросить; ответ, прочитанный после ухода с экрана, отбрасывается. Открытый проект загружается заново для нового периода |
+| Смена периода не удалась | Числа прежнего периода остаются, ошибка запроса показывается под периодом, кнопки снова активны |
+| Все нули | Воронка и таблица остаются, с нулями; над таблицей «За этот период событий нет.» и для профиля `PRIVATE` — «Профиль скрыт — счётчики появятся после публикации.» со ссылкой «Открыть профиль» на `/me`; для опубликованного — «Счётчики растут, когда профиль открывают посетители.» |
+| Нет проектов | Вместо таблицы «Проектов пока нет.» и ссылка «Мои проекты» |
+| 404 проекта (удалён тем временем) | Внутри его панели «Проект не найден — возможно, он удалён.»; таблица остаётся |
+| Загрузка проекта не удалась | Внутри его панели ошибка запроса и «Повторить» |
 
 ### Пользовательское соглашение — слой кабинета (9.9d)
 
 Макет `terms.png` (9.9d, для 9.9e). Данные: `terms_accepted` из `GET /api/v1/auth/me`, принятие — `POST /api/v1/auth/me/terms` с `{"version"}` (шаг 9.9b, ADR-0030). Текст — `frontend/src/legal/terms-v{N}.md` той версии, что уходит в запрос; опубликованную версию не правят, новая версия — новый файл.
 
-Это не отдельный адрес, а слой кабинета: пока `terms_accepted: false`, любая страница `/me/*` показывает экран соглашения вместо своего содержимого. Адрес не меняется; после принятия открывается та страница, которую открывали, без сообщения. Пока `/auth/me` не ответил — `LoadingPanel`, ни одной кнопки изменения. Сейчас кабинет `/auth/me` не читает (см. «Cabinet»); с 9.9e его читает `useAccount` вместе с `GET /profile`.
+Это не отдельный адрес, а слой кабинета: пока `terms_accepted: false`, любая страница `/me/*` показывает экран соглашения вместо своего содержимого. Адрес не меняется; после принятия открывается та страница, которую открывали, без сообщения. Пока `/auth/me` не ответил — `LoadingPanel`, ни одной кнопки изменения. Сейчас кабинет `/auth/me` не читает (см. «Кабинет»); с 9.9e его читает `useAccount` вместе с `GET /profile`.
 
 Экран, сверху вниз:
 
@@ -931,7 +931,7 @@ States and errors:
 
 «Отозвать согласие и скрыть профиль» открывает `AlertDialog` (фокус на «Отмена»): «Отозвать согласие?», «Профиль станет черновиком и перестанет открываться по ссылке. Профиль, контакты и проекты останутся в кабинете.», `text-muted` «Опубликовать снова можно в любой момент — с новым согласием. Записи о согласии и об отзыве хранятся: они подтверждают, на что вы соглашались.»; кнопки «Отмена» и «Отозвать и скрыть» (заливка `error`). Отправка — `POST /profile/unpublish`, кнопка читает «Отзываем…». Ошибки — тексты кабинета в диалоге.
 
-Изменения формы профиля (раздел «Cabinet» выше описывает её до 9.9d):
+Изменения формы профиля (раздел «Кабинет» выше описывает её до 9.9d):
 
 - кнопка «Скрыть» уходит из формы: отзыв — только в блоке согласия. В форме остаются «Сохранить» и, у черновика, «Опубликовать»;
 - поле «Имя *» становится «Отображаемое имя *» с подсказкой «Обязательно для публикации. Можно указать псевдоним»; этим же названием говорят ошибки `PROFILE_INCOMPLETE`;
@@ -957,39 +957,39 @@ States and errors:
 
 На странице проекта раздела нет: ADR-0030 требует условий на профиле, а страница проекта ссылается на профиль.
 
-### Sign-in — `/login`
+### Вход — `/login`
 
-Blocks (mockup `login.png`):
+Блоки (макет `login.png`):
 
-- the «DEV.PROFILE» mark above the panel;
-- the default pixel avatar;
-- the title «Новая игра» (Press Start 2P, shown in uppercase);
+- знак «DEV.PROFILE» над панелью;
+- пиксельный аватар по умолчанию;
+- заголовок «Новая игра» (Press Start 2P, заглавными);
 - «Профиль разработчика с проектами и данными из GitHub. Войдите, чтобы создать свой.»;
-- the error block, when there is one;
-- the button «Войти через GitHub» (Tektur, normal case, large);
-- the note «Мы читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и публичные репозитории, которые вы привяжете к проектам. Доступа к приватным репозиториям нет.» The mockup omits the email; the backend stores a public email (ADR-012), so the text names it. The repositories are named because Phase 5 reads them with the app's credentials, without any access granted by the user (ADR-016). The code has used this text since F-GH1.3.
+- блок ошибки, когда она есть;
+- кнопка «Войти через GitHub» (Tektur, обычный регистр, крупно);
+- примечание «Мы читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и публичные репозитории, которые вы привяжете к проектам. Доступа к приватным репозиториям нет.» В макете нет email; бэкенд хранит публичный email (ADR-012), поэтому текст его называет. Репозитории названы, потому что фаза 5 читает их учётными данными приложения, без доступа, выданного пользователем (ADR-016). Код использует этот текст с F-GH1.3.
 
-The mockup's link «Посмотреть пример профиля» is left out until a public page (F4) and an example profile exist.
+Ссылки макета «Посмотреть пример профиля» нет, пока не появятся публичная страница (F4) и пример профиля.
 
-Behavior:
+Поведение:
 
-- On open the screen calls `GET /api/v1/auth/me`; 200 redirects to `/me`.
-- The button is a full-page navigation to `{NEXT_PUBLIC_API_URL}/api/v1/auth/github/login`.
-- After a successful login the API redirects to `FRONTEND_URL` (`/`), which leads to `/me`.
-- After a failed login the API redirects to `/login?error=<CODE>` (ADR-012). The screen shows the text for the code above the button; the button stays active.
+- При открытии экран вызывает `GET /api/v1/auth/me`; 200 перенаправляет на `/me`.
+- Кнопка — переход всей страницей на `{NEXT_PUBLIC_API_URL}/api/v1/auth/github/login`.
+- После успешного входа API перенаправляет на `FRONTEND_URL` (`/`), откуда путь ведёт на `/me`.
+- После неудачного входа API перенаправляет на `/login?error=<CODE>` (ADR-012). Экран показывает текст для кода над кнопкой; кнопка остаётся активной.
 
-States and errors:
+Состояния и ошибки:
 
-| Case | Shown as |
+| Случай | Как показано |
 |---|---|
-| Checking the session | Button disabled |
-| No session (401) | Button active |
-| API unreachable while checking | Button active and «Не удалось связаться с сервером.» |
-| Any other API error while checking | Button active, no message |
+| Проверка сессии | Кнопка неактивна |
+| Нет сессии (401) | Кнопка активна |
+| API недоступен во время проверки | Кнопка активна и «Не удалось связаться с сервером.» |
+| Любая другая ошибка API во время проверки | Кнопка активна, без сообщения |
 
-Texts for `?error=<CODE>`:
+Тексты для `?error=<CODE>`:
 
-| Code | Text |
+| Код | Текст |
 |---|---|
 | `ACCESS_DENIED` | «Вход отменён на стороне GitHub. Попробуйте ещё раз.» |
 | `INVALID_STATE` | «Сеанс входа устарел или был прерван. Начните вход заново.» |
@@ -999,56 +999,56 @@ Texts for `?error=<CODE>`:
 | `RATE_LIMITED` | «Слишком много попыток входа. Подождите минуту и попробуйте снова.» |
 | `INTERNAL_ERROR` | «Что-то пошло не так на нашей стороне. Попробуйте позже.» |
 
-| Any other value, including an empty one | «Не удалось войти. Попробуйте ещё раз.» |
+| Любое другое значение, в том числе пустое | «Не удалось войти. Попробуйте ещё раз.» |
 
-No `error` parameter: no error block. The texts come from this table only; the value of `error` is never shown.
+Нет параметра `error` — нет блока ошибки. Тексты берутся только из этой таблицы; значение `error` никогда не показывается.
 
-Logout (from the cabinet): `POST /api/v1/auth/logout` → 204 → redirect to `/login`. A failure keeps the user on the page and shows the network or generic error text from the cabinet table.
+Выход (из кабинета): `POST /api/v1/auth/logout` → 204 → переход на `/login`. При неудаче пользователь остаётся на странице и видит сетевой или общий текст ошибки из таблицы кабинета.
 
-The note ends with «Подробнее — в политике данных.», a link to `/privacy` (9.7b).
+Примечание заканчивается на «Подробнее — в политике данных.» — ссылка на `/privacy` (9.7b).
 
 ### «Политика данных» — `/privacy` (9.7b)
 
-A static server page: «DEV.PROFILE» (a link to `/`), the title «Политика данных» (Press Start 2P), then six sections, each a heading with the yellow marker and a panel: «Что мы храним», «Что видят другие», «Технические данные», «Кому передаются данные», «Сроки и удаление», «Оператор и обращения». The text states only what the system does (ADR-0020, ADR-0026, ADR-0028); a change of behavior changes the page in the same PR.
+Статическая серверная страница: «DEV.PROFILE» (ссылка на `/`), заголовок «Политика данных» (Press Start 2P), затем шесть разделов, каждый — заголовок с жёлтым маркером и панель: «Что мы храним», «Что видят другие», «Технические данные», «Кому передаются данные», «Сроки и удаление», «Оператор и обращения». Текст говорит только о том, что делает система (ADR-0020, ADR-0026, ADR-0028); изменение поведения меняет страницу в том же PR.
 
-The text is a draft. The operator and the address for requests are placeholders in the page (`OPERATOR`, `CONTACT`): the owner fills them in, and a lawyer checks the text before the launch (9.8).
+Текст — черновик. Оператор и адрес для обращений — заглушки на странице (`OPERATOR`, `CONTACT`): их заполняет владелец, а юрист проверяет текст до запуска (9.8).
 
-Every page ends with a footer link «Политика данных» (the root layout).
+Каждая страница заканчивается ссылкой «Политика данных» в подвале (корневой layout).
 
 ### 404
 
-Two screens with the layout of `not-found.png`: «DEV.PROFILE» above a panel with a large «404», a title (Press Start 2P), one line of text and buttons (Tektur, normal case, as all buttons). HTTP status 404.
+Два экрана с раскладкой `not-found.png`: «DEV.PROFILE» над панелью с крупным «404», заголовок (Press Start 2P), одна строка текста и кнопки (Tektur, обычный регистр, как все кнопки). HTTP-статус 404.
 
-| Case | Title | Text | Buttons |
+| Случай | Заголовок | Текст | Кнопки |
 |---|---|---|---|
-| `/u/{slug}`: API 404 or malformed slug | «Профиль не найден» | «Такого профиля нет или он не опубликован. Проверьте ссылку.» | «На главную» (`/`), «Создать свой» (`/login`) |
-| Any other unknown route | «Страница не найдена» | «Проверьте ссылку.» | «На главную» (`/`) |
+| `/u/{slug}`: 404 от API или неверный slug | «Профиль не найден» | «Такого профиля нет или он не опубликован. Проверьте ссылку.» | «На главную» (`/`), «Создать свой» (`/login`) |
+| Любой другой неизвестный маршрут | «Страница не найдена» | «Проверьте ссылку.» | «На главную» (`/`) |
 
-The profile text names both cases together, so it never says which one applies: the API deliberately returns the same 404 for private, missing and malformed slugs (ADR-013).
+Текст профиля называет оба случая вместе, поэтому никогда не говорит, какой из них имеет место: API намеренно возвращает один и тот же 404 для закрытого, отсутствующего и неверного slug (ADR-013).
 
-## Mockups
+## Макеты
 
-Mockups are added manually to `docs/frontend/mockups/`. From 4.4 they can also be drawn as HTML in `mockups/src/` (shared `mockup.css`, local font files) and rendered with `node render.mjs <name>` (`CHROME` = a Chrome or headless-shell binary); the PNG stays the reference:
+Макеты добавляются вручную в `docs/frontend/mockups/`. С 4.4 их можно рисовать и как HTML в `mockups/src/` (общий `mockup.css`, локальные файлы шрифтов) и рендерить командой `node render.mjs <name>` (`CHROME` — бинарник Chrome или headless-shell); эталоном остаётся PNG:
 
 - `public-profile.png`
 - `cabinet.png`
 - `login.png`
 - `not-found.png`
 - `my-projects.png` (F5)
-- `project-form.png` (F5; the version with the «Репозиторий GitHub» block is for F-GH1)
+- `project-form.png` (F5; версия с блоком «Репозиторий GitHub» — для F-GH1)
 - `repositories.png` (F-GH1)
-- `github-states.png` (F-GH1; the 429 `GITHUB_SYNC_TOO_SOON` card of F-GH1.5 is not in it yet, so the table above is the reference)
-- `repository-sync.png` (F-GH1.5: the sync states of the form block and the rules card)
-- `public-cards.png` (F-GH2: the GitHub block on public cards and rows; six featured cards only to show the states)
-- `profile-contacts.png` (C.2: the contacts section of the public page, the block of the profile form and the rules card)
-- `project-page.png` (4.4, for 4.6): the public project page at 1280 and 375 px in four states — demo with screenshots, demo without screenshots, screenshots without a demo, neither (texts and GitHub only); the project 404; a profile card and row with the title as a link
-- `project-media.png` (4.4, for 4.5): the «Демо и скриншоты» block — a new project, empty, 1 screenshot with a demo link («Превью демо»), 6 of 6, uploading, an upload error, a `demo_url` error, the delete dialog; the top panel's link and note; a rules card
-- `analytics.png` (7.4a, for 7.4b): the analytics screen at 1280 px with 30 days and an opened project (the tooltip on one bar), at 375 px with 7 days, the chart at 90 days at 1280 and 375 px with the day table open, no events with a hidden profile, loading, a load error and a deleted project; a rules card
+- `github-states.png` (F-GH1; карточки 429 `GITHUB_SYNC_TOO_SOON` из F-GH1.5 в нём ещё нет, поэтому эталон — таблица выше)
+- `repository-sync.png` (F-GH1.5: состояния синхронизации блока формы и карточка правил)
+- `public-cards.png` (F-GH2: блок GitHub на публичных карточках и строках; шесть главных карточек — только чтобы показать состояния)
+- `profile-contacts.png` (C.2: раздел контактов публичной страницы, блок формы профиля и карточка правил)
+- `project-page.png` (4.4, для 4.6): публичная страница проекта на 1280 и 375 px в четырёх состояниях — демо со скриншотами, демо без скриншотов, скриншоты без демо, ни того ни другого (только тексты и GitHub); 404 проекта; карточка и строка профиля с заголовком-ссылкой
+- `project-media.png` (4.4, для 4.5): блок «Демо и скриншоты» — новый проект, пустой, 1 скриншот со ссылкой на демо («Превью демо»), 6 из 6, загрузка, ошибка загрузки, ошибка `demo_url`, диалог удаления; ссылка и примечание верхней панели; карточка правил
+- `analytics.png` (7.4a, для 7.4b): экран аналитики на 1280 px с 30 днями и открытым проектом (подсказка на одном столбце), на 375 px с 7 днями, график на 90 дней на 1280 и 375 px с открытой таблицей по дням, нет событий при скрытом профиле, загрузка, ошибка загрузки и удалённый проект; карточка правил
 - `terms.png` (9.9d, для 9.9e): экран соглашения при первом входе (1280), новая версия у опубликованного профиля с отзывом согласия, 375 px, отправка, 409, ошибки сети и сервера, загрузка; карточка правил
 - `consent.png` (9.9d, для 9.9e): диалог публикации при первом согласии (ничего не выбрано), запреты и свои условия с ошибкой длины, кабинет опубликованного профиля с «Не публикуется» и блоком согласия, диалоги изменения и отзыва, блок черновика, примечание в «Мои проекты», «Условия распространения» на публичном профиле (`NONE` и `SET`), диалог на 375 px, отправка и ошибки; карточка правил
 
-The F-GH1 version of «Мои проекты» (with «Импорт из GitHub» and the GitHub label) is in the working tree as `my-projects.png.png`; the mockup owner decides whether it replaces `my-projects.png`.
+Версия «Мои проекты» для F-GH1 (с «Импорт из GitHub» и меткой GitHub) лежит в рабочем дереве как `my-projects.png.png`; заменит ли она `my-projects.png`, решает владелец макетов.
 
-The project blocks of the public page follow `public-profile.png`, except the card label: the image shows «Избранное N», the guide says «Главный N». The profile-level «Данные GitHub» block of that image is not built; the GitHub block of the cards follows `public-cards.png`.
+Блоки проектов публичной страницы следуют `public-profile.png`, кроме метки карточки: на картинке «Избранное N», в руководстве — «Главный N». Блок «Данные GitHub» уровня профиля с этой картинки не строится; блок GitHub на карточках следует `public-cards.png`.
 
-If a mockup and this guide disagree, raise the conflict instead of silently picking one.
+Если макет и это руководство расходятся, конфликт поднимается, а не выбирается молча.

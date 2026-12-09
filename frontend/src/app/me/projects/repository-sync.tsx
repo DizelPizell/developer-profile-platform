@@ -14,8 +14,8 @@ import {
 
 import { dateTimeText } from "../github-texts";
 
-// The sync state of a linked repository in the project form (DESIGN.md, "Sync
-// status, languages and «Обновить данные»"; ADR-018). The job's error is never
+// The sync state of a linked repository in the project form (DESIGN.md, «Статус
+// синхронизации, языки и «Обновить данные»»; ADR-018). The job's error is never
 // shown: the API does not return it.
 
 /** A job is waiting or running: «Обновить данные» is not offered, the form polls. */
