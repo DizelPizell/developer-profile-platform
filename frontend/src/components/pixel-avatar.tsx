@@ -1,12 +1,13 @@
 import { cn } from "@/lib/utils";
 
-// Default pixel avatar from the mockups, drawn on a 16x16 grid. Decorative.
-export function PixelAvatar({ className }: { className?: string }) {
+// Default pixel avatar from the mockups, drawn on a 16x16 grid. Decorative. The size
+// is a default, not a class of its own: cn does not merge two sizes.
+export function PixelAvatar({ className = "size-32" }: { className?: string }) {
   return (
     <div
       aria-hidden="true"
       className={cn(
-        "size-32 overflow-hidden rounded-full border-4 border-accent bg-panel shadow-pixel",
+        "shrink-0 overflow-hidden rounded-full border-4 border-accent bg-panel shadow-pixel",
         className,
       )}
     >
