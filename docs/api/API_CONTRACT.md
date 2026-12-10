@@ -122,7 +122,7 @@ POST  /profile/unpublish
 }
 ```
 
-`distribution` — действующее согласие, `null` у закрытого профиля (ADR-0030). Кабинет помечает данные вне `categories` как не публикуемые.
+`distribution` — действующее согласие, `null` у закрытого профиля (ADR-0030); `granted_at` — UTC с `Z`. Кабинет помечает данные вне `categories` как не публикуемые.
 
 `DistributionGrant` (тело `POST /profile/publish`, ADR-0030) — публикация и есть согласие на распространение:
 
