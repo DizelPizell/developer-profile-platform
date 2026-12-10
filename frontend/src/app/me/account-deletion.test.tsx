@@ -64,6 +64,8 @@ describe("the dialog", () => {
     const github = within(dialog).getByRole("link", { name: "настройках GitHub" });
     expect(github.getAttribute("href")).toBe("https://github.com/settings/applications");
     expect(github.getAttribute("rel")).toBe("noopener noreferrer");
+    expect(dialog.textContent).toContain("В резервных копиях данные остаются до 30 дней.");
+    expect(dialog.textContent).toContain("хранятся 3 года после удаления, без данных профиля");
     expect(confirmButton(dialog).disabled).toBe(true);
   });
 

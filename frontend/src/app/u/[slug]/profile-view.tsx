@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { mediaUrl, type PublicFeaturedProject, type PublicProfile, type PublicProject } from "@/lib/api";
 
 import { AnalyticsTracker } from "./analytics-tracker";
+import { DistributionTerms } from "./distribution-terms";
 import { ProfileContacts } from "./profile-contacts";
 import { CardGitHub, CHIP, RowGitHub } from "./project-github";
 import { AuthorMark, PublicHeader } from "./public-parts";
@@ -117,6 +118,8 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
             {profile.other.length > 0 && <OtherProjects projects={profile.other} slug={profile.slug} />}
           </div>
         )}
+
+        <DistributionTerms restrictions={profile.distribution.restrictions} />
       </main>
     </div>
   );

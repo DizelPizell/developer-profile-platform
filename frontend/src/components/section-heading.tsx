@@ -17,15 +17,18 @@ export function SectionHeading({
   children: string;
 }) {
   return (
-    <div className="flex items-center gap-4">
-      <span
-        aria-hidden="true"
-        className={cn("size-4 shrink-0", marker === "label" ? "bg-label" : "bg-text-muted")}
-      />
-      <h2 id={id} className="font-heading text-base leading-normal uppercase">
-        {children}
-      </h2>
-      <span aria-hidden="true" className="h-1 grow bg-frame" />
+    // The mark goes to a line of its own only when the longest word leaves it no room.
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+      <div className="flex min-w-min grow basis-0 items-center gap-4">
+        <span
+          aria-hidden="true"
+          className={cn("size-4 shrink-0", marker === "label" ? "bg-label" : "bg-text-muted")}
+        />
+        <h2 id={id} className="font-heading text-base leading-normal uppercase">
+          {children}
+        </h2>
+        <span aria-hidden="true" className="h-1 grow bg-frame" />
+      </div>
       {aside}
     </div>
   );

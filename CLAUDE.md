@@ -1001,6 +1001,10 @@ Step 9.9e-2: the consent in the cabinet — ConsentDialog for «Публикац
 
 
 
+Step 9.9e-3: the public part — «Условия распространения» as the last section of /u/{slug} from distribution.restrictions; the field is required, a missing or wrong one (SET with nothing set included) gives the error screen, never a page without conditions; /privacy rewritten by ADR-0031: the data, basis, place and term of each purpose, what stays after the account is deleted (backups 30 days, consent records 3 years); the same in the deletion dialog; the mark of SectionHeading wraps under a title that leaves it no room (ADR-0030, ADR-0031)
+
+
+
 Not yet started:
 
 
@@ -1009,7 +1013,7 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
-the legal part — step 9.9e-3 (the conditions on the public profile, /privacy), and the owner's tasks in scope-v1.md before 9.8b
+the legal part — the code is done (9.9a–9.9e); the owner's tasks in scope-v1.md before 9.8b are left
 
 
 
@@ -1017,7 +1021,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e-1 and 9.9e-2 are done. Next: 9.9e-3. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. Next: 9.8b (the launch), which waits for the owner's tasks in 9.9. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 
