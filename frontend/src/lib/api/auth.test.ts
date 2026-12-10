@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { deleteAccount, getMe, githubLoginUrl, logout } from "./auth";
+import { acceptTerms, deleteAccount, getMe, githubLoginUrl, logout } from "./auth";
 import { ApiError, NetworkError } from "./errors";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -21,6 +21,7 @@ const me = {
   github_login: "ann",
   email: null,
   profile_slug: "ann",
+  terms_accepted: true,
 };
 
 describe("getMe", () => {
@@ -67,6 +68,18 @@ describe("getMe", () => {
 
     expect(fetchMock.mock.calls[0][1]?.signal).toBe(controller.signal);
   });
+});
+
+test("acceptTerms sends the version that was shown", async () => {
+  fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+  await expect(acceptTerms("1")).resolves.toBeUndefined();
+
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe("http://api.test/api/v1/auth/me/terms");
+  expect(init?.method).toBe("POST");
+  expect(init?.credentials).toBe("include");
+  expect(init?.body).toBe('{"version":"1"}');
 });
 
 describe("logout", () => {

@@ -20,11 +20,40 @@ import { ApiError, deleteAccount } from "@/lib/api";
 
 const GITHUB_APPLICATIONS = "https://github.com/settings/applications";
 
-/**
- * «Удаление аккаунта» under the profile form (DESIGN.md, ADR-0028). The dialog
- * asks for the GitHub login: the API deletes at once and for good.
- */
+/** «Удаление аккаунта» under the profile form (DESIGN.md, ADR-0028). */
 export function AccountDeletion({ githubLogin }: { githubLogin: string }) {
+  return (
+    <section aria-labelledby="account-deletion" className="flex flex-col gap-4">
+      <SectionHeading id="account-deletion" marker="muted">
+        Удаление аккаунта
+      </SectionHeading>
+      <div className="flex flex-col items-start gap-4 bg-panel px-8 py-8 shadow-panel">
+        <p className="text-lg leading-relaxed">
+          Удалятся профиль, контакты, проекты со скриншотами и привязки репозиториев. Публичная
+          страница перестанет открываться. Отменить нельзя.
+        </p>
+        <p className="text-base leading-relaxed text-text-muted">
+          Что мы храним и как долго — в <Link href="/privacy" className="underline underline-offset-4">политике данных</Link>.
+        </p>
+        <DeleteAccountButton githubLogin={githubLogin} />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * «Удалить аккаунт» with its dialog, also on the terms screen. The dialog asks for
+ * the GitHub login: the API deletes at once and for good.
+ */
+export function DeleteAccountButton({
+  githubLogin,
+  variant = "destructive",
+  disabled = false,
+}: {
+  githubLogin: string;
+  variant?: "destructive" | "danger";
+  disabled?: boolean;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -63,22 +92,10 @@ export function AccountDeletion({ githubLogin }: { githubLogin: string }) {
   }
 
   return (
-    <section aria-labelledby="account-deletion" className="flex flex-col gap-4">
-      <SectionHeading id="account-deletion" marker="muted">
-        Удаление аккаунта
-      </SectionHeading>
-      <div className="flex flex-col items-start gap-4 bg-panel px-8 py-8 shadow-panel">
-        <p className="text-lg leading-relaxed">
-          Удалятся профиль, контакты, проекты со скриншотами и привязки репозиториев. Публичная
-          страница перестанет открываться. Отменить нельзя.
-        </p>
-        <p className="text-base leading-relaxed text-text-muted">
-          Что мы храним и как долго — в <Link href="/privacy" className="underline underline-offset-4">политике данных</Link>.
-        </p>
-        <Button variant="destructive" onClick={() => openChange(true)}>
-          Удалить аккаунт
-        </Button>
-      </div>
+    <>
+      <Button variant={variant} disabled={disabled} onClick={() => openChange(true)}>
+        Удалить аккаунт
+      </Button>
       <AlertDialog open={open} onOpenChange={openChange}>
         <AlertDialogContent>
           <AlertDialogTitle>Удалить аккаунт?</AlertDialogTitle>
@@ -130,6 +147,6 @@ export function AccountDeletion({ githubLogin }: { githubLogin: string }) {
           </form>
         </AlertDialogContent>
       </AlertDialog>
-    </section>
+    </>
   );
 }

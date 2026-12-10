@@ -87,7 +87,7 @@ test("the note names the public data that is read (DESIGN.md)", async () => {
   expect(note.textContent).toBe(
     "Мы читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и " +
       "публичные репозитории, которые вы привяжете к проектам. Доступа к приватным " +
-      "репозиториям нет. Подробнее — в политике данных.",
+      "репозиториям нет. Подробнее — в политике данных и пользовательском соглашении.",
   );
   expect(within(note).getByRole("link", { name: "политике данных" }).getAttribute("href")).toBe(
     "/privacy",
