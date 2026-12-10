@@ -4,10 +4,11 @@ dropped events, the owner's own views dropped, the limit per IP."""
 import uuid
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.clock import utcnow
 from app.models.analytics import AnalyticsDailyCount
+from app.models.identity import Profile
 from tests.conftest import CONSENT, login
 from tests.test_projects import _create, _published, _url
 
@@ -111,6 +112,32 @@ def test_unpublished_profile_drops_events(visitor, owner, slug, project, db_sess
     _send(visitor, type="PROJECT_VIEW", slug=slug, project_id=project["id"])
 
     assert _counts(db_session) == []
+
+
+def test_published_without_consent_drops_events(make_auth_client, db_session):
+    # A profile PUBLISHED with no consent in force answers 404 publicly (ADR-0030).
+    owner = make_auth_client()
+    login(owner)
+    owner.patch("/api/v1/profile", json={"display_name": "Ann", "headline": "Dev"})
+    slug = owner.get("/api/v1/profile").json()["slug"]
+    db_session.execute(update(Profile).where(Profile.slug == slug).values(status="PUBLISHED"))
+    db_session.flush()
+
+    _send(make_auth_client(), type="PROFILE_VIEW", slug=slug)
+
+    assert _counts(db_session) == []
+
+
+def test_consent_without_projects_drops_project_events(visitor, owner, slug, project, db_session):
+    without_projects = [c for c in CONSENT["categories"] if c != "PROJECTS"]
+    resp = owner.post("/api/v1/profile/publish", json={**CONSENT, "categories": without_projects})
+    assert resp.status_code == 200
+
+    _send(visitor, type="PROJECT_VIEW", slug=slug, project_id=project["id"])
+    _send(visitor, type="GITHUB_CLICK", slug=slug, project_id=project["id"])
+    _send(visitor, type="PROFILE_VIEW", slug=slug)
+
+    assert [kind for _, kind, *_ in _counts(db_session)] == ["PROFILE_VIEW"]
 
 
 def test_owner_views_are_not_counted(owner, slug, project, db_session):

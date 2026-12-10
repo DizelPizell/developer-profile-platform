@@ -1,4 +1,4 @@
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 
 import { LANGUAGES_CAPTION, SOURCE_GITHUB } from "@/components/github-texts";
 import type { GitHubLanguage } from "@/lib/api";

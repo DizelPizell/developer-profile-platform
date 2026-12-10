@@ -96,11 +96,15 @@ def get_or_create_user(
     """
     Find or create User + GitHubAccount + Profile in one SAVEPOINT.
 
-    Returns (user, is_new). Race condition (concurrent first login) is handled
-    by catching IntegrityError and re-reading by github_user_id. If github_user_id
-    is not found after IntegrityError, the conflict is a slug collision; we retry
-    with a random suffix (up to 5 attempts total).
+    Returns (user, is_new). A returning user is read first, so a repeat sign-in
+    writes no failed INSERT into the database's error log. A concurrent first
+    login is handled by catching IntegrityError and re-reading by github_user_id.
+    If github_user_id is not found after IntegrityError, the conflict is a slug
+    collision; we retry with a random suffix (up to 5 attempts total).
     """
+    existing = _find_user_by_github_id(db, github_user_id)
+    if existing is not None:
+        return existing, False
     base_slug = _generate_base_slug(github_login)
 
     for attempt in range(5):

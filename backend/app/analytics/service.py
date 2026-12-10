@@ -8,6 +8,8 @@ from sqlalchemy.orm import Session
 
 from app.analytics.schemas import EventIn
 from app.clock import utcnow
+from app.consent import service as consent_service
+from app.consent.public import allows
 from app.identity import service as identity_service
 from app.models.analytics import PROFILE_EVENTS, PROJECT_EVENTS, AnalyticsDailyCount
 from app.profile import service as profile_service
@@ -17,11 +19,16 @@ from app.projects import service as projects_service
 def record_event(db: Session, event: EventIn, session_token: str | None) -> bool:
     """Adds one to today's counter (UTC); False when the event is dropped: the profile
     is not published, the project is not PUBLISHED + PUBLIC on it, the project id does
-    not fit the type, or the viewer is the owner (ADR-0029)."""
+    not fit the type, or the viewer is the owner (ADR-0029). The consent decides as on
+    the public pages (ADR-0030): none in force drops every event, and a consent
+    without PROJECTS drops the events of a project, whose page answers 404 then."""
     found = profile_service.get_public_profile(db, event.slug)
     if found is None:
         return False
     profile, owner, _ = found
+    consent = consent_service.current_distribution(db, owner.id)
+    if consent is None:
+        return False
 
     if event.type in PROJECT_EVENTS and event.project_id is None:
         return False
@@ -29,6 +36,8 @@ def record_event(db: Session, event: EventIn, session_token: str | None) -> bool
         return False
     project_id = None
     if event.project_id is not None:
+        if not allows(consent.categories, "PROJECTS"):
+            return False
         project = projects_service.get_public_project(db, owner.id, event.project_id)
         if project is None:
             return False

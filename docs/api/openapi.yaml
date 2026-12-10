@@ -785,8 +785,9 @@ paths:
         One event from a public page, added to today's counter (UTC) of the
         profile or the project (ADR-0029). No visitor data is stored. The same
         202 when the event is counted and when it is dropped: the profile is
-        not PUBLISHED, the project is not PUBLISHED + PUBLIC on that profile,
-        project_id is malformed, missing for PROJECT_VIEW and DEMO_CLICK or
+        not PUBLISHED or has no consent to distribution in force (ADR-0030),
+        the project is not PUBLISHED + PUBLIC on that profile, project_id is
+        given while the consent lacks PROJECTS, project_id is malformed, missing for PROJECT_VIEW and DEMO_CLICK or
         present for PROFILE_VIEW and CONTACT_CLICK, or the session is the
         owner's. GITHUB_CLICK has project_id for a repository link and none for
         the profile's GitHub link. At most 60 events a minute from one IP

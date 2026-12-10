@@ -1,5 +1,5 @@
 import * as React from "react"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 // Restyled for DESIGN.md: an error block with a 4px error border. Only the
 // parts in use are kept (shadcn also generates title, description and action).
