@@ -155,8 +155,8 @@ class TestTerms:
             for method in operations
             if method != "get" and path != UNPUBLISH
         ]
-        # Every POST, PATCH and DELETE of the cabinet in the contract today.
-        assert len(guarded) >= 20
+        # Every POST, PATCH and DELETE of the cabinet in the contract today but the withdrawal.
+        assert len(guarded) >= 19
         for method, path in guarded:
             url = re.sub(r"\{[^}]+\}", str(uuid.uuid4()), path)
             resp = auth_client.request(method, url)
