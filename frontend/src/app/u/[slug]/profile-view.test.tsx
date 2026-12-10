@@ -6,6 +6,7 @@ import type {
   PublicGitHub,
   PublicProfile,
   PublicProject,
+  Restrictions,
 } from "@/lib/api";
 
 import { ProfileView } from "./profile-view";
@@ -21,6 +22,7 @@ const PROFILE: PublicProfile = {
   contacts: [],
   featured: [],
   other: [],
+  distribution: { restrictions: { mode: "NONE" } },
 };
 
 const GITHUB: PublicGitHub = {
@@ -224,6 +226,63 @@ describe("other projects", () => {
     expect(screen.getByRole("heading", { level: 3, name: title }).className).toContain(
       "break-words",
     );
+  });
+});
+
+describe("«Условия распространения»", () => {
+  const NAME = "Условия распространения";
+  const CONSENT = "Данные опубликованы с согласия автора на распространение персональных данных.";
+  const SET = { mode: "SET", no_transfer: false, no_processing: false, conditions: null } as const;
+  const withSet = (set: Partial<Omit<Extract<Restrictions, { mode: "SET" }>, "mode">>) =>
+    renderView({ distribution: { restrictions: { ...SET, ...set } } });
+
+  test("NONE says so; the section is the last one, marked «От автора»", () => {
+    const { container } = renderView({ other: [project("o1", "Bot")] });
+
+    const terms = section(NAME);
+    expect(container.querySelector("main")?.lastElementChild).toBe(terms);
+    expect(within(terms).getByText("От автора")).toBeTruthy();
+    expect(
+      within(terms).getByText(
+        "Автор не установил ограничений на распространение данных этой страницы.",
+      ),
+    ).toBeTruthy();
+    expect(within(terms).getByText(CONSENT)).toBeTruthy();
+    expect(within(terms).queryByRole("list")).toBeNull();
+  });
+
+  test("SET lists both bans and the author's conditions as plain text", () => {
+    withSet({ no_transfer: true, no_processing: true, conditions: "Первое\n<b>Второе</b>" });
+
+    const terms = within(section(NAME));
+    expect(terms.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "запрещена передача данных третьим лицам, кроме предоставления доступа;",
+      "запрещена обработка данных неопределённым кругом лиц, кроме получения доступа.",
+    ]);
+    const conditions = terms.getByText(/<b>Второе<\/b>/);
+    expect(conditions.textContent).toBe("Первое\n<b>Второе</b>");
+    expect(conditions.className).toContain("whitespace-pre-line");
+    expect(terms.getByText(CONSENT)).toBeTruthy();
+    expect(terms.queryByText(/не установил/)).toBeNull();
+  });
+
+  test("only what the author chose is shown", () => {
+    withSet({ no_transfer: true });
+
+    const terms = within(section(NAME));
+    expect(terms.getAllByRole("listitem").map((item) => item.textContent)).toEqual([
+      "запрещена передача данных третьим лицам, кроме предоставления доступа.",
+    ]);
+    expect(terms.queryByText("Условия автора:")).toBeNull();
+  });
+
+  test("conditions without bans have no empty list", () => {
+    withSet({ conditions: "Не для рассылок" });
+
+    const terms = within(section(NAME));
+    expect(terms.getByText("Не для рассылок")).toBeTruthy();
+    expect(terms.queryByRole("list")).toBeNull();
+    expect(terms.queryByText("Автор установил ограничения:")).toBeNull();
   });
 });
 

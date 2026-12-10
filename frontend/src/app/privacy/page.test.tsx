@@ -1,0 +1,33 @@
+import { render, screen, within } from "@testing-library/react";
+import { expect, test } from "vitest";
+
+import PrivacyPage from "./page";
+
+test("every purpose names the data, the basis, the place and the term (ADR-0031)", () => {
+  render(<PrivacyPage />);
+
+  const section = screen.getByRole("region", { name: "Цели, основания и сроки" });
+  const purposes = within(section).getAllByRole("listitem");
+  expect(purposes).toHaveLength(7);
+  for (const purpose of purposes) {
+    const names = [...purpose.querySelectorAll("dt")].map((name) => name.textContent);
+    expect(names).toEqual(["Данные", "Основание", "Где", "Срок"]);
+  }
+});
+
+test("says what stays after the deletion and for how long", () => {
+  render(<PrivacyPage />);
+
+  const text = screen.getByRole("region", { name: "Удаление аккаунта" }).textContent;
+  expect(text).toContain("резервные копии — до 30 дней");
+  expect(text).toContain("3 года, без данных профиля");
+  expect(document.body.textContent).not.toContain("6 месяцев");
+});
+
+test("links the terms and the text of the consent", () => {
+  render(<PrivacyPage />);
+
+  const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
+  expect(href("пользовательского соглашения")).toBe("/terms");
+  expect(href("согласие на распространение")).toBe("/consent/1");
+});

@@ -19,6 +19,7 @@ const PROFILE = {
   contacts: [],
   featured: [],
   other: [],
+  distribution: { restrictions: { mode: "NONE" } },
 };
 
 const PROJECT = {
@@ -184,6 +185,39 @@ describe("getPublicProfile", () => {
   ])("an unexpected body (%s) throws ApiError", async (_name, response) => {
     fetchMock.mockResolvedValue(response);
     await expect(getPublicProfile("ann")).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("distribution of a public profile", () => {
+  const SET = { mode: "SET", no_transfer: true, no_processing: false, conditions: null };
+
+  test.each([
+    ["a ban", SET],
+    ["only conditions", { ...SET, no_transfer: false, conditions: "Не для рассылок" }],
+  ])("SET with %s is read without unknown fields", async (_name, restrictions) => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        ...PROFILE,
+        distribution: { version: "1", restrictions: { ...restrictions, extra: 1 } },
+      }),
+    );
+
+    expect((await getPublicProfile("ann"))?.distribution).toEqual({ restrictions });
+  });
+
+  test.each<[string, unknown]>([
+    ["missing", undefined],
+    ["null", null],
+    ["without restrictions", {}],
+    ["an unknown mode", { restrictions: { mode: "SOME" } }],
+    ["no mode", { restrictions: { ...SET, mode: undefined } }],
+    ["no_transfer as a string", { restrictions: { ...SET, no_transfer: "true" } }],
+    ["no no_processing", { restrictions: { ...SET, no_processing: undefined } }],
+    ["conditions as a number", { restrictions: { ...SET, conditions: 5 } }],
+    ["SET with nothing set", { restrictions: { ...SET, no_transfer: false } }],
+  ])("%s fails the profile", async (_name, distribution) => {
+    fetchMock.mockResolvedValue(Response.json({ ...PROFILE, distribution }));
+    await expect(getPublicProfile("ann")).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
   });
 });
 

@@ -38,6 +38,7 @@ const PROFILE = {
   github_login: "ann-gh",
   featured: [],
   other: [],
+  distribution: { restrictions: { mode: "NONE" } },
 };
 
 const PROJECT = {
@@ -113,7 +114,8 @@ describe("profile", () => {
 
     expect(html).not.toContain("Локация");
     expect(html).not.toContain("О себе");
-    expect(html).not.toContain("От автора");
+    // Only the mark of «Условия распространения», which is always there.
+    expect(html.match(/От автора/g)).toHaveLength(1);
   });
 
   test.each([

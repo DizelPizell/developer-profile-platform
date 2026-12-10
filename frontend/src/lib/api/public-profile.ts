@@ -2,7 +2,7 @@ import { apiFetch } from "./client";
 import { isMediaPath } from "./config";
 import { ApiError } from "./errors";
 import { type PublicGitHub, readPublicGitHub } from "./github";
-import { CONTACT_TYPES, type ContactType } from "./profile";
+import { CONTACT_TYPES, type ContactType, type Restrictions } from "./profile";
 
 /**
  * A contact of the public profile (ADR-020). EMAIL and PHONE only say that they
@@ -48,6 +48,8 @@ export type PublicProfile = {
   featured: PublicFeaturedProject[];
   /** Newest first (API order). */
   other: PublicProject[];
+  /** The conditions of the consent to distribution (ADR-0030); never missing. */
+  distribution: { restrictions: Restrictions };
 };
 
 export const PUBLIC_PROFILE_TIMEOUT_MS = 5000;
@@ -154,6 +156,31 @@ function readContacts(value: unknown): { contacts: PublicContact[]; fault: strin
   return { contacts, fault: null };
 }
 
+/**
+ * The `distribution` field, stricter than `contacts` and `github`: without conditions
+ * the data may not be shown at all (ч. 10 ст. 10.1), so a wrong shape is null and
+ * fails the whole profile. So does SET with nothing set: it says no condition.
+ */
+function readDistribution(value: unknown): PublicProfile["distribution"] | null {
+  if (!isRecord(value) || !isRecord(value.restrictions)) {
+    return null;
+  }
+  const { mode, no_transfer, no_processing, conditions } = value.restrictions;
+  if (mode === "NONE") {
+    return { restrictions: { mode } };
+  }
+  if (
+    mode !== "SET" ||
+    typeof no_transfer !== "boolean" ||
+    typeof no_processing !== "boolean" ||
+    (conditions !== null && typeof conditions !== "string") ||
+    !(no_transfer || no_processing || conditions)
+  ) {
+    return null;
+  }
+  return { restrictions: { mode, no_transfer, no_processing, conditions } };
+}
+
 /** Copies only the known fields; anything else in the body is dropped. */
 function toPublicProfile(body: unknown): PublicProfile | null {
   if (!isRecord(body)) {
@@ -164,7 +191,8 @@ function toPublicProfile(body: unknown): PublicProfile | null {
   }
   const featured = toList(body.featured, toFeaturedProject);
   const other = toList(body.other, toPublicProject);
-  if (featured === null || other === null) {
+  const distribution = readDistribution(body.distribution);
+  if (featured === null || other === null || distribution === null) {
     return null;
   }
   const { contacts, fault } = readContacts(body.contacts);
@@ -184,6 +212,7 @@ function toPublicProfile(body: unknown): PublicProfile | null {
     // The contract orders them by position; the cards follow position even if not.
     featured: featured.sort((a, b) => a.position - b.position),
     other,
+    distribution,
   };
   for (const field of NULLABLE_FIELDS) {
     const value = body[field];

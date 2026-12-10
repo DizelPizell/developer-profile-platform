@@ -103,6 +103,10 @@ export function DeleteAccountButton({
             Профиль, контакты, проекты и скриншоты удалятся сразу и навсегда. Отменить нельзя.
           </AlertDialogDescription>
           <p className="text-base leading-relaxed text-text-muted">
+            В резервных копиях данные остаются до 30 дней. Записи о принятии соглашения, о согласии
+            на распространение и о его отзыве хранятся 3 года после удаления, без данных профиля.
+          </p>
+          <p className="text-base leading-relaxed text-text-muted">
             Доступ приложения к GitHub отзывается отдельно — в{" "}
             <a href={GITHUB_APPLICATIONS} target="_blank"
               rel="noopener noreferrer"
