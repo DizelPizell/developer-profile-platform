@@ -8,7 +8,7 @@ import type { PublicGitHub } from "@/lib/api";
 import { languageShares, shareText } from "@/lib/github-languages";
 
 // The GitHub block of public project cards (ADR-019, public-cards.png; DESIGN.md,
-// "GitHub on public cards"). Server rendered: the date is a day in UTC, so the server
+// «GitHub на публичных карточках»). Server rendered: the date is a day in UTC, so the server
 // and the reader see the same text. Every value from GitHub is rendered as React text.
 // `pushed_at` is not read and not shown.
 

@@ -1,26 +1,26 @@
-# Domain Model and Use Cases
+# Модель предметной области и сценарии
 
-## Bounded contexts
+## Ограниченные контексты
 
 ### Identity
-GitHub OAuth login (register and login unified), logout, sessions, current user.
+Вход через GitHub OAuth (регистрация и вход объединены), выход, сессии, текущий пользователь.
 
 ### Profile
-Professional profile, slug, publication state, contacts, featured projects. Experience, education and skills come after V1.
+Профессиональный профиль, slug, состояние публикации, контакты, главные проекты. Опыт, образование и навыки — после V1.
 
 ### Projects
-Project lifecycle, context, technologies, screenshots, demo, repository association, showcase.
+Жизненный цикл проекта, контекст, технологии, скриншоты, демо, связь с репозиторием, витрина.
 
 ### GitHub
-Public repository listing, linking, import, synchronization, normalized technical data. Public data only, read with the app's credentials; no user token (ADR-016).
+Список публичных репозиториев, привязка, импорт, синхронизация, нормализованные технические данные. Только публичные данные, читаются учётными данными приложения; токена пользователя нет (ADR-016).
 
 ### Analytics
-Event collection, profile metrics, project metrics and funnel metrics. V1.1, right after the V1 launch.
+Сбор событий, метрики профиля, метрики проектов и метрики воронки. V1.1, сразу после запуска V1.
 
 ### Files
-Screenshot uploads: validation, re-encoding to WebP, files in the media volume, cleanup when a project or a screenshot is deleted (docs/release/v1/adr/0022-media-on-host-volume.md).
+Загрузка скриншотов: проверка, перекодирование в WebP, файлы в томе media, очистка при удалении проекта или скриншота (docs/release/v1/adr/0022-media-on-host-volume.md).
 
-## Main workflow
+## Основной сценарий
 
 ```text
 GitHub OAuth login -> Profile -> Public repository list
@@ -28,7 +28,7 @@ GitHub OAuth login -> Profile -> Public repository list
 -> Featured project -> Publish profile
 ```
 
-## Use cases
+## Сценарии использования
 
 Identity:
 - LoginWithGitHub
@@ -61,24 +61,24 @@ GitHub:
 - UnlinkRepository
 - ImportRepository
 - RequestRepositorySync
-- SynchronizeRepository (worker)
+- SynchronizeRepository (воркер)
 
-ConnectGitHub and DisconnectGitHub are not part of V1: the user grants no repository access (ADR-016).
+ConnectGitHub и DisconnectGitHub в V1 не входят: пользователь не выдаёт доступа к репозиториям (ADR-016).
 
 Analytics (V1.1):
 - TrackEvent
 - GetProfileAnalytics
 - GetProjectAnalytics
 
-## User and session
+## Пользователь и сессия
 
-User fields: `id`, `github_user_id` (unique, stable GitHub numeric id), `github_login` (convenience, not stable), `email` (nullable, not unique), `created_at`.
+Поля пользователя: `id`, `github_user_id` (уникальный, стабильный числовой id GitHub), `github_login` (для удобства, не стабилен), `email` (может быть пустым, не уникален), `created_at`.
 
-One User has exactly one GitHub Account (1:1). In V1 it holds no token: repository data is public and read with the app's credentials (ADR-016-github-access-v1.md). If a token is ever stored, ADR-003-github-token-storage.md applies.
+У одного User ровно один GitHub Account (1:1). В V1 он не хранит токена: данные репозиториев публичные и читаются учётными данными приложения (ADR-016-github-access-v1.md). Если токен когда-нибудь будет храниться, действует ADR-003-github-token-storage.md.
 
-Sessions are stored server-side in `auth_sessions`: `id`, `user_id`, `token_hash` (unique), `created_at`, `expires_at`. The session cookie contains a random opaque token; only its hash is stored. See ADR-012-github-oauth-only-authentication.md.
+Сессии хранятся на сервере в `auth_sessions`: `id`, `user_id`, `token_hash` (уникален), `created_at`, `expires_at`. Cookie сессии содержит случайный непрозрачный токен; хранится только его хеш. См. ADR-012-github-oauth-only-authentication.md.
 
-## GitHub sync
+## Синхронизация GitHub
 
 ```text
 NOT_SYNCED -> QUEUED -> SYNCING -> SYNCED
@@ -87,59 +87,59 @@ NOT_SYNCED -> QUEUED -> SYNCING -> SYNCED
                             retryable failure -> QUEUED (with scheduled_at backoff)
 ```
 
-Synchronization is asynchronous and must be idempotent. It does not use Kafka, Outbox or Redis in V1 — see ADR-008-no-kafka-outbox-v1.md. The worker is a separate process that claims jobs via PostgreSQL polling and `SELECT ... FOR UPDATE SKIP LOCKED` — see ADR-009-github-sync-worker-execution-model.md. Within this lifecycle, `FAILED` is only ever a terminal state (attempts exhausted); a retryable failure transitions the same row directly back to `QUEUED` with a future `scheduled_at`, never resting in `FAILED` while retries remain.
+Синхронизация асинхронна и должна быть идемпотентной. В V1 она не использует Kafka, Outbox и Redis — см. ADR-008-no-kafka-outbox-v1.md. Воркер — отдельный процесс, который забирает задания опросом PostgreSQL и `SELECT ... FOR UPDATE SKIP LOCKED` — см. ADR-009-github-sync-worker-execution-model.md. В этом жизненном цикле `FAILED` — только конечное состояние (попытки исчерпаны); повторяемый сбой переводит ту же строку сразу обратно в `QUEUED` с будущим `scheduled_at` и никогда не оставляет её в `FAILED`, пока попытки остаются.
 
-Persisted on `github_sync_jobs` — the single source of truth for job status, never duplicated on `github_repositories`: `status`, `attempt_count`, `scheduled_at`, `last_error`, timestamps.
+Хранится в `github_sync_jobs` — единственном источнике истины для статуса задания, который никогда не дублируется в `github_repositories`: `status`, `attempt_count`, `scheduled_at`, `last_error`, временные метки.
 
-Per-category freshness is tracked separately in `github_sync_category_status` — one row per `(github_repository_id, category)`: `last_success_at`, `last_error`, `last_error_at`. See ADR-011-partial-sync-success.md.
+Свежесть по категориям отслеживается отдельно в `github_sync_category_status` — строка на `(github_repository_id, category)`: `last_success_at`, `last_error`, `last_error_at`. См. ADR-011-partial-sync-success.md.
 
-Jobs are created on link and import, by a manual sync (at most every 10 minutes per repository) and every 24 hours by the worker for repositories linked to a `PUBLISHED` project. A rate-limit answer is not a failure: the job waits for the limit's reset without using an attempt, and the worker claims nothing until then. Two 404s in a row mark the repository unavailable (`github_repositories.unavailable_since`, a repository fact, not sync status). The cabinet project response carries `github.sync`; there is no separate status endpoint. See ADR-018-github-sync-v1.md.
+Задания создаются при привязке и импорте, ручной синхронизацией (не чаще раза в 10 минут на репозиторий) и каждые 24 часа воркером для репозиториев, привязанных к проекту `PUBLISHED`. Ответ об ограничении запросов — не сбой: задание ждёт сброса лимита, не тратя попытку, а воркер до этого ничего не забирает. Два 404 подряд помечают репозиторий недоступным (`github_repositories.unavailable_since` — факт о репозитории, а не статус синхронизации). Ответ проекта в кабинете несёт `github.sync`; отдельной ручки статуса нет. См. ADR-018-github-sync-v1.md.
 
-External GitHub identifiers are unique.
+Внешние идентификаторы GitHub уникальны.
 
-## Repository link
+## Привязка репозитория
 
-A project links at most one repository; a repository is shared and may be linked by projects of several users. A link records the developer's relation to the repository from GitHub data: `OWNER` (the repository owner's id is the user's `github_user_id`), `CONTRIBUTOR` (the user is in the contributor list) or `NONE` (found by a later sync). Linking is refused unless the relation is `OWNER` or `CONTRIBUTOR`. With `NONE` or an unavailable repository the link stays, and the GitHub data is hidden publicly. See ADR-017-repository-linking-and-import.md and ADR-019-public-github-data.md.
+Проект привязывает не больше одного репозитория; репозиторий общий, и его могут привязать проекты нескольких пользователей. Привязка записывает связь разработчика с репозиторием по данным GitHub: `OWNER` (id владельца репозитория — это `github_user_id` пользователя), `CONTRIBUTOR` (пользователь в списке контрибьюторов) или `NONE` (найдено более поздней синхронизацией). Привязка отклоняется, если связь не `OWNER` и не `CONTRIBUTOR`. При `NONE` или недоступном репозитории привязка остаётся, а данные GitHub скрываются публично. См. ADR-017-repository-linking-and-import.md и ADR-019-public-github-data.md.
 
-## GitHub Evidence categories
+## Категории GitHub Evidence
 
-V1 synchronizes only repository metadata and programming languages (ADR-018-github-sync-v1.md). The other categories are deferred, not rejected; the table gives the classification they keep when they return (ADR-011).
+V1 синхронизирует только метаданные репозитория и языки программирования (ADR-018-github-sync-v1.md). Остальные категории отложены, а не отклонены; таблица даёт классификацию, которую они сохранят, когда вернутся (ADR-011).
 
-| Category | In V1 | Classification | Failure behaviour |
+| Категория | В V1 | Классификация | Поведение при сбое |
 |---|---|---|---|
-| Repository metadata | Yes | Mandatory | Job retry → FAILED |
-| Programming languages | Yes | Mandatory | Job retry → FAILED |
-| README | Deferred | Mandatory | Job retry → FAILED |
-| File tree metadata | Deferred | Mandatory | Job retry → FAILED |
-| Contributors | Deferred (the list is read only for the relation, not stored) | Optional | Tolerated; existing data preserved; job may still reach SYNCED |
-| Commits | Deferred | Optional (history, not snapshot) | Tolerated; existing commits preserved (append-only, ADR-010); job may still reach SYNCED |
+| Метаданные репозитория | Да | Обязательная | Повтор задания → FAILED |
+| Языки программирования | Да | Обязательная | Повтор задания → FAILED |
+| README | Отложено | Обязательная | Повтор задания → FAILED |
+| Метаданные дерева файлов | Отложено | Обязательная | Повтор задания → FAILED |
+| Контрибьюторы | Отложено (список читается только для связи, не хранится) | Необязательная | Допускается; существующие данные сохраняются; задание всё равно может дойти до SYNCED |
+| Коммиты | Отложено | Необязательная (история, не снимок) | Допускается; существующие коммиты сохраняются (только добавление, ADR-010); задание всё равно может дойти до SYNCED |
 
-Each successfully fetched category (snapshot or history) is committed in its own short transaction. No single transaction covers the entire job. See ADR-011-partial-sync-success.md.
+Каждая успешно полученная категория (снимок или история) фиксируется в своей короткой транзакции. Ни одна транзакция не покрывает всё задание. См. ADR-011-partial-sync-success.md.
 
-## GitHub Evidence storage shape
+## Форма хранения GitHub Evidence
 
-- **Repository metadata**: columns on `github_repositories` (field list: ADR-017).
-- **README** (deferred): TEXT column on `github_repositories`, replaced wholesale (ADR-011).
-- **Languages**: JSONB column on `github_repositories`, replaced wholesale.
-- **File tree** (deferred): JSONB column on `github_repositories`, replaced wholesale on each successful fetch. Configurable entry limit; truncation is a final outcome, not a retry trigger — see ADR-011-partial-sync-success.md.
-- **Contributors** (deferred): separate table `github_contributors` (snapshot, upsert + delete missing per successful fetch).
-- **Commits** (deferred): separate table `github_commits` (history, append-only, `ON CONFLICT DO NOTHING`).
+- **Метаданные репозитория**: столбцы `github_repositories` (список полей: ADR-017).
+- **README** (отложено): столбец TEXT в `github_repositories`, заменяется целиком (ADR-011).
+- **Языки**: столбец JSONB в `github_repositories`, заменяется целиком.
+- **Дерево файлов** (отложено): столбец JSONB в `github_repositories`, заменяется целиком при каждом успешном получении. Лимит записей настраивается; усечение — окончательный результат, а не повод для повтора — см. ADR-011-partial-sync-success.md.
+- **Контрибьюторы** (отложено): отдельная таблица `github_contributors` (снимок, upsert + удаление отсутствующих при каждом успешном получении).
+- **Коммиты** (отложено): отдельная таблица `github_commits` (история, только добавление, `ON CONFLICT DO NOTHING`).
 
-Full evidence scope, of which V1 keeps metadata and languages (ADR-018): repository metadata, README, languages, file tree metadata (`path`, `type`, `sha`, `size`, no content), contributors, commits (up to 100 most recent per sync run). Dependencies, Pull Requests, Releases and CI/CD are not part of the required V1 scope; file content is not stored in V1. See ADR-010-github-evidence-data-model-v1.md and ADR-011-partial-sync-success.md.
+Полный объём доказательств, из которого V1 оставляет метаданные и языки (ADR-018): метаданные репозитория, README, языки, метаданные дерева файлов (`path`, `type`, `sha`, `size`, без содержимого), контрибьюторы, коммиты (до 100 последних за запуск синхронизации). Зависимости, Pull Request, релизы и CI/CD не входят в обязательный объём V1; содержимое файлов в V1 не хранится. См. ADR-010-github-evidence-data-model-v1.md и ADR-011-partial-sync-success.md.
 
-## Project import
+## Импорт проекта
 
-Importing a repository creates an Imported Project: a `DRAFT` + `PRIVATE` project whose title is the repository name, with every other field empty, linked to the repository. The developer enriches it with role, contribution, description and other context. GitHub's own data stays in the GitHub block and is not copied into project fields (ADR-017).
+Импорт репозитория создаёт Imported Project: проект `DRAFT` + `PRIVATE` с названием репозитория, все остальные поля пусты, привязан к репозиторию. Разработчик дополняет его ролью, вкладом, описанием и другим контекстом. Собственные данные GitHub остаются в блоке GitHub и не копируются в поля проекта (ADR-017).
 
-Role and contribution are plain fields on the Project (`projects.role`, `projects.contribution`), not a separate entity — see ADR-004-project-contribution.md.
+Роль и вклад — простые поля Project (`projects.role`, `projects.contribution`), а не отдельная сущность — см. ADR-004-project-contribution.md.
 
-## Project ownership
+## Владение проектом
 
-A Project belongs to one User (`projects.owner_id`). A user has at most 50 projects (`PROJECT_LIMIT_REACHED`). A project of another user is indistinguishable from a missing one (same 404). See ADR-015-project-model.md.
+Project принадлежит одному User (`projects.owner_id`). У пользователя не больше 50 проектов (`PROJECT_LIMIT_REACHED`). Проект другого пользователя неотличим от отсутствующего (тот же 404). См. ADR-015-project-model.md.
 
-## Project lifecycle and visibility
+## Жизненный цикл и видимость проекта
 
-Project lifecycle:
+Жизненный цикл проекта:
 
 ```text
 DRAFT -> PUBLISHED -> ARCHIVED
@@ -147,69 +147,69 @@ DRAFT -> PUBLISHED -> ARCHIVED
             +-- publish --+
 ```
 
-Project visibility (a separate concept from lifecycle):
+Видимость проекта (отдельное понятие от жизненного цикла):
 
 ```text
 PUBLIC
 PRIVATE
 ```
 
-Lifecycle describes preparation/publication state. Visibility describes whether a published project is publicly exposed. See ADR-005-project-lifecycle-and-visibility.md.
+Жизненный цикл описывает состояние подготовки и публикации. Видимость описывает, открыт ли опубликованный проект публично. См. ADR-005-project-lifecycle-and-visibility.md.
 
-Allowed combinations (ADR-015-project-model.md); any other is rejected in the domain layer and by a database CHECK:
+Допустимые сочетания (ADR-015-project-model.md); любое другое отклоняется в доменном слое и CHECK в базе:
 
-| Lifecycle | Visibility |
+| Жизненный цикл | Видимость |
 |---|---|
 | DRAFT | PRIVATE |
 | PUBLISHED | PUBLIC |
 | PUBLISHED | PRIVATE |
 | ARCHIVED | PRIVATE |
 
-Transitions (idempotent):
+Переходы (идемпотентны):
 
-- **PublishProject**: DRAFT or ARCHIVED → PUBLISHED + PUBLIC, after the completeness check. Already PUBLISHED: no change.
-- **ArchiveProject**: PUBLISHED → ARCHIVED + PRIVATE. Already ARCHIVED: no change. DRAFT: `PROJECT_TRANSITION_INVALID`.
-- **ChangeProjectVisibility**: only while PUBLISHED; otherwise `PROJECT_TRANSITION_INVALID`.
+- **PublishProject**: DRAFT или ARCHIVED → PUBLISHED + PUBLIC, после проверки заполненности. Уже PUBLISHED: без изменений.
+- **ArchiveProject**: PUBLISHED → ARCHIVED + PRIVATE. Уже ARCHIVED: без изменений. DRAFT: `PROJECT_TRANSITION_INVALID`.
+- **ChangeProjectVisibility**: только пока PUBLISHED; иначе `PROJECT_TRANSITION_INVALID`.
 
-There is no transition back to DRAFT in Phase 3.
+Перехода обратно в DRAFT в фазе 3 нет.
 
-A project is public only when it is PUBLISHED + PUBLIC and its owner's profile is PUBLISHED. Unpublishing the profile hides its projects without changing their states or featured positions.
+Проект публичен, только когда он PUBLISHED + PUBLIC и профиль его владельца PUBLISHED. Снятие профиля с публикации скрывает его проекты, не меняя их состояний и позиций в главных.
 
-## Project fields and technologies
+## Поля проекта и технологии
 
-Phase 3 fields (plain text, all optional while DRAFT): `title`, `summary` (short description), `description` (full description), `problem`, `results`, `role`, `contribution`. Technologies are a shared catalogue; a project has 0–20 of them in the developer's order, names compared ignoring case. See ADR-015-project-model.md.
+Поля фазы 3 (простой текст, все необязательны, пока DRAFT): `title`, `summary` (краткое описание), `description` (полное описание), `problem`, `results`, `role`, `contribution`. Технологии — общий каталог; у проекта их 0–20 в порядке разработчика, названия сравниваются без учёта регистра. См. ADR-015-project-model.md.
 
-## Featured projects
+## Главные проекты
 
-A featured project is a Project Showcase record: the project, its owner's profile and a position 1..3 without gaps. At most three per profile, enforced by the database. Only a PUBLISHED + PUBLIC project can be featured (`PROJECT_NOT_FEATURABLE`); a fourth gives `FEATURED_LIMIT_REACHED`. Archiving, hiding or deleting a project removes it from featured projects and closes the gap. ReorderFeaturedProjects takes the complete featured set in the new order (`FEATURED_ORDER_MISMATCH` otherwise). See ADR-015-project-model.md.
+Главный проект — запись Project Showcase: проект, профиль его владельца и позиция 1..3 без пропусков. Не больше трёх на профиль, это обеспечивает база. Главным можно сделать только проект PUBLISHED + PUBLIC (`PROJECT_NOT_FEATURABLE`); четвёртый даёт `FEATURED_LIMIT_REACHED`. Архивация, скрытие или удаление проекта убирает его из главных и закрывает пропуск. ReorderFeaturedProjects принимает весь набор главных в новом порядке (иначе `FEATURED_ORDER_MISMATCH`). См. ADR-015-project-model.md.
 
-## Profile lifecycle
+## Жизненный цикл профиля
 
 ```text
 PRIVATE <-> PUBLISHED
 ```
 
-Unpublishing a profile returns it to PRIVATE. There is no separate UNPUBLISHED state. See ADR-005-project-lifecycle-and-visibility.md.
+Снятие профиля с публикации возвращает его в PRIVATE. Отдельного состояния UNPUBLISHED нет. См. ADR-005-project-lifecycle-and-visibility.md.
 
-## Profile fields and publication
+## Поля профиля и публикация
 
-Developer-provided fields: `display_name`, `headline`, `bio` (plain text), `location` — all optional while the profile is PRIVATE. `avatar_url` and `github_login` are GitHub data. The slug cannot be changed in V1.
+Поля, которые заполняет разработчик: `display_name`, `headline`, `bio` (простой текст), `location` — все необязательны, пока профиль PRIVATE. `avatar_url` и `github_login` — данные GitHub. Slug в V1 изменить нельзя.
 
-Publish validation (PRIVATE → PUBLISHED): `display_name` and `headline` must be non-empty; otherwise `PROFILE_INCOMPLETE`. A published profile cannot clear either field. Publish and unpublish are idempotent.
+Проверка при публикации (PRIVATE → PUBLISHED): `display_name` и `headline` должны быть непустыми; иначе `PROFILE_INCOMPLETE`. У опубликованного профиля ни одно из этих полей нельзя очистить. Публикация и снятие с публикации идемпотентны.
 
-A public profile is visible only while PUBLISHED. Private, missing and malformed slugs are indistinguishable (same 404). See ADR-013-profile-editing-and-origin-check.md.
+Публичный профиль виден, только пока он PUBLISHED. Закрытый, отсутствующий и неверный slug неотличимы (тот же 404). См. ADR-013-profile-editing-and-origin-check.md.
 
-Contacts belong to the Profile aggregate: one each of `EMAIL`, `TELEGRAM`, `LINKEDIN` and `PHONE`, up to 3 of `OTHER`, at most 7 in all. They are developer-provided and are not `users.email`, which is never published. See ADR-020-developer-contacts.md.
+Контакты принадлежат агрегату Profile: по одному `EMAIL`, `TELEGRAM`, `LINKEDIN` и `PHONE`, до 3 `OTHER`, всего не больше 7. Их указывает разработчик, и это не `users.email`, который никогда не публикуется. См. ADR-020-developer-contacts.md.
 
-## Publish validation
+## Проверка при публикации
 
-Minimum, to move a project from DRAFT or ARCHIVED to PUBLISHED:
-- title
-- summary (the short description)
-- role
-- contribution
-- at least one technology
+Минимум, чтобы перевести проект из DRAFT или ARCHIVED в PUBLISHED:
+- название (title)
+- краткое описание (summary)
+- роль (role)
+- вклад (contribution)
+- хотя бы одна технология
 
-`description` (the full description), `problem` and `results` are optional. Demo, GitHub and screenshots are optional. Otherwise `PROJECT_INCOMPLETE` with the missing fields.
+`description` (полное описание), `problem` и `results` необязательны. Демо, GitHub и скриншоты необязательны. Иначе — `PROJECT_INCOMPLETE` с незаполненными полями.
 
-A PUBLISHED project cannot lose a required field through an update (same error). Publishing always makes the project PUBLIC; visibility is changed afterwards and is not part of publish validation. See ADR-015-project-model.md.
+Опубликованный проект не может потерять обязательное поле при обновлении (та же ошибка). Публикация всегда делает проект PUBLIC; видимость меняется после и в проверку при публикации не входит. См. ADR-015-project-model.md.

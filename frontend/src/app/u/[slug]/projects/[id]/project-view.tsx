@@ -11,7 +11,7 @@ import { AuthorMark, PublicHeader } from "../../public-parts";
 const PANEL = "bg-panel px-6 py-6 shadow-panel sm:px-8 sm:py-8";
 const SHOT_IMAGE = "h-auto w-full border-4 border-outline bg-bg";
 
-// The public project page per project-page.png (DESIGN.md, "Public project page"):
+// The public project page per project-page.png (DESIGN.md, «Публичная страница проекта»):
 // the demo first, then the screenshots, the developer's texts and the GitHub data.
 // Server rendered; the only client JavaScript is the analytics tracker. Every value
 // is React text.

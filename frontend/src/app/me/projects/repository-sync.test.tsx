@@ -5,8 +5,8 @@ import type { GitHubSync, ProjectGitHub, ProjectResponse } from "@/lib/api";
 
 import { ProjectEditScreen } from "./project-edit-screen";
 
-// The sync state of the repository block (DESIGN.md, "Sync status, languages and
-// «Обновить данные»"): the message, «Обновить данные» with its pause and errors.
+// The sync state of the repository block (DESIGN.md, «Статус синхронизации,
+// языки и «Обновить данные»»): the message, «Обновить данные» with its pause and errors.
 
 const { replace, router } = vi.hoisted(() => {
   const replace = vi.fn();

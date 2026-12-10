@@ -246,7 +246,7 @@ export type PublicProjectPage = {
   contribution: string;
   /** In the developer's order. */
   technologies: string[];
-  /** An http or https URL; anything else is null (DESIGN.md, «Demo block»). */
+  /** An http or https URL; anything else is null (DESIGN.md, «Блок демо»). */
   demo_url: string | null;
   /** In the developer's order, without the ones that fail the check. */
   screenshots: PublicScreenshot[];

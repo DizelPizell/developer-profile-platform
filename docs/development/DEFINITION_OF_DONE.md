@@ -1,52 +1,52 @@
 # Definition of Done
 
-A feature is not Done because it works locally.
+Фича не готова только потому, что работает локально.
 
-## Functional
-- requirements understood
-- business rules implemented
-- validation implemented
-- expected errors handled
-- ownership/privacy checked
+## Функциональность
+- требования поняты
+- бизнес-правила реализованы
+- валидация реализована
+- ожидаемые ошибки обработаны
+- владение и приватность проверены
 
-## Code quality
-- follows project structure
-- no unnecessary abstraction
-- no duplicated business logic
-- clear naming
-- no hardcoded secrets
+## Качество кода
+- следует структуре проекта
+- нет лишних абстракций
+- нет дублирования бизнес-логики
+- понятные имена
+- нет секретов в коде
 
-## Tests
-- unit tests for important business rules
-- integration tests for relevant API/database behavior
-- E2E test for important user flows when applicable
+## Тесты
+- unit-тесты для важных бизнес-правил
+- интеграционные тесты для значимого поведения API и базы
+- E2E-тест для важных пользовательских сценариев, где это применимо
 
 ## API
-- request schema defined
-- response schema defined
-- correct HTTP status codes
-- OpenAPI updated
+- схема запроса определена
+- схема ответа определена
+- правильные HTTP-коды статуса
+- OpenAPI обновлён
 
-## Security
-- authentication checked
-- authorization checked
-- sensitive data protected
-- no secrets in logs
-- CSRF handled where applicable
+## Безопасность
+- аутентификация проверена
+- авторизация проверена
+- чувствительные данные защищены
+- нет секретов в логах
+- CSRF обработан, где это применимо
 
-## Documentation
-- docs updated when behavior/architecture changes
-- ADR added for significant architectural decisions
+## Документация
+- документация обновлена, когда меняются поведение или архитектура
+- для значимых архитектурных решений добавлен ADR
 
 ## Git
-- changes logically grouped
+- изменения логически сгруппированы
 - Conventional Commit
-- reviewable history
+- история удобна для ревью
 
-## Review questions
-1. What could break?
-2. What happens with invalid input?
-3. Can another user access this resource?
-4. What happens if an external service fails?
-5. Does this add unnecessary infrastructure?
-6. Is the decision documented?
+## Вопросы для ревью
+1. Что может сломаться?
+2. Что будет с неверным вводом?
+3. Может ли другой пользователь получить доступ к этому ресурсу?
+4. Что будет, если внешний сервис упадёт?
+5. Не добавляет ли это лишней инфраструктуры?
+6. Записано ли решение?

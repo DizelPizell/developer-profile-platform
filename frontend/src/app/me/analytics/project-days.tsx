@@ -16,7 +16,7 @@ import {
 
 import { dayMonth } from "./dates";
 
-// One project by UTC day, opened under its row (DESIGN.md, "Analytics"). The chart
+// One project by UTC day, opened under its row (DESIGN.md, «Аналитика»). The chart
 // shows one series, the views; the clicks are numbers and in «Таблица по дням»,
 // which is also the keyboard and screen reader version of the chart.
 
