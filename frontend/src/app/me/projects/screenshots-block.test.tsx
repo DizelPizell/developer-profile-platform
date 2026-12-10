@@ -52,6 +52,7 @@ const PROFILE = {
   avatar_url: null,
   github_login: "ann-gh",
   contacts: [],
+  distribution: null,
 };
 
 const list = (...items: Screenshot[]) => Response.json({ items });
@@ -134,8 +135,9 @@ describe("the public page link", () => {
   const published = { status: "PUBLISHED" as const, visibility: "PUBLIC" as const };
 
   async function renderWith(project: Partial<ProjectResponse>, profileStatus: string) {
+    const distribution = profileStatus === "PUBLISHED" ? { categories: ["PROJECTS"] } : null;
     routes({
-      "GET /profile": [Response.json({ ...PROFILE, status: profileStatus })],
+      "GET /profile": [Response.json({ ...PROFILE, status: profileStatus, distribution })],
       [`GET /projects/${ID}`]: [Response.json({ ...PROJECT, ...project })],
     });
     render(<ProjectEditScreen projectId={ID} />);
@@ -162,6 +164,26 @@ describe("the public page link", () => {
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Открыть публичную страницу" })).toBeNull();
   });
+});
+
+test("a consent without projects is named instead of the link", async () => {
+  routes({
+    "GET /profile": [
+      Response.json({ ...PROFILE, status: "PUBLISHED", distribution: { categories: ["BIO"] } }),
+    ],
+    [`GET /projects/${ID}`]: [
+      Response.json({ ...PROJECT, status: "PUBLISHED", visibility: "PUBLIC" }),
+    ],
+  });
+  render(<ProjectEditScreen projectId={ID} />);
+
+  expect(
+    await screen.findByText(/^Страница не открывается: в согласии на распространение нет/),
+  ).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Изменить согласие" }).getAttribute("href")).toBe(
+    "/me#consent",
+  );
+  expect(screen.queryByRole("link", { name: "Открыть публичную страницу" })).toBeNull();
 });
 
 describe("states", () => {

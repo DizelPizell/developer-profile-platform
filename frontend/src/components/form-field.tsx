@@ -1,6 +1,7 @@
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import type { ReactNode } from "react";
 
 // A labelled text field with a hint, a character counter and an error line
 // (DESIGN.md, cabinet). maxLength mirrors the API limit; the API stays the
@@ -8,6 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 export function FormField({
   id,
   label,
+  badge,
   required = false,
   hint,
   placeholder,
@@ -22,9 +24,11 @@ export function FormField({
 }: {
   id: string;
   label: string;
+  /** Next to the label, not part of the field's name. */
+  badge?: ReactNode;
   /** Marks the label with "*"; the field itself is not required for saving. */
   required?: boolean;
-  hint: string;
+  hint: ReactNode;
   placeholder?: string;
   value: string;
   maxLength: number;
@@ -55,17 +59,20 @@ export function FormField({
 
   return (
     <div className="flex flex-col gap-2">
-      <Label htmlFor={id} className="uppercase">
-        {label}
-        {required && <span aria-hidden="true">*</span>}
-      </Label>
+      <div className="flex flex-wrap items-center gap-2">
+        <Label htmlFor={id} className="uppercase">
+          {label}
+          {required && <span aria-hidden="true">*</span>}
+        </Label>
+        {badge}
+      </div>
       {multiline ? (
         <Textarea {...control} rows={6} onChange={(event) => onChange(event.target.value)} />
       ) : (
         <Input {...control} type="text" onChange={(event) => onChange(event.target.value)} />
       )}
       <div className="flex justify-between gap-4 text-sm text-text-muted">
-        <p id={hintId}>{hint}</p>
+        <p id={hintId} className="min-w-0">{hint}</p>
         {counter && (
           <p id={countId} className="shrink-0 tabular-nums">
             {value.length} / {maxLength}

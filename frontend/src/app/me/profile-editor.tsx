@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { FormField } from "@/components/form-field";
 import { RequestErrorAlert } from "@/components/request-error";
@@ -9,20 +9,22 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   ApiError,
+  isWithheld,
   missingProfileFields,
   PROFILE_FIELD_MAX_LENGTH,
   PROFILE_FIELDS,
   profileContactErrors,
   profileFieldErrors,
-  publishProfile,
-  unpublishProfile,
   updateProfile,
+  type ConsentCategory,
   type OwnProfileResponse,
   type ProfileField,
   type ProfileStatus,
   type ProfileUpdate,
 } from "@/lib/api";
 
+import { ConsentBlock } from "./consent-block";
+import { ConsentDialog } from "./consent-dialog";
 import {
   buildContacts,
   ContactsBlock,
@@ -30,6 +32,7 @@ import {
   contactsForm,
   type ContactErrors,
 } from "./profile-contacts";
+import { WithheldBadge } from "./withheld";
 
 // Texts from the cabinet mockup (DESIGN.md).
 const FIELDS: Record<
@@ -37,8 +40,8 @@ const FIELDS: Record<
   { label: string; hint: string; placeholder: string; required?: boolean }
 > = {
   display_name: {
-    label: "Имя",
-    hint: "Обязательно для публикации",
+    label: "Отображаемое имя",
+    hint: "Обязательно для публикации. Можно указать псевдоним",
     placeholder: "Как вас называть",
     required: true,
   },
@@ -57,7 +60,13 @@ const FIELDS: Record<
 };
 
 type Values = Record<ProfileField, string>;
-type Action = "save" | "publish" | "unpublish";
+type Action = "save" | "publish";
+
+/** The optional fields; the required ones are in every consent. */
+const FIELD_CATEGORY: Partial<Record<ProfileField, ConsentCategory>> = {
+  bio: "BIO",
+  location: "LOCATION",
+};
 
 function toValues(profile: OwnProfileResponse): Values {
   return {
@@ -89,17 +98,25 @@ function fieldErrorMessage(field: ProfileField, type: string): string {
   return "Некорректное значение.";
 }
 
-/** «Имя» и «Заголовок» */
+/** «Отображаемое имя» и «Заголовок» */
 function fieldList(fields: ProfileField[]): string {
   const names = fields.map((field) => `«${FIELDS[field].label}»`);
   return names.length > 1 ? `${names.slice(0, -1).join(", ")} и ${names.at(-1)}` : names[0];
 }
 
-export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileResponse }) {
+export function ProfileEditor({
+  initialProfile,
+  consentVersion,
+  consentText,
+}: {
+  initialProfile: OwnProfileResponse;
+  consentVersion: string;
+  consentText: ReactNode;
+}) {
   const router = useRouter();
   const [saved, setSaved] = useState(initialProfile);
   const [values, setValues] = useState(() => toValues(initialProfile));
-  const [pending, setPending] = useState<Action | null>(null);
+  const [pending, setPending] = useState(false);
   // Blocks a second request before the disabled state reaches the DOM.
   const inFlight = useRef(false);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<ProfileField, string>>>({});
@@ -108,6 +125,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
   );
   const [requestError, setRequestError] = useState<unknown>(null);
   const [savedNotice, setSavedNotice] = useState(false);
+  const [consentOpen, setConsentOpen] = useState(false);
   const [contacts, setContacts] = useState(() => contactsForm(initialProfile.contacts));
   const [contactErrors, setContactErrors] = useState<ContactErrors>({});
 
@@ -119,33 +137,36 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
     update.contacts = built.list;
   }
   const dirty = Object.keys(update).length > 0;
-  const busy = pending !== null;
+  const busy = pending;
   const published = saved.status === "PUBLISHED";
+  // A profile published before the consents has none and is not shown to anyone.
+  const needsConsent = !published || saved.distribution === null;
 
-  async function run(
-    action: Action,
-    call: () => Promise<OwnProfileResponse>,
-    { keepEdits }: { keepEdits: boolean },
-  ) {
-    if (inFlight.current) {
-      return;
-    }
-    inFlight.current = true;
-    setPending(action);
+  function clearMessages() {
     setFieldErrors({});
     setContactErrors({});
     setIncomplete(null);
     setRequestError(null);
     setSavedNotice(false);
+  }
+
+  /** The server normalizes values (trim, blank → null); show what it stored. */
+  function showStored(profile: OwnProfileResponse) {
+    setSaved(profile);
+    setValues(toValues(profile));
+    setContacts(contactsForm(profile.contacts));
+  }
+
+  async function save() {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
+    setPending(true);
+    clearMessages();
     try {
-      const profile = await call();
-      setSaved(profile);
-      if (!keepEdits) {
-        // The server normalizes values (trim, blank → null); show what it stored.
-        setValues(toValues(profile));
-        setContacts(contactsForm(profile.contacts));
-      }
-      setSavedNotice(action === "save");
+      showStored(await updateProfile(update));
+      setSavedNotice(true);
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         router.replace("/login");
@@ -156,7 +177,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
       // The keys of the list this request sent: the form cannot change during it.
       const perContact = contactErrorTexts(profileContactErrors(error).items, built.keys);
       if (missing.length > 0) {
-        setIncomplete({ action, fields: missing });
+        setIncomplete({ action: "save", fields: missing });
       } else if (perField.length > 0 || Object.keys(perContact).length > 0) {
         setFieldErrors(
           Object.fromEntries(perField.map(([field, type]) => [field, fieldErrorMessage(field, type)])),
@@ -167,15 +188,46 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
       }
     } finally {
       inFlight.current = false;
-      setPending(null);
+      setPending(false);
     }
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (dirty) {
-      void run("save", () => updateProfile(update), { keepEdits: false });
+      void save();
     }
+  }
+
+  /** «Опубликовать» and «Изменить согласие»: the dialog sends the request. */
+  function openConsent() {
+    clearMessages();
+    const missing = PROFILE_FIELDS.filter((name) => FIELDS[name].required && !saved[name]);
+    if (missing.length > 0) {
+      setIncomplete({ action: "publish", fields: missing });
+    } else {
+      setConsentOpen(true);
+    }
+  }
+
+  function withheldHint(category: ConsentCategory | undefined): ReactNode {
+    if (category === undefined || !isWithheld(saved, category)) {
+      return null;
+    }
+    return (
+      <>
+        Нет в согласии на распространение.{" "}
+        <button
+          type="button"
+          // The consent is about the stored data, as for «Опубликовать».
+          disabled={dirty || busy}
+          onClick={openConsent}
+          className="cursor-pointer underline underline-offset-4 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          Изменить согласие
+        </button>
+      </>
+    );
   }
 
   function handleChange(field: ProfileField, value: string) {
@@ -185,12 +237,14 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
 
   function field(name: ProfileField, multiline = false) {
     const text = FIELDS[name];
+    const withheld = withheldHint(FIELD_CATEGORY[name]);
     return (
       <FormField
         id={`profile-${name}`}
         label={text.label}
+        badge={withheld && <WithheldBadge />}
         required={text.required}
-        hint={text.hint}
+        hint={withheld ?? text.hint}
         placeholder={text.placeholder}
         value={values[name]}
         maxLength={PROFILE_FIELD_MAX_LENGTH[name]}
@@ -251,6 +305,7 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
           form={contacts}
           saved={saved.contacts}
           published={published}
+          withheldHint={withheldHint}
           errors={contactErrors}
           readOnly={busy}
           onChange={(form, rowsChanged) => {
@@ -268,39 +323,50 @@ export function ProfileEditor({ initialProfile }: { initialProfile: OwnProfileRe
             <Button type="submit" disabled={!dirty || busy}>
               Сохранить
             </Button>
-            <Button
-              type="button"
-              variant="label"
-              disabled={published || dirty || busy}
-              onClick={() => void run("publish", publishProfile, { keepEdits: false })}
-            >
-              Опубликовать
-            </Button>
-            <Button
-              type="button"
-              variant="secondary"
-              disabled={!published || busy}
-              // Unpublish does not use the form, so unsaved edits stay in it.
-              onClick={() => void run("unpublish", unpublishProfile, { keepEdits: true })}
-            >
-              Скрыть
-            </Button>
+            {needsConsent && (
+              <Button type="button" variant="label" disabled={dirty || busy} onClick={openConsent}>
+                Опубликовать
+              </Button>
+            )}
             <p role="status" className="text-lg text-success">
               {savedNotice ? "Сохранено" : ""}
             </p>
           </div>
-          {!published && dirty && (
+          {needsConsent && dirty && (
             <p className="text-sm text-text-muted">
               Сохраните изменения, чтобы опубликовать профиль.
             </p>
           )}
-          {!published && (
-            <p className="text-sm text-text-muted">
-              «Скрыть» доступно, когда профиль опубликован.
-            </p>
-          )}
         </div>
       </form>
+
+      <ConsentBlock
+        profile={saved}
+        dirty={dirty}
+        disabled={busy}
+        onChange={openConsent}
+        onRevoked={(profile) => {
+          // The withdrawal does not use the form, so unsaved edits stay in it.
+          clearMessages();
+          setSaved(profile);
+        }}
+      />
+      {consentOpen && (
+        <ConsentDialog
+          profile={saved}
+          version={consentVersion}
+          text={consentText}
+          onClose={() => setConsentOpen(false)}
+          onGranted={(profile) => {
+            setConsentOpen(false);
+            showStored(profile);
+          }}
+          onIncomplete={(fields) => {
+            setConsentOpen(false);
+            setIncomplete({ action: "publish", fields });
+          }}
+        />
+      )}
     </>
   );
 }

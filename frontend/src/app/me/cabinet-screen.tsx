@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import { ApiError, getProfile, type OwnProfileResponse } from "@/lib/api";
 
@@ -14,7 +14,14 @@ type Loaded =
   | { status: "ready"; profile: OwnProfileResponse }
   | { status: "error"; error: unknown };
 
-export function CabinetScreen() {
+export function CabinetScreen({
+  consentVersion,
+  consentText,
+}: {
+  /** The current text of the consent to distribution, rendered on the server. */
+  consentVersion: string;
+  consentText: ReactNode;
+}) {
   const router = useRouter();
   const [attempt, setAttempt] = useState(0);
   const [loaded, setLoaded] = useState<Loaded>({ status: "loading" });
@@ -49,7 +56,11 @@ export function CabinetScreen() {
       {loaded.status === "error" && <LoadErrorPanel error={loaded.error} onRetry={retry} />}
       {loaded.status === "ready" && (
         <>
-          <ProfileEditor initialProfile={loaded.profile} />
+          <ProfileEditor
+            initialProfile={loaded.profile}
+            consentVersion={consentVersion}
+            consentText={consentText}
+          />
           <AccountDeletion githubLogin={loaded.profile.github_login} />
         </>
       )}

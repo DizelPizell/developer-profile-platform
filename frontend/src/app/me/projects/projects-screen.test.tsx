@@ -56,6 +56,7 @@ const PROFILE = {
   location: null,
   avatar_url: null,
   github_login: "ann-gh",
+  distribution: null as { categories: string[] } | null,
 };
 
 function apiError(status: number, code: string, details = {}) {
@@ -533,5 +534,30 @@ describe("the GitHub label", () => {
     expect(within(item).getByText("<b>ann</b>/x")).toBeTruthy();
     expect(within(item).queryByRole("link", { name: /ann/ })).toBeNull();
     expect(item.querySelector("b")).toBeNull();
+  });
+});
+
+describe("projects outside the consent", () => {
+  const NOTE = "Проекты не видны на странице профиля";
+  const profile = (status: string, categories: string[] | null) =>
+    Response.json({ ...PROFILE, status, distribution: categories && { categories } });
+
+  test("a published profile without PROJECTS says so and links to the consent", async () => {
+    await renderList(ALL, { "GET /profile": [profile("PUBLISHED", ["DISPLAY_NAME"])] });
+
+    expect(await screen.findByText(NOTE)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Изменить согласие" }).getAttribute("href")).toBe(
+      "/me#consent",
+    );
+  });
+
+  test.each([
+    ["with PROJECTS", "PUBLISHED", ["PROJECTS"]],
+    ["of a draft", "PRIVATE", null],
+  ])("no note for a profile %s", async (_name, status, categories) => {
+    await renderList(ALL, { "GET /profile": [profile(status, categories)] });
+
+    await screen.findByText("@ann-gh");
+    expect(screen.queryByText(NOTE)).toBeNull();
   });
 });
