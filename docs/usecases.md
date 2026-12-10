@@ -38,7 +38,7 @@
 
 - **Актор:** аутентифицированный пользователь. **С релиза:** v1 (бэкенд — 9.9b; экран — 9.9e).
 - **Поток:** `POST /api/v1/auth/me/terms` с `{"version": "1"}` → событие `TERMS_ACCEPTED` с версией, `github_user_id` и логином → `204`. Повторно с принятой версией — `204` без новой записи.
-- **Отклонения:** другая версия → `409 CONSENT_VERSION_OUTDATED`. Пока текущая версия не принята, любой `POST`, `PATCH`, `DELETE` под `/profile`, `/projects`, `/integrations/github` → `403 TERMS_NOT_ACCEPTED`; чтение, выход и удаление аккаунта работают. Новая версия соглашения снова требует принятия.
+- **Отклонения:** другая версия → `409 CONSENT_VERSION_OUTDATED`. Пока текущая версия не принята, любой `POST`, `PATCH`, `DELETE` под `/profile`, `/projects`, `/integrations/github` → `403 TERMS_NOT_ACCEPTED`; чтение, выход, удаление аккаунта и отзыв согласия (`POST /profile/unpublish`) работают. Новая версия соглашения снова требует принятия.
 - **ADR:** [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 
 ---
@@ -62,7 +62,7 @@
 ### UC-B3. Снятие профиля с публикации
 
 - **Актор:** аутентифицированный владелец профиля. **С релиза:** v1.
-- **Поток:** `POST /api/v1/profile/unpublish` → `DISTRIBUTION_REVOKED` (отзыв согласия целиком) → `status = PRIVATE` → `200` с `distribution: null`. Аккаунт, профиль и проекты остаются.
+- **Поток:** `POST /api/v1/profile/unpublish` → `DISTRIBUTION_REVOKED` (отзыв согласия целиком) → `status = PRIVATE` → `200` с `distribution: null`. Аккаунт, профиль и проекты остаются. Работает и без принятой текущей версии соглашения: согласие отзывается в любой момент (ст. 10.1 152-ФЗ).
 - **Отклонения:** уже `PRIVATE` → `200` без записи (идемпотентно).
 - **ADR:** [ADR-0030](release/v1/adr/0030-consent-to-distribution.md).
 

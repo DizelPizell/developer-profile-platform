@@ -52,7 +52,7 @@ Callback удаляет cookie `oauth_state` в каждом ответе, вк�
 }
 ```
 
-`terms_accepted` истинно, когда принята текущая версия пользовательского соглашения (ADR-0030). До этого каждый `POST`, `PATCH` и `DELETE` под `/profile`, `/projects` и `/integrations/github` отвечает 403 `TERMS_NOT_ACCEPTED`; чтение, `POST /auth/logout` и `DELETE /auth/me` работают без соглашения. Новая версия соглашения снова делает его ложным.
+`terms_accepted` истинно, когда принята текущая версия пользовательского соглашения (ADR-0030). До этого каждый `POST`, `PATCH` и `DELETE` под `/profile`, `/projects` и `/integrations/github` отвечает 403 `TERMS_NOT_ACCEPTED`; чтение, `POST /auth/logout`, `DELETE /auth/me` и `POST /profile/unpublish` работают без соглашения: согласие на распространение отзывается в любой момент, без принятия новой версии (152-ФЗ, ст. 10.1). Новая версия соглашения снова делает его ложным.
 
 ## Профиль
 
@@ -70,7 +70,7 @@ POST  /profile/unpublish
 | `GET /profile` | 200 `OwnProfileResponse` | 401 `UNAUTHORIZED` |
 | `PATCH /profile` | 200 `OwnProfileResponse` | 401; 403 `CSRF_ORIGIN_INVALID`; 422 `VALIDATION_ERROR`; 422 `PROFILE_INCOMPLETE` (очистка `display_name`/`headline` опубликованного профиля) |
 | `POST /profile/publish` | 200 `OwnProfileResponse`; тело `DistributionGrant` | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 422 `CONSENT_CATEGORIES_REQUIRED`; 422 `PROFILE_INCOMPLETE` |
-| `POST /profile/unpublish` | 200 `OwnProfileResponse` (идемпотентно); отзывает согласие | 401; 403 `CSRF_ORIGIN_INVALID`; 403 `TERMS_NOT_ACCEPTED` |
+| `POST /profile/unpublish` | 200 `OwnProfileResponse` (идемпотентно); отзывает согласие; работает без соглашения | 401; 403 `CSRF_ORIGIN_INVALID` |
 
 Любая ручка может также вернуть 500 `INTERNAL_ERROR`.
 

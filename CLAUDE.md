@@ -1001,7 +1001,7 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
-the legal part — the unpublish fix in the backend, step 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
+the legal part — step 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
 
 
 
@@ -1009,7 +1009,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done. Next: POST /profile/unpublish without require_terms (a small backend fix), then 9.9e (the frontend by terms.png and consent.png). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). Next: 9.9e (the frontend by terms.png and consent.png). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 
