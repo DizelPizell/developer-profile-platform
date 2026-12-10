@@ -1,3 +1,4 @@
+from datetime import UTC
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -71,7 +72,8 @@ def _own_profile_response(db: Session, profile: Profile, user: User) -> OwnProfi
             version=consent.text_version,
             categories=consent.categories,
             restrictions=consent.restrictions,
-            granted_at=consent.created_at,
+            # Stored as naive UTC; without the offset a browser reads it as local time.
+            granted_at=consent.created_at.replace(tzinfo=UTC),
         ),
         contacts=[
             Contact(type=t, value=v, label=label, url=contact_url(t, v))

@@ -5,7 +5,7 @@ the account and the operator's command."""
 import logging
 import re
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from typing import get_args
 
 import pytest
@@ -228,6 +228,10 @@ class TestPublish:
         assert client.get(PROFILE).json()["distribution"] == distribution
         [event] = _events(db_session, "DISTRIBUTION_GRANTED")
         assert event.categories == [*REQUIRED, "BIO"]
+        # With the offset: the cabinet shows the day in the person's time zone.
+        assert datetime.fromisoformat(distribution["granted_at"]) == event.created_at.replace(
+            tzinfo=UTC
+        )
 
     def test_same_consent_records_nothing(self, client, db_session):
         _publish(client)
