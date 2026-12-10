@@ -9,6 +9,7 @@ import {
   publishProfile,
   unpublishProfile,
   updateProfile,
+  type DistributionGrant,
 } from "./profile";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -103,22 +104,35 @@ describe("updateProfile", () => {
   });
 });
 
-describe.each([
-  ["publishProfile", publishProfile, "http://api.test/api/v1/profile/publish"],
-  ["unpublishProfile", unpublishProfile, "http://api.test/api/v1/profile/unpublish"],
-])("%s", (_name, call, expectedUrl) => {
-  test("POST with credentials and no body returns the profile", async () => {
-    fetchMock.mockResolvedValue(Response.json(profile));
+const GRANT: DistributionGrant = {
+  version: "1",
+  categories: ["DISPLAY_NAME", "HEADLINE", "GITHUB_LOGIN"],
+  restrictions: { mode: "NONE" },
+};
 
-    await expect(call()).resolves.toEqual(profile);
+test("publishProfile sends the consent", async () => {
+  fetchMock.mockResolvedValue(Response.json(profile));
 
-    const [url, init] = fetchMock.mock.calls[0];
-    expect(url).toBe(expectedUrl);
-    expect(init?.method).toBe("POST");
-    expect(init?.credentials).toBe("include");
-    expect(init?.body).toBeUndefined();
-    expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
-  });
+  await expect(publishProfile(GRANT)).resolves.toEqual(profile);
+
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe("http://api.test/api/v1/profile/publish");
+  expect(init?.method).toBe("POST");
+  expect(init?.credentials).toBe("include");
+  expect(JSON.parse(init?.body as string)).toEqual(GRANT);
+});
+
+test("unpublishProfile is a POST with credentials and no body", async () => {
+  fetchMock.mockResolvedValue(Response.json(profile));
+
+  await expect(unpublishProfile()).resolves.toEqual(profile);
+
+  const [url, init] = fetchMock.mock.calls[0];
+  expect(url).toBe("http://api.test/api/v1/profile/unpublish");
+  expect(init?.method).toBe("POST");
+  expect(init?.credentials).toBe("include");
+  expect(init?.body).toBeUndefined();
+  expect(new Headers(init?.headers).has("Content-Type")).toBe(false);
 });
 
 test("publishProfile turns PROFILE_INCOMPLETE into ApiError with missing_fields", async () => {
@@ -126,7 +140,7 @@ test("publishProfile turns PROFILE_INCOMPLETE into ApiError with missing_fields"
     errorResponse(422, "PROFILE_INCOMPLETE", { missing_fields: ["display_name", "headline"] }),
   );
 
-  await expect(publishProfile()).rejects.toMatchObject({
+  await expect(publishProfile(GRANT)).rejects.toMatchObject({
     code: "PROFILE_INCOMPLETE",
     details: { missing_fields: ["display_name", "headline"] },
   });

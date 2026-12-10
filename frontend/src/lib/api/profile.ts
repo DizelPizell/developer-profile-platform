@@ -25,6 +25,42 @@ export type Contact = { type: ContactType; value: string; label: string | null; 
 /** An item of ProfileUpdate.contacts; label only for OTHER, never url. */
 export type ContactWrite = { type: ContactType; value: string; label?: string };
 
+/** What a consent to distribution covers (ADR-0030), in the order of the API. */
+export const CONSENT_CATEGORIES = [
+  "DISPLAY_NAME",
+  "HEADLINE",
+  "GITHUB_LOGIN",
+  "AVATAR",
+  "BIO",
+  "LOCATION",
+  "LINKS",
+  "EMAIL",
+  "PHONE",
+  "PROJECTS",
+] as const;
+export type ConsentCategory = (typeof CONSENT_CATEGORIES)[number];
+
+/** A profile is not published without these. */
+export const REQUIRED_CONSENT_CATEGORIES: readonly ConsentCategory[] = [
+  "DISPLAY_NAME",
+  "HEADLINE",
+  "GITHUB_LOGIN",
+];
+
+export const CONDITIONS_MAX_LENGTH = 500;
+
+export type Restrictions =
+  | { mode: "NONE" }
+  | { mode: "SET"; no_transfer: boolean; no_processing: boolean; conditions: string | null };
+
+/** The body of POST /profile/publish: the consent the person has just given. */
+export type DistributionGrant = {
+  /** The version of the text that was shown. */
+  version: string;
+  categories: ConsentCategory[];
+  restrictions: Restrictions;
+};
+
 export type OwnProfileResponse = {
   slug: string;
   status: ProfileStatus;
@@ -36,6 +72,8 @@ export type OwnProfileResponse = {
   github_login: string;
   /** In the order of position. */
   contacts: Contact[];
+  /** The consent in force; null for a private profile. */
+  distribution: (DistributionGrant & { granted_at: string }) | null;
 };
 
 /** A present field changes; null clears it. contacts replaces the whole list. */
@@ -51,12 +89,25 @@ export function updateProfile(update: ProfileUpdate) {
   return apiFetch<OwnProfileResponse>("/profile", { method: "PATCH", json: update });
 }
 
-export function publishProfile() {
-  return apiFetch<OwnProfileResponse>("/profile/publish", { method: "POST" });
+/** Publishes with this consent, or replaces the one in force. */
+export function publishProfile(grant: DistributionGrant) {
+  return apiFetch<OwnProfileResponse>("/profile/publish", { method: "POST", json: grant });
 }
 
 export function unpublishProfile() {
   return apiFetch<OwnProfileResponse>("/profile/unpublish", { method: "POST" });
+}
+
+/** The page is public, but the consent leaves this category out: «Не публикуется». */
+export function isWithheld(
+  profile: Pick<OwnProfileResponse, "status" | "distribution">,
+  category: ConsentCategory,
+): boolean {
+  return (
+    profile.status === "PUBLISHED" &&
+    profile.distribution !== null &&
+    !profile.distribution.categories.includes(category)
+  );
 }
 
 function isProfileField(value: unknown): value is ProfileField {
@@ -107,6 +158,12 @@ function bodyErrors(error: unknown): { loc: unknown[]; type: string }[] {
     const { loc, type } = entry as { loc?: unknown; type?: unknown };
     return Array.isArray(loc) && loc[0] === "body" && typeof type === "string";
   });
+}
+
+/** The error type of the conditions in a VALIDATION_ERROR of POST /profile/publish. */
+export function conditionsError(error: unknown): string | null {
+  const path = JSON.stringify(["body", "restrictions", "SET", "conditions"]);
+  return bodyErrors(error).find(({ loc }) => JSON.stringify(loc) === path)?.type ?? null;
 }
 
 export type ContactItemError = { index: number; field: "value" | "label" | "type"; type: string };

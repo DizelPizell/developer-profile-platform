@@ -20,24 +20,32 @@ export { apiFetch, onTermsRequired, type ApiRequestInit } from "./client";
 export { ApiConfigError, apiUrl, mediaUrl } from "./config";
 export { ApiError, NetworkError } from "./errors";
 export {
+  CONDITIONS_MAX_LENGTH,
+  conditionsError,
+  CONSENT_CATEGORIES,
   CONTACT_TYPES,
   getProfile,
+  isWithheld,
   missingProfileFields,
   PROFILE_FIELD_MAX_LENGTH,
   PROFILE_FIELDS,
   profileContactErrors,
   profileFieldErrors,
   publishProfile,
+  REQUIRED_CONSENT_CATEGORIES,
   unpublishProfile,
   updateProfile,
+  type ConsentCategory,
   type Contact,
   type ContactItemError,
   type ContactType,
   type ContactWrite,
+  type DistributionGrant,
   type OwnProfileResponse,
   type ProfileField,
   type ProfileStatus,
   type ProfileUpdate,
+  type Restrictions,
 } from "./profile";
 export {
   GITHUB_ERROR_CODES,

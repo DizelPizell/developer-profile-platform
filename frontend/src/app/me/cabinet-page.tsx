@@ -11,10 +11,13 @@ import { Button } from "@/components/ui/button";
 import { ApiError, getProfile, logout, mediaUrl, type OwnProfileResponse } from "@/lib/api";
 
 /**
- * What the header shows (GitHub data from the own profile), plus the slug and
- * status the project form needs for the link to the public page.
+ * What the header shows (GitHub data from the own profile), plus the slug, the
+ * status and the consent: they say whether projects are on the public page.
  */
-export type Account = Pick<OwnProfileResponse, "avatar_url" | "github_login" | "slug" | "status">;
+export type Account = Pick<
+  OwnProfileResponse,
+  "avatar_url" | "github_login" | "slug" | "status" | "distribution"
+>;
 
 /**
  * Loads the header's account for screens that do not load the profile

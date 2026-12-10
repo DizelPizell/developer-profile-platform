@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -12,6 +13,7 @@ import {
   archiveProject,
   createProject,
   getProject,
+  isWithheld,
   missingProjectFields,
   PROJECT_FIELD_MAX_LENGTH,
   PROJECT_TEXT_FIELDS,
@@ -149,11 +151,13 @@ export function ProjectEditor({
   const status = saved?.status ?? null;
   const canPublish = saved !== null && status !== "PUBLISHED" && !dirty;
   const canArchive = status === "PUBLISHED";
-  // The public page answers 404 unless both the project and the profile are public.
+  // The public page answers 404 unless the project and the profile are public and the
+  // consent to distribution covers projects.
   const publicPath =
     saved?.status === "PUBLISHED" &&
     saved.visibility === "PUBLIC" &&
-    account?.status === "PUBLISHED"
+    account?.status === "PUBLISHED" &&
+    account.distribution?.categories.includes("PROJECTS")
       ? `/u/${encodeURIComponent(account.slug)}/projects/${encodeURIComponent(saved.id)}`
       : null;
 
@@ -315,6 +319,13 @@ export function ProjectEditor({
             >
               Открыть публичную страницу <span aria-hidden="true">↗</span>
             </a>
+          ) : account !== null && isWithheld(account, "PROJECTS") ? (
+            <p className="text-sm text-text-muted">
+              Страница не открывается: в согласии на распространение нет категории «Проекты».{" "}
+              <Link href="/me#consent" className="underline underline-offset-4">
+                Изменить согласие
+              </Link>
+            </p>
           ) : (
             <p className="text-sm text-text-muted">
               Публичная страница появится, когда проект и профиль будут опубликованы.

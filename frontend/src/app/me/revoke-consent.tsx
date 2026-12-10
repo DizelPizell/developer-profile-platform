@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { RequestErrorAlert } from "@/components/request-error";
 import {
@@ -26,6 +26,7 @@ export function RevokeConsentButton({
   onRevoked: (profile: OwnProfileResponse) => void;
 }) {
   const router = useRouter();
+  const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -62,6 +63,7 @@ export function RevokeConsentButton({
   return (
     <>
       <Button
+        ref={trigger}
         type="button"
         variant="danger"
         // The long text wraps on a phone; «!» because cn does not merge classes.
@@ -72,7 +74,13 @@ export function RevokeConsentButton({
         Отозвать согласие и скрыть профиль
       </Button>
       <AlertDialog open={open} onOpenChange={openChange}>
-        <AlertDialogContent>
+        <AlertDialogContent
+          // Radix returns focus only to its own trigger. After the withdrawal the button is
+          // gone, and the consent block of the cabinet takes the focus.
+          onCloseAutoFocus={() =>
+            (trigger.current ?? document.getElementById("consent"))?.focus({ preventScroll: true })
+          }
+        >
           <AlertDialogTitle>Отозвать согласие?</AlertDialogTitle>
           <AlertDialogDescription>
             Профиль станет черновиком и перестанет открываться по ссылке. Профиль, контакты и

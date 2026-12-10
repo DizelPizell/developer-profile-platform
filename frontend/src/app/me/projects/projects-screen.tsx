@@ -24,6 +24,7 @@ import {
   deleteProject,
   FEATURED_MAX,
   featureProject,
+  isWithheld,
   listProjects,
   missingProjectFields,
   PROJECTS_MAX,
@@ -38,6 +39,7 @@ import {
 } from "@/lib/api";
 
 import { CabinetPage, LoadErrorPanel, LoadingPanel, useAccount } from "../cabinet-page";
+import { WithheldBadge } from "../withheld";
 import {
   BADGE,
   FEATURED_LIMIT_TEXT,
@@ -87,7 +89,12 @@ export function ProjectsScreen() {
     <CabinetPage account={account} tab="projects">
       {loaded.status === "loading" && <LoadingPanel />}
       {loaded.status === "error" && <LoadErrorPanel error={loaded.error} onRetry={retry} />}
-      {loaded.status === "ready" && <ProjectsBoard initialProjects={loaded.projects} />}
+      {loaded.status === "ready" && (
+        <ProjectsBoard
+          initialProjects={loaded.projects}
+          withheld={account !== null && isWithheld(account, "PROJECTS")}
+        />
+      )}
     </CabinetPage>
   );
 }
@@ -107,7 +114,14 @@ function byPosition(projects: ProjectSummary[]): ProjectSummary[] {
     .sort((a, b) => a.featured_position! - b.featured_position!);
 }
 
-function ProjectsBoard({ initialProjects }: { initialProjects: ProjectSummary[] }) {
+function ProjectsBoard({
+  initialProjects,
+  withheld,
+}: {
+  initialProjects: ProjectSummary[];
+  /** The consent of the published profile leaves projects out. */
+  withheld: boolean;
+}) {
   const router = useRouter();
   const [projects, setProjects] = useState(initialProjects);
   // The action in flight, such as "publish:<id>"; every control is disabled meanwhile.
@@ -242,6 +256,22 @@ function ProjectsBoard({ initialProjects }: { initialProjects: ProjectSummary[] 
           )}
         </div>
       </section>
+
+      {withheld && (
+        <div className="flex flex-col gap-2 border-4 border-frame bg-bg px-4 py-3">
+          <p className="flex flex-wrap items-center gap-3">
+            <WithheldBadge />
+            Проекты не видны на странице профиля
+          </p>
+          <p className="text-sm text-text-muted">
+            В согласии на распространение нет категории «Проекты». Статусы ниже — как настроено у
+            проектов, но страница их не показывает.{" "}
+            <Link href="/me#consent" className="underline underline-offset-4">
+              Изменить согласие
+            </Link>
+          </p>
+        </div>
+      )}
 
       {message !== null && <Alert>{message}</Alert>}
       {requestError !== null && <RequestErrorAlert error={requestError} />}

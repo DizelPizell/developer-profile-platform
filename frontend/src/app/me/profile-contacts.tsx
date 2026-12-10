@@ -1,6 +1,16 @@
+import type { ReactNode } from "react";
+
 import { FormField } from "@/components/form-field";
 import { Button } from "@/components/ui/button";
-import type { Contact, ContactItemError, ContactWrite } from "@/lib/api";
+import type {
+  ConsentCategory,
+  Contact,
+  ContactItemError,
+  ContactType,
+  ContactWrite,
+} from "@/lib/api";
+
+import { WithheldBadge } from "./withheld";
 
 // The «Контакты» block of the profile form (ADR-020, profile-contacts.png). It has no
 // request of its own: the list goes with «Сохранить», whole, and only when it changed.
@@ -37,6 +47,15 @@ type StandardType = keyof typeof STANDARD;
 const FORM_ORDER: StandardType[] = ["EMAIL", "TELEGRAM", "LINKEDIN", "PHONE"];
 /** The order of the list that is sent: the one the public page mockup shows. */
 const SEND_ORDER: StandardType[] = ["TELEGRAM", "LINKEDIN", "EMAIL", "PHONE"];
+
+/** The consent category of each contact type (app/consent/public.py). */
+export const CONTACT_CATEGORY: Record<ContactType, ConsentCategory> = {
+  TELEGRAM: "LINKS",
+  LINKEDIN: "LINKS",
+  OTHER: "LINKS",
+  EMAIL: "EMAIL",
+  PHONE: "PHONE",
+};
 
 const OTHER_MAX = 3;
 const LABEL_MAX_LENGTH = 40;
@@ -135,6 +154,7 @@ export function ContactsBlock({
   form,
   saved,
   published,
+  withheldHint,
   errors,
   readOnly,
   onChange,
@@ -143,12 +163,15 @@ export function ContactsBlock({
   /** The stored contacts, for «Сохранено как: …». */
   saved: Contact[];
   published: boolean;
+  /** The hint of a category the consent leaves out; null when it is published. */
+  withheldHint: (category: ConsentCategory) => ReactNode;
   errors: ContactErrors;
   readOnly: boolean;
   /** `rowsChanged` when a row was added or removed: row errors no longer match. */
   onChange: (form: ContactsForm, rowsChanged?: boolean) => void;
 }) {
   const savedForm = contactsForm(saved);
+  const otherHint = withheldHint(CONTACT_CATEGORY.OTHER);
   const full = form.other.length >= OTHER_MAX;
 
   function setRow(index: number, patch: Partial<ContactsForm["other"][number]>) {
@@ -163,7 +186,7 @@ export function ContactsBlock({
       <h2 className="font-heading text-base leading-normal uppercase">Контакты</h2>
       <p className="border-4 border-outline bg-bg px-4 py-3">
         {published
-          ? "Профиль опубликован: сохранённые контакты сразу видны на публичной странице. Email и телефон показываются только по клику."
+          ? "Профиль опубликован: сохранённые контакты из согласия сразу видны на публичной странице. Email и телефон показываются только по клику."
           : "Контакты станут видны на публичной странице после публикации профиля. Email и телефон показываются только по клику."}
       </p>
 
@@ -172,13 +195,15 @@ export function ContactsBlock({
         const stored = saved.find((contact) => contact.type === type);
         // The caption is about the stored value, so it leaves once the field is edited.
         const untouched = stored !== undefined && form[type] === savedForm[type];
+        const withheld = withheldHint(CONTACT_CATEGORY[type]);
         return (
           <FormField
             key={type}
             id={`contact-${type}`}
             label={text.label}
+            badge={withheld && <WithheldBadge />}
             placeholder={text.placeholder}
-            hint={untouched ? `Сохранено как: ${savedAs(stored)}` : text.hint}
+            hint={withheld ?? (untouched ? `Сохранено как: ${savedAs(stored)}` : text.hint)}
             value={form[type]}
             maxLength={text.maxLength}
             error={errors[type]}
@@ -193,9 +218,12 @@ export function ContactsBlock({
         <fieldset key={index} className="flex flex-col gap-4 border-4 border-outline px-4 py-4">
           <legend className="sr-only">Другой способ {index + 1}</legend>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p aria-hidden="true" className="caps-label text-text-muted">
-              Другой способ {index + 1}
-            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p aria-hidden="true" className="caps-label text-text-muted">
+                Другой способ {index + 1}
+              </p>
+              {otherHint && <WithheldBadge />}
+            </div>
             <Button
               type="button"
               variant="secondary"
@@ -208,6 +236,8 @@ export function ContactsBlock({
               Удалить
             </Button>
           </div>
+          {/* Once per row: both fields keep their own hints about the format. */}
+          {otherHint && <p className="text-sm text-text-muted">{otherHint}</p>}
           <FormField
             id={`contact-other-${index}-label`}
             label="Название"
