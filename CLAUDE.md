@@ -993,6 +993,10 @@ Step 9.9d: the mockups terms.png (the terms of use as a layer of the cabinet ove
 
 
 
+Step 9.9e-1: the terms of use in the frontend — the drafts src/legal/terms-v1.md and distribution-v1.md with placeholders for the operator, rendered by LegalText (headings, lists and paragraphs only, anything else throws), versions held to the backend constants by a test; the static pages /terms and /consent/[version], links in the footer and the login note; TermsGate in app/me/layout.tsx over every /me/*: the page is not mounted until GET /auth/me says terms_accepted, 403 TERMS_NOT_ACCEPTED of any request is caught once in apiFetch and asks /auth/me again; sign-out, account deletion and the withdrawal of the consent work from the screen without accepting (ADR-0030)
+
+
+
 Not yet started:
 
 
@@ -1001,7 +1005,7 @@ the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md
 
 analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
 
-the legal part — step 9.9e (frontend), and the owner's tasks in scope-v1.md before 9.8b
+the legal part — steps 9.9e-2 (the consent in the cabinet) and 9.9e-3 (the conditions on the public profile, /privacy), and the owner's tasks in scope-v1.md before 9.8b
 
 
 
@@ -1009,7 +1013,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). Next: 9.9e (the frontend by terms.png and consent.png). Until 9.9e the frontend cannot change anything: it does not accept the terms and publishes without a consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e-1 is done. Next: 9.9e-2 (the consent in the cabinet by consent.png), then 9.9e-3. Until 9.9e-2 the cabinet cannot publish: it sends no consent. Step 9.8b (the launch) waits for 9.9 and the owner's tasks in it. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 

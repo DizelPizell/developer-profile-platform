@@ -47,6 +47,17 @@ async function toApiError(response: Response): Promise<ApiError> {
   });
 }
 
+const termsRequired = new EventTarget();
+
+/**
+ * Calls the listener when any request answers 403 TERMS_NOT_ACCEPTED (ADR-0030): one
+ * place for every change in the cabinet. Returns the unsubscribe function.
+ */
+export function onTermsRequired(listener: () => void): () => void {
+  termsRequired.addEventListener("required", listener);
+  return () => termsRequired.removeEventListener("required", listener);
+}
+
 /**
  * Calls an API path such as "/auth/me" with the session cookie.
  *
@@ -78,7 +89,11 @@ export async function apiFetch<T>(path: string, init: ApiRequestInit = {}): Prom
   }
 
   if (!response.ok) {
-    throw await toApiError(response);
+    const error = await toApiError(response);
+    if (error.code === "TERMS_NOT_ACCEPTED") {
+      termsRequired.dispatchEvent(new Event("required"));
+    }
+    throw error;
   }
   try {
     return (await readJson(response)) as T;

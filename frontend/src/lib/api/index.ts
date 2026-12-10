@@ -15,8 +15,8 @@ export {
   type ProjectCounts,
   type ProjectDay,
 } from "./analytics";
-export { deleteAccount, getMe, githubLoginUrl, logout, type MeResponse } from "./auth";
-export { apiFetch, type ApiRequestInit } from "./client";
+export { acceptTerms, deleteAccount, getMe, githubLoginUrl, logout, type MeResponse } from "./auth";
+export { apiFetch, onTermsRequired, type ApiRequestInit } from "./client";
 export { ApiConfigError, apiUrl, mediaUrl } from "./config";
 export { ApiError, NetworkError } from "./errors";
 export {

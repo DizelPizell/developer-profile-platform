@@ -79,6 +79,10 @@ export function LoginLayout({
           репозиториям нет. Подробнее — в{" "}
           <Link href="/privacy" className="underline underline-offset-4">
             политике данных
+          </Link>{" "}
+          и{" "}
+          <Link href="/terms" className="underline underline-offset-4">
+            пользовательском соглашении
           </Link>
           .
         </p>

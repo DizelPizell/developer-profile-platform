@@ -90,25 +90,32 @@ function CabinetTabs({ active }: { active: CabinetTab }) {
   );
 }
 
-function CabinetHeader({ account }: { account: Account | null }) {
+/** «Выйти»: in the header and on the terms screen. */
+export function useLogout() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [logoutError, setLogoutError] = useState<unknown>(null);
+  const [error, setError] = useState<unknown>(null);
 
   async function handleLogout() {
     if (pending) {
       return;
     }
     setPending(true);
-    setLogoutError(null);
+    setError(null);
     try {
       await logout();
       router.replace("/login");
-    } catch (error) {
-      setLogoutError(error);
+    } catch (failure) {
+      setError(failure);
       setPending(false);
     }
   }
+
+  return { pending, error, logout: handleLogout };
+}
+
+function CabinetHeader({ account }: { account: Account | null }) {
+  const { pending, error: logoutError, logout: handleLogout } = useLogout();
 
   // Our copy of the GitHub avatar on /media (ADR-0032); anything else is not loaded.
   const avatarUrl = account?.avatar_url ? mediaUrl(account.avatar_url) : null;

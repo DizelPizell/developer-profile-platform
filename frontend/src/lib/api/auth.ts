@@ -7,10 +7,20 @@ export type MeResponse = {
   github_login: string;
   email: string | null;
   profile_slug: string | null;
+  /** The current version of the terms of use is accepted (ADR-0030). */
+  terms_accepted: boolean;
 };
 
 export function getMe(init: { signal?: AbortSignal } = {}): Promise<MeResponse> {
   return apiFetch<MeResponse>("/auth/me", { signal: init.signal });
+}
+
+/**
+ * POST /auth/me/terms with the version that was shown: 204. Another version than the
+ * current one is 409 CONSENT_VERSION_OUTDATED.
+ */
+export function acceptTerms(version: string): Promise<void> {
+  return apiFetch<void>("/auth/me/terms", { method: "POST", json: { version } });
 }
 
 /** POST /auth/logout: 204 on success, also without a session. */
