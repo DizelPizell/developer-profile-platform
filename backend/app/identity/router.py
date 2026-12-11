@@ -205,9 +205,11 @@ def delete_me(
     user_id = current_user.id
     keys = service.delete_account(db, user_id) or []
     db.commit()
+    # Right after the commit: a crash before the line lets a restore bring the
+    # account back (ADR-0031, п. 5).
+    deletions.record(user_id)
     # Files go only after the rows are gone (ADR-0022).
     storage.delete(keys)
-    deletions.record(user_id)
     # For diagnostics; a restore deletes the account again by the journal
     # (ADR-0031). WARNING because the API process logs nothing below it.
     logger.warning("account deleted user_id=%s", user_id)

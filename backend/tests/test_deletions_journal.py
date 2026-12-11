@@ -20,18 +20,18 @@ def _user_id(db, github_user_id: int = 10001) -> uuid.UUID | None:
     ).scalar_one_or_none()
 
 
-def test_prune_drops_lines_older_than_30_days_and_keeps_bad_ones():
+def test_prune_drops_lines_older_than_90_days_and_keeps_bad_ones():
     now = utcnow()
     old, recent = uuid.uuid4(), uuid.uuid4()
-    deletions.append(old, now - timedelta(days=31))
-    deletions.append(recent, now - timedelta(days=29))
+    deletions.append(old, now - timedelta(days=91))
+    deletions.append(recent, now - timedelta(days=89))
     with settings.deletions_journal.open("a") as journal:
         journal.write("garbage\n")
 
     assert deletions.prune(now) == [recent]
 
     lines = settings.deletions_journal.read_text().splitlines()
-    assert lines == [f"{(now - timedelta(days=29)).isoformat()} {recent}", "garbage"]
+    assert lines == [f"{(now - timedelta(days=89)).isoformat()} {recent}", "garbage"]
 
 
 def test_prune_without_a_journal_is_empty():
@@ -54,7 +54,7 @@ def test_from_journal_deletes_again_what_a_restore_brought_back(auth_client, db_
 
     assert lines == [
         f"{restored}: deleted, 1 files",
-        "journal: 2 deletion(s) within 30 days, 1 deleted again",
+        "journal: 2 deletion(s) within 90 days, 1 deleted again",
     ]
     assert _user_id(db_session) is None
     assert not any(path.exists() for path in avatars)
