@@ -1,6 +1,7 @@
 #!/bin/sh
 # Checks deploy.sh against a throwaway repository, with docker, curl and sleep
-# replaced by stubs: the migration gate, the rollback and the failed check.
+# replaced by stubs: the migration gate, the rollback, the failed check and
+# the deploy run again after it.
 #
 #   sh .github/scripts/check_deploy.sh
 set -eu
@@ -73,5 +74,14 @@ touch "$work/down"
 deploy && fail "a site that does not answer fails the deploy"
 grep -q "does not answer" "$work/out" || fail "a failed check says so"
 [ "$(at)" = "$fourth" ] || fail "the failed deploy still checked out its commit"
+
+rm "$work/down"
+: > "$work/docker.log"
+deploy || fail "a deploy again after a failed one"
+grep -q "up -d --build" "$work/docker.log" || fail "a deploy again runs docker compose up"
+[ "$(cat "$work/server/.deploy/previous")" = "$third" ] ||
+    fail "a deploy again keeps the commit to roll back to"
+deploy --rollback || fail "a rollback after a deploy again"
+[ "$(at)" = "$third" ] || fail "a rollback after a deploy again returns to the previous commit"
 
 echo "deploy.sh: all checks passed"

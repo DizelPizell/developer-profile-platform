@@ -45,22 +45,23 @@ fi
 target=$(git rev-parse --verify --quiet "$target^{commit}") || die "unknown commit $target"
 
 if [ "$target" = "$current" ]; then
-    echo "deploy: already at $(git rev-parse --short HEAD)"
-    exit 0
-fi
+    # Already checked out, but a failed deploy leaves it so: the stack is brought
+    # up and checked again. .deploy/previous keeps the commit to roll back to.
+    echo "deploy: already at $(git rev-parse --short HEAD), bringing the stack up again"
+else
+    # Migrations are not reverted automatically: an update with one needs a fresh
+    # backup of the database and the media volume, a rollback over one a restore.
+    if ! git diff --quiet "$current" "$target" -- backend/alembic/versions; then
+        [ "$rollback" = 0 ] || die "migrations changed since $target; restore from the backup instead (DEPLOY.md)"
+        echo "deploy: the update has migrations, backing up first"
+        docker compose run --rm backup backup.sh || die "the backup failed; nothing is updated"
+    fi
 
-# Migrations are not reverted automatically: an update with one needs a fresh
-# backup of the database and the media volume, a rollback over one a restore.
-if ! git diff --quiet "$current" "$target" -- backend/alembic/versions; then
-    [ "$rollback" = 0 ] || die "migrations changed since $target; restore from the backup instead (DEPLOY.md)"
-    echo "deploy: the update has migrations, backing up first"
-    docker compose run --rm backup backup.sh || die "the backup failed; nothing is updated"
+    mkdir -p .deploy
+    echo "$current" > "$state"
+    git checkout --quiet --detach "$target"
+    echo "deploy: $(git rev-parse --short "$current") -> $(git rev-parse --short HEAD)"
 fi
-
-mkdir -p .deploy
-echo "$current" > "$state"
-git checkout --quiet --detach "$target"
-echo "deploy: $(git rev-parse --short "$current") -> $(git rev-parse --short HEAD)"
 
 # migrate runs before backend and github-worker; `up` fails if it fails.
 docker compose up -d --build
