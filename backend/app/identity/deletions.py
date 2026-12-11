@@ -16,8 +16,10 @@ from app.settings import settings
 
 logger = logging.getLogger(__name__)
 
-# Snapshots are kept 30 days (restic forget --keep-within 30d, ADR-0031, п. 2).
-KEEP = timedelta(days=30)
+# restic forget --keep-within 30d counts from the latest snapshot, not from today
+# (ADR-0031, п. 2): after backups stop, older snapshots stay. 90 days cover a
+# 60-day stop, which the dead-man's switch reports from its first day (ADR-0027).
+KEEP = timedelta(days=90)
 
 
 def append(user_id: uuid.UUID, now: datetime) -> None:

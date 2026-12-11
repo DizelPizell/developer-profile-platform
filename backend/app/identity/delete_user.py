@@ -6,8 +6,8 @@
 Each account is deleted as by DELETE /api/v1/auth/me, files included; an id with
 no account is reported and skipped. By id, the deletion is journaled like one
 through the API. --from-journal deletes the accounts of the deletions journal
-that a restore brought back and drops its lines older than 30 days; the migrate
-service runs it at every start, so it follows each restore by itself.
+that a restore brought back and drops its lines older than deletions.KEEP; the
+migrate service runs it at every start, so it follows each restore by itself.
 """
 
 import sys
@@ -36,9 +36,10 @@ def run(db: Session, user_ids: list[uuid.UUID], *, journal: bool = True) -> list
         if keys is None:
             lines.append(f"{user_id}: no such account")
             continue
-        storage.delete(keys)
+        # The journal first, as in DELETE /auth/me.
         if journal:
             deletions.record(user_id)
+        storage.delete(keys)
         lines.append(f"{user_id}: deleted, {len(keys)} files")
     return lines
 
@@ -49,7 +50,11 @@ def from_journal(db: Session) -> list[str]:
     present = set(db.execute(select(User.id).where(User.id.in_(ids))).scalars()) if ids else set()
     # Their lines are already in the journal, with the first deletion's time.
     lines = run(db, [i for i in ids if i in present], journal=False)
-    return [*lines, f"journal: {len(ids)} deletion(s) within 30 days, {len(lines)} deleted again"]
+    summary = (
+        f"journal: {len(ids)} deletion(s) within {deletions.KEEP.days} days, "
+        f"{len(lines)} deleted again"
+    )
+    return [*lines, summary]
 
 
 def main(argv: list[str]) -> int:
