@@ -712,6 +712,19 @@ def test_rate_limit_state_ignores_an_older_window_and_takes_a_newer_one():
     assert state.latest.remaining == 4999
 
 
+def test_rate_limit_state_treats_resets_a_second_apart_as_one_window():
+    # GitHub answers /readme from its own core counter, its reset a second later.
+    state = RateLimitState()
+    reset = NOW + timedelta(minutes=30)
+    state.update(_state_value(480, reset))
+
+    state.update(_state_value(4992, reset + timedelta(seconds=1)))  # the README answer
+    assert state.latest.remaining == 480
+
+    state.update(_state_value(470, reset))  # the next metadata answer
+    assert state.latest.remaining == 470
+
+
 # Review fixes: bounded waits, list items, list entry type.
 
 
@@ -947,6 +960,13 @@ def test_readme_drops_nul():
     client, _ = _client(_json(200, _readme(b"a\x00b")))
 
     assert client.get_readme("octocat", "Hello-World").markdown == "ab"
+
+
+@pytest.mark.parametrize("text", [b"", b" \n\t\n", b"\x00"])
+def test_an_empty_readme_is_none(text):
+    client, _ = _client(_json(200, _readme(text)))
+
+    assert client.get_readme("octocat", "Hello-World") is None
 
 
 @pytest.mark.parametrize(

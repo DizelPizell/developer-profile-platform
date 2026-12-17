@@ -1286,7 +1286,7 @@ components:
           nullable: true
           description: >-
             Null when github is null, before the README's first sync, or when the
-            repository has no README (ADR-0034).
+            repository has no README or an empty one (ADR-0034).
         owner: {$ref: "#/components/schemas/PublicProjectOwner"}
     PublicScreenshot:
       type: object
