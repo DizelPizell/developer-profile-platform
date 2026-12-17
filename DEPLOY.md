@@ -215,6 +215,14 @@ docker compose run --rm backup restic snapshots
 - **Бэкап:** `docker compose logs backup` («Бэкапы»).
 - **Диск:** `df -h`, `docker system df`; лишние образы — `docker image prune`.
 
+### Логи
+
+Бэкенд, воркер и команды `python -m app.…` пишут одну строку на запись: `время УРОВЕНЬ логгер: сообщение`, от `INFO` и выше. Журнал запросов бэкенд не ведёт, его пишет Nginx, без IP и строки запроса ([ADR-0031](docs/release/v1/adr/0031-data-in-russia-short-retention.md)). Логи хранит Docker с ротацией («Состав», `docker-compose.prod.yml`).
+
+- Ошибки бэкенда: `docker compose logs --since 1h backend | grep -E " (WARNING|ERROR) "`.
+- По жалобе с кодом ошибки: в ответе API и в заголовке `X-Request-ID` — `request_id`; `docker compose logs backend | grep <request_id>` даёт строку ошибки, а у `500` — и трассировку под ней.
+- Удаления аккаунтов: `docker compose logs backend | grep "account deleted"`.
+
 До запуска (9.8) один раз проверить, что алерт доходит: `docker compose stop github-worker`, дождаться письма, `docker compose start github-worker`.
 
 ## Проверка после запуска

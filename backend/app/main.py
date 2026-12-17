@@ -7,6 +7,7 @@ from app.analytics.router import router as analytics_router
 from app.errors import UnhandledErrorMiddleware, register_error_handlers
 from app.github.router import router as github_router
 from app.identity.router import router as auth_router
+from app.logging_config import configure_logging
 from app.origin_check import OriginCheckMiddleware, origin_of
 from app.profile.router import public_router as public_profile_router
 from app.profile.router import router as profile_router
@@ -17,6 +18,7 @@ from app.projects.router import router as projects_router
 from app.request_id import REQUEST_ID_HEADER, RequestIdMiddleware
 from app.settings import settings  # validates config at startup
 
+configure_logging()
 install_access_log_filter()
 
 frontend_origin = origin_of(settings.frontend_url)

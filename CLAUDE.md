@@ -1005,7 +1005,11 @@ Step 9.9e-3: the public part — «Условия распространения
 
 
 
-Step 8.2 (in progress on test/e2e-playwright): e2e on Playwright — python -m app.identity.e2e_session (refused with APP_ENV=production) gives a session to the tests, no test route and no GitHub; frontend/e2e with terms, profile and consent, project with demo and screenshot, the featured limit, real 404 and 308, analytics views, account deletion; Chromium and Firefox; the e2e job in frontend.yml (ADR-0033)
+Step 8.2: e2e on Playwright — python -m app.identity.e2e_session (refused with APP_ENV=production) gives a session to the tests, no test route and no GitHub; frontend/e2e with terms, profile and consent, project with demo and screenshot, the featured limit, real 404 and 308, analytics views, account deletion; Chromium and Firefox; the e2e job in frontend.yml (ADR-0033); it passes in CI, so the keepalive events of 7.3 are checked in Firefox too
+
+
+
+Step 8.5 (logs and types; performance after the launch): app/logging_config.py with one format, time LEVEL logger: message, from INFO, in the API, the worker and the commands (the API process wrote bare lines and lost INFO); httpx at WARNING; the logger calls checked for tokens, IPs and contacts; GET /health in openapi.yaml and a test that the app's routes and the document's match; reading the logs in DEPLOY.md
 
 
 
@@ -1015,7 +1019,7 @@ Not yet started:
 
 the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md), deferred by the owner on 2026-11-20 until production: there is no lawyer, and the legal part (a paid one-off check, or the strict variant with a consent step before the launch) is an open question in scope-v1.md; then 9.8c (the release closed in the docs, post-v1.md)
 
-analytics — Phase 7, V1.1: done (7.0–7.4); Firefox not yet checked for the keepalive events of 7.3
+analytics — Phase 7, V1.1: done (7.0–7.4); Firefox checked by the e2e job of 8.2
 
 the legal part — the code is done (9.9a–9.9e); the owner's tasks in scope-v1.md before 9.8b are left
 
@@ -1025,7 +1029,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright). The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 

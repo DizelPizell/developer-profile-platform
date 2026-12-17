@@ -14,6 +14,7 @@ from pathlib import Path
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.logging_config import configure_logging
 from app.models.identity import GitHubAccount
 from app.models.projects import ProjectScreenshot
 
@@ -63,6 +64,7 @@ def main(argv: list[str]) -> int:
     if unknown:
         print(f"usage: python -m app.media.sweep [--dry-run]; unknown: {' '.join(unknown)}")
         return 2
+    configure_logging()
     dry_run = "--dry-run" in argv
     root = Path(settings.media_root)
     with SessionLocal() as db:
