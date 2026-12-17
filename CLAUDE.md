@@ -1005,6 +1005,10 @@ Step 9.9e-3: the public part — «Условия распространения
 
 
 
+Step 8.2 (in progress on test/e2e-playwright): e2e on Playwright — python -m app.identity.e2e_session (refused with APP_ENV=production) gives a session to the tests, no test route and no GitHub; frontend/e2e with terms, profile and consent, project with demo and screenshot, the featured limit, real 404 and 308, analytics views, account deletion; Chromium and Firefox; the e2e job in frontend.yml (ADR-0033)
+
+
+
 Not yet started:
 
 
@@ -1021,7 +1025,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. Next: 9.8b (the launch), which waits for the owner's tasks in 9.9. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright). The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
 
 Do not start a step before the previous one is merged.
 

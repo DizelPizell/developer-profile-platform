@@ -304,6 +304,17 @@ npm run typecheck  # генерирует типы маршрутов, зате�
 npm test           # Vitest + React Testing Library (jsdom)
 ```
 
+e2e на Playwright (шаг 8.2, ADR-0033) идут против бэкенда из Compose и создают пользователей командой в его контейнере:
+
+```bash
+docker compose up -d --build backend   # из корня репозитория; воркер не нужен
+npx playwright install chromium firefox  # один раз
+npm run e2e                              # поднимет next dev или возьмёт запущенный на :3000
+npm run e2e -- --project=chromium --ui   # один браузер, с окном Playwright
+```
+
+Каждый тест входит своим пользователем `e2e-…` и удаляет его в конце. Имя cookie сессии — `SESSION_COOKIE_NAME` из `.env` (по умолчанию `developer_session`); если оно другое, передайте его в окружении.
+
 ## Структура
 
 - `src/app/` — маршруты, корневой layout, шрифты (`fonts.ts`), токены дизайна (`globals.css`).

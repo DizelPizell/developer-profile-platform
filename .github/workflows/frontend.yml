@@ -66,3 +66,70 @@ jobs:
       # The address is a placeholder: the image is built for one origin (ADR-0021).
       - name: Build
         run: docker build --build-arg NEXT_PUBLIC_API_URL=https://example.com frontend
+
+  # e2e on Playwright (step 8.2, ADR-0033): the backend from Compose, the built
+  # frontend, Chromium and Firefox. No GitHub call: the worker is not started.
+  e2e:
+    name: e2e (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    env:
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_INTERNAL_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Placeholders: the backend requires them, the tests never reach GitHub.
+      - name: Use the example environment
+        run: |
+          cp .env.example .env
+          sed -i 's/^GITHUB_CLIENT_ID=$/GITHUB_CLIENT_ID=e2e-client-id/; s/^GITHUB_CLIENT_SECRET=$/GITHUB_CLIENT_SECRET=e2e-client-secret/' .env
+
+      - name: Start the backend
+        run: |
+          docker compose up -d --build backend
+          for _ in $(seq 60); do
+            curl -fs http://localhost:8000/api/v1/health && exit 0
+            sleep 2
+          done
+          docker compose logs backend migrate
+          exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Install the browsers
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium firefox
+
+      # The standalone server, as in the image (frontend/Dockerfile).
+      - name: Build
+        working-directory: frontend
+        run: |
+          npm run build
+          cp -r .next/static .next/standalone/.next/static
+
+      - name: e2e
+        working-directory: frontend
+        run: npm run e2e
+
+      - name: Backend logs
+        if: failure()
+        run: docker compose logs backend
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          retention-days: 7
