@@ -1013,6 +1013,14 @@ Step 8.5 (logs and types; performance after the launch): app/logging_config.py w
 
 
 
+v1.2 step R.0: the v1.2 scope and the README ADR — the README as a sync category, stored as Markdown up to 100 000 bytes, rendered by React without HTML and without loading images; documents only (ADR-0034)
+
+
+
+v1.2 step R.1: the README in the backend — migration b4d2f7a91c38 (readme_markdown, readme_html_url, readme in the category CHECK); GitHubApiClient.get_readme (404 is no README, over the limit only the link, bad content GITHUB_UNAVAILABLE); the readme category after languages, its 404 outside the rule of two; REQUIRED_SYNC_CATEGORIES (metadata, languages) for the public github object and the cabinet date; MANUAL_SYNC_COST and the minimum of GITHUB_USER_REQUESTS_PER_HOUR 7 → 8; readme on PublicProjectPage only, null beside a null github (ADR-0034)
+
+
+
 Not yet started:
 
 
@@ -1029,7 +1037,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)".
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)". v1.2 (the README on the project page, docs/release/v1.2/scope/scope-v1.2.md) goes on meanwhile and is not part of the V1 launch: R.0 and R.1 are done; next is R.2 (the mockup of the README block).
 
 Do not start a step before the previous one is merged.
 

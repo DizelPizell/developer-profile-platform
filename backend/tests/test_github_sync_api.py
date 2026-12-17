@@ -88,7 +88,7 @@ def test_a_new_job_is_queued_once_the_pause_has_passed(env, db_session):
     }
     assert _jobs(db_session) == [("SYNCED", T0), ("QUEUED", T0 + PAUSE)]
     # The link cost 1; a new job counts the worker's maximum, 7 (ADR-018).
-    assert env.budget.spent(env.user.id, T0 + PAUSE) == 1 + 7
+    assert env.budget.spent(env.user.id, T0 + PAUSE) == 1 + 8
     # GitHub is not called in the request.
     assert len(env.github.requests) == requests
 
@@ -189,7 +189,7 @@ def test_over_the_budget_no_job_is_queued(env, db_session):
 
 def test_a_link_queues_without_counting_a_sync(env):
     """Jobs queued by link and import are not counted against the user (ADR-018)."""
-    env.budget = UserRequestBudget(7)
+    env.budget = UserRequestBudget(8)
     _linked(env)
 
     assert env.budget.spent(env.user.id, T0) == 1
@@ -305,7 +305,7 @@ class TestSyncRaces:
             )
             assert result == {"ok": True}
             assert self._statuses(db_engine, repo_id) == ["SYNCED", "QUEUED"]
-            assert budget.spent(user_id, now) == 7
+            assert budget.spent(user_id, now) == 8
         finally:
             self.races._cleanup(db_engine, [user_id], repo_id)
 
@@ -333,7 +333,7 @@ class TestSyncRaces:
             assert isinstance(result.get("error"), AppError), result
             assert result["error"].code == "GITHUB_SYNC_TOO_SOON"
             assert self._statuses(db_engine, repo_id) == ["SYNCED", "SYNCED"]
-            assert budget.spent(user_id, now) == 7
+            assert budget.spent(user_id, now) == 8
         finally:
             self.races._cleanup(db_engine, [user_id], repo_id)
 
@@ -362,7 +362,7 @@ class TestSyncRaces:
     def test_over_the_budget_the_job_is_rolled_back(self, db_engine):
         repo_id = 800_000_000 + uuid.uuid4().int % 1_000_000
         user_id, _ = self._seed_linked(db_engine, repo_id)
-        budget = UserRequestBudget(7)
+        budget = UserRequestBudget(8)
         budget.charge(user_id, 1, T0)
         now = T0 + PAUSE
         try:

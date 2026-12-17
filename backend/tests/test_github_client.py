@@ -892,3 +892,77 @@ def test_get_rate_limit_401_is_credentials_rejected():
 
     with pytest.raises(GitHubCredentialsRejected):
         client.get_rate_limit()
+
+
+# README (ADR-0034).
+
+README_URL = "https://github.com/octocat/Hello-World/blob/master/README.md"
+
+
+def _readme(text: bytes, **overrides) -> dict:
+    # GitHub wraps base64 at 60 characters.
+    encoded = base64.b64encode(text).decode("ascii")
+    content = "\n".join(encoded[i : i + 60] for i in range(0, len(encoded), 60))
+    return {
+        "path": "README.md",
+        "size": len(text),
+        "encoding": "base64",
+        "content": content,
+        "html_url": README_URL,
+    } | overrides
+
+
+def test_get_readme_decodes_markdown():
+    text = "# Привет\n\n" + "строка\n" * 20
+    client, recorder = _client(_json(200, _readme(text.encode())))
+
+    readme = client.get_readme("octocat", "Hello-World")
+
+    assert (readme.markdown, readme.html_url) == (text, README_URL)
+    assert recorder.requests[0].url.path == "/repos/octocat/Hello-World/readme"
+
+
+def test_no_readme_is_none():
+    client, _ = _client(_json(404, {"message": "Not Found"}))
+
+    assert client.get_readme("octocat", "Hello-World") is None
+
+
+def test_readme_over_the_limit_keeps_only_its_link():
+    # Over 1 MB GitHub sends no content at all.
+    client, _ = _client(_json(200, _readme(b"", size=100_001, content="", encoding="none")))
+
+    readme = client.get_readme("octocat", "Hello-World")
+
+    assert (readme.markdown, readme.html_url) == (None, README_URL)
+
+
+def test_readme_at_the_limit_is_kept():
+    client, _ = _client(_json(200, _readme(b"a" * 100_000)))
+
+    assert len(client.get_readme("octocat", "Hello-World").markdown) == 100_000
+
+
+def test_readme_drops_nul():
+    client, _ = _client(_json(200, _readme(b"a\x00b")))
+
+    assert client.get_readme("octocat", "Hello-World").markdown == "ab"
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"content": base64.b64encode(b"\xff\xfe").decode()},
+        {"content": "@@@"},
+        {"encoding": "none"},
+        {"content": None},
+        {"html_url": "https://evil.example/README.md"},
+        {"html_url": None},
+        {"size": -1},
+    ],
+)
+def test_malformed_readme_is_unavailable(overrides):
+    client, _ = _client(_json(200, _readme(b"# ok") | overrides))
+
+    with pytest.raises(GitHubUnavailable):
+        client.get_readme("octocat", "Hello-World")

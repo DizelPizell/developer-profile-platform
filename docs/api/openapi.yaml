@@ -1235,6 +1235,15 @@ components:
         is_archived: {type: boolean}
         relation: {type: string, enum: [OWNER, CONTRIBUTOR]}
         synced_at: {type: string, format: date-time}
+    PublicReadme:
+      type: object
+      description: >-
+        The repository's README as GitHub has it, for the frontend to render
+        without HTML or images (ADR-0034).
+      required: [markdown, html_url]
+      properties:
+        markdown: {type: string, nullable: true, maxLength: 100000, description: Null for a README over 100000 bytes}
+        html_url: {type: string, description: The README on GitHub, https://github.com/...; the base of its relative links}
     GitHubLanguage:
       type: object
       required: [name, bytes]
@@ -1246,7 +1255,7 @@ components:
       description: >-
         Public project page whitelist (step 4.3); never status, visibility,
         featured_position, owner ids, storage keys, screenshot ids or timestamps.
-      required: [id, title, summary, description, problem, results, role, contribution, technologies, demo_url, screenshots, github, owner]
+      required: [id, title, summary, description, problem, results, role, contribution, technologies, demo_url, screenshots, github, readme, owner]
       properties:
         id: {type: string, format: uuid}
         title: {type: string}
@@ -1271,6 +1280,13 @@ components:
           allOf: [{$ref: "#/components/schemas/PublicGitHub"}]
           nullable: true
           description: The same object and null rules as on the cards (ADR-019).
+        readme:
+          type: object
+          allOf: [{$ref: "#/components/schemas/PublicReadme"}]
+          nullable: true
+          description: >-
+            Null when github is null, before the README's first sync, or when the
+            repository has no README (ADR-0034).
         owner: {$ref: "#/components/schemas/PublicProjectOwner"}
     PublicScreenshot:
       type: object

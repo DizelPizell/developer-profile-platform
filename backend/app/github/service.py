@@ -40,10 +40,11 @@ from app.github.schemas import (
     ProjectGitHub,
     ProjectSummaryGitHub,
     PublicGitHub,
+    PublicReadme,
 )
 from app.models.github import (
     ACTIVE_SYNC_JOB_STATUSES,
-    SYNC_CATEGORIES,
+    REQUIRED_SYNC_CATEGORIES,
     GitHubRepository,
     GitHubSyncCategoryStatus,
     GitHubSyncJob,
@@ -613,7 +614,9 @@ def public_github(db: Session, project_ids: list[uuid.UUID]) -> dict[uuid.UUID, 
         .join(GitHubRepository, GitHubRepository.id == ProjectRepository.github_repository_id)
         .join(
             GitHubSyncCategoryStatus,
-            GitHubSyncCategoryStatus.github_repository_id == GitHubRepository.id,
+            (GitHubSyncCategoryStatus.github_repository_id == GitHubRepository.id)
+            # The README is optional and not waited for (ADR-0034).
+            & GitHubSyncCategoryStatus.category.in_(REQUIRED_SYNC_CATEGORIES),
         )
         .where(
             ProjectRepository.project_id.in_(project_ids),
@@ -624,7 +627,9 @@ def public_github(db: Session, project_ids: list[uuid.UUID]) -> dict[uuid.UUID, 
         # As in repository_sync: the data is as old as its oldest category, and there
         # is none until every category has succeeded. A row with only an error has no
         # success, so it is not counted.
-        .having(func.count(GitHubSyncCategoryStatus.last_success_at) == len(SYNC_CATEGORIES))
+        .having(
+            func.count(GitHubSyncCategoryStatus.last_success_at) == len(REQUIRED_SYNC_CATEGORIES)
+        )
     )
     return {
         row.project_id: PublicGitHub(
@@ -641,6 +646,27 @@ def public_github(db: Session, project_ids: list[uuid.UUID]) -> dict[uuid.UUID, 
         )
         for row in rows
     }
+
+
+def public_readme(db: Session, project_id: uuid.UUID) -> PublicReadme | None:
+    """The README of a project whose public `github` object the caller already has
+    (ADR-0034): None until the readme category has succeeded once, or with no README."""
+    row = db.execute(
+        select(GitHubRepository.readme_markdown, GitHubRepository.readme_html_url)
+        .join(ProjectRepository, ProjectRepository.github_repository_id == GitHubRepository.id)
+        .join(
+            GitHubSyncCategoryStatus,
+            (GitHubSyncCategoryStatus.github_repository_id == GitHubRepository.id)
+            & (GitHubSyncCategoryStatus.category == "readme"),
+        )
+        .where(
+            ProjectRepository.project_id == project_id,
+            GitHubSyncCategoryStatus.last_success_at.is_not(None),
+        )
+    ).first()
+    if row is None or row.readme_html_url is None:
+        return None
+    return PublicReadme(markdown=row.readme_markdown, html_url=row.readme_html_url)
 
 
 def manual_sync_cooldown() -> timedelta:
@@ -671,7 +697,7 @@ def repository_sync(db: Session, repository_id: uuid.UUID, now: datetime) -> Git
     )
     # The data is as old as its oldest category; null until every category has
     # succeeded once.
-    times = [successes.get(category) for category in SYNC_CATEGORIES]
+    times = [successes.get(category) for category in REQUIRED_SYNC_CATEGORIES]
     last_success_at = None if None in times else min(times)
     next_manual_sync_at = None
     if latest is not None and latest[1] + manual_sync_cooldown() > now:

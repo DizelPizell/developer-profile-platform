@@ -9,6 +9,8 @@ import re
 
 GITHUB_API = "https://api.github.com"
 GITHUB_HTML_URL_PREFIX = "https://github.com/"
+# A larger README is not stored, only its link; never cut (ADR-0034).
+README_MAX_BYTES = 100_000
 
 PER_PAGE = 100
 MAX_LIST_PAGE = 100

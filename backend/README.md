@@ -91,7 +91,7 @@ watchdog (`GITHUB_WORKER_STALE_SECONDS`). `docker compose up -d` также пе
 docker compose run --build --rm --no-deps backend python -m app.github.worker
 ```
 
-Задания, поставленные, пока воркер не работал, идут подряд, до 7 запросов к GitHub
+Задания, поставленные, пока воркер не работал, идут подряд, до 8 запросов к GitHub
 каждое; воркер не берёт заданий, пока оставшийся бюджет GitHub не больше
 `GITHUB_WORKER_RESERVE`. Чтобы сначала их посчитать:
 

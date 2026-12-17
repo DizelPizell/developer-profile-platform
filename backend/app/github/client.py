@@ -25,6 +25,7 @@ from app.github.constants import (
     MAX_CONTRIBUTOR_PAGES,
     MAX_LIST_PAGE,
     PER_PAGE,
+    README_MAX_BYTES,
     is_valid_name,
     is_valid_owner,
 )
@@ -185,6 +186,14 @@ class GitHubRepositoryData(GitHubRepositoryListEntry):
     """One repository, as stored in github_repositories (ADR-017)."""
 
     parent_full_name: str | None
+
+
+@dataclass(frozen=True)
+class GitHubReadme:
+    """markdown is None for a README over README_MAX_BYTES (ADR-0034)."""
+
+    markdown: str | None
+    html_url: str
 
 
 @dataclass(frozen=True)
@@ -502,6 +511,37 @@ class GitHubApiClient:
                 raise _malformed(response.status_code)
             languages[language] = size
         return languages
+
+    def get_readme(self, owner: str, name: str) -> GitHubReadme | None:
+        """The repository's README, None when it has none (GitHub's 404). Content
+        that is not base64 of UTF-8 text is a malformed answer (ADR-0034)."""
+        _check_repository_name(owner, name)
+        try:
+            response = self._get("readme", f"/repos/{owner}/{name}/readme")
+        except GitHubNotFound:
+            return None
+        data = _body(response)
+        if not isinstance(data, dict):
+            raise _malformed(response.status_code)
+        html_url = _text(data.get("html_url"), response.status_code)
+        if not html_url.startswith(GITHUB_HTML_URL_PREFIX):
+            raise _malformed(response.status_code)
+        size = _count(data.get("size"), response.status_code)
+        if size > README_MAX_BYTES:
+            # GitHub sends no content over 1 MB anyway.
+            return GitHubReadme(markdown=None, html_url=html_url)
+        if data.get("encoding") != "base64" or not isinstance(data.get("content"), str):
+            raise _malformed(response.status_code)
+        try:
+            # GitHub wraps the base64 in lines.
+            raw = base64.b64decode("".join(data["content"].split()), validate=True)
+            markdown = raw.decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            raise _malformed(response.status_code) from None
+        if len(raw) > README_MAX_BYTES:
+            return GitHubReadme(markdown=None, html_url=html_url)
+        # A text column cannot hold NUL; dropped as in a description.
+        return GitHubReadme(markdown=markdown.replace("\x00", ""), html_url=html_url)
 
     def get_contributor_page(self, owner: str, name: str, page: int) -> ContributorPage:
         """One page of contributor ids; anonymous contributors are not requested."""

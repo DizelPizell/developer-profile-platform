@@ -6,7 +6,7 @@ from pydantic import AfterValidator, BaseModel, BeforeValidator, ConfigDict, Fie
 from pydantic_core import PydanticCustomError
 
 from app.canonical_uuid import parse_canonical_uuid
-from app.github.schemas import ProjectGitHub, ProjectSummaryGitHub, PublicGitHub
+from app.github.schemas import ProjectGitHub, ProjectSummaryGitHub, PublicGitHub, PublicReadme
 from app.models.projects import (
     DEMO_URL_MAX_LENGTH,
     FEATURED_PROJECTS_PER_PROFILE,
@@ -240,6 +240,8 @@ class PublicProjectPage(BaseModel):
     demo_url: str | None
     screenshots: list[PublicScreenshot]
     github: PublicGitHub | None
+    # Only beside a `github` object (ADR-0034).
+    readme: PublicReadme | None
     owner: PublicProjectOwner
 
 

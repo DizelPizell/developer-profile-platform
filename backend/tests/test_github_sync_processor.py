@@ -1,7 +1,8 @@
-"""The sync processor (ADR-018, step 6.4): metadata and languages read from a
-mocked GitHub and stored one category at a time, and the job's outcome
+"""The sync processor (ADR-018, step 6.4): metadata, languages and the README
+(ADR-0034) read from a mocked GitHub and stored one category at a time, and the job's outcome
 through the worker."""
 
+import base64
 import logging
 import uuid
 from collections.abc import Callable
@@ -73,13 +74,15 @@ def _github_repo(name: str = "new-name", owner: str = OWNER, owner_id: int = OWN
 
 
 class FakeGitHub:
-    """The repository by id, its languages and contributor pages by full name.
-    fail[kind] answers instead, for kind in metadata, languages, contributors."""
+    """The repository by id, its languages, contributor pages and README by full
+    name. fail[kind] answers instead, for kind in metadata, languages,
+    contributors, readme. readme None answers 404."""
 
     def __init__(self) -> None:
         self.repo = _github_repo()
         self.languages = {"Python": 1200, "Shell": 30}
         self.contributors: list[list[int]] | None = None
+        self.readme: bytes | None = b"# Hello"
         self.fail: dict[str, Callable[[httpx.Request], httpx.Response]] = {}
         self.requests: list[str] = []
         self.during: Callable[[], None] | None = None
@@ -93,6 +96,8 @@ class FakeGitHub:
             kind = "languages"
         elif path == f"/repos/{full_name}/contributors":
             kind = "contributors"
+        elif path == f"/repos/{full_name}/readme":
+            kind = "readme"
         else:
             raise AssertionError(f"unexpected request {path}")
         self.requests.append(kind)
@@ -104,6 +109,10 @@ class FakeGitHub:
             return httpx.Response(200, json=self.repo)
         if kind == "languages":
             return httpx.Response(200, json=self.languages)
+        if kind == "readme":
+            if self.readme is None:
+                return httpx.Response(404, json={"message": "Not Found"})
+            return httpx.Response(200, json=_readme_body(full_name, self.readme))
         if self.contributors is None:
             return httpx.Response(204)
         page = int(request.url.params["page"])
@@ -112,6 +121,19 @@ class FakeGitHub:
             headers["link"] = f'<https://api.github.com/x?page={page + 1}>; rel="next"'
         body = [{"id": user_id, "login": f"u{user_id}"} for user_id in self.contributors[page - 1]]
         return httpx.Response(200, json=body, headers=headers)
+
+
+def _readme_url(full_name: str) -> str:
+    return f"https://github.com/{full_name}/blob/main/README.md"
+
+
+def _readme_body(full_name: str, text: bytes) -> dict:
+    return {
+        "size": len(text),
+        "encoding": "base64",
+        "content": base64.b64encode(text).decode("ascii"),
+        "html_url": _readme_url(full_name),
+    }
 
 
 def _status(code: int, **headers) -> Callable[[httpx.Request], httpx.Response]:
@@ -250,13 +272,14 @@ def test_metadata_and_languages_are_stored(env):
     assert env.categories() == {
         "metadata": (T0, None, None),
         "languages": (T0, None, None),
+        "readme": (T0, None, None),
     }
 
 
 def test_metadata_is_read_by_id_and_languages_under_the_current_name(env):
     env.sync()
 
-    assert env.github.requests == ["metadata", "languages"]
+    assert env.github.requests == ["metadata", "languages", "readme"]
 
 
 def test_a_transferred_repository_takes_its_new_owner(env):
@@ -292,8 +315,8 @@ def test_no_transaction_is_open_while_github_answers(env):
 
     env.sync()
 
-    assert env.github.requests == ["metadata", "languages", "contributors"]
-    assert seen == [False, False, False]
+    assert env.github.requests == ["metadata", "languages", "readme", "contributors"]
+    assert seen == [False, False, False, False]
 
 
 def test_a_deleted_repository_is_not_requested(env):
@@ -510,7 +533,7 @@ def test_the_owner_needs_no_contributor_pages(env):
 
     env.sync()
 
-    assert env.github.requests == ["metadata", "languages"]
+    assert env.github.requests == ["metadata", "languages", "readme"]
     assert _relations(env) == {env.link.id: ("OWNER", T0)}
 
 
@@ -526,7 +549,7 @@ def test_every_link_is_recomputed_with_one_pass_over_the_pages(env):
         contributor: ("CONTRIBUTOR", T0),
         stranger: ("NONE", T0),
     }
-    assert env.github.requests == ["metadata", "languages", "contributors", "contributors"]
+    assert env.github.requests == ["metadata", "languages", "readme"] + ["contributors"] * 2
 
 
 def test_pages_stop_once_every_developer_is_found(env):
@@ -539,7 +562,7 @@ def test_pages_stop_once_every_developer_is_found(env):
     assert env.github.requests.count("contributors") == 1
 
 
-def test_at_most_five_pages_and_seven_requests(env):
+def test_at_most_five_pages_and_eight_requests(env):
     contributor = _add_link(env, OTHER_ID, "CONTRIBUTOR")
     env.github.contributors = [[n] for n in range(1, 6)] + [[OTHER_ID]]
 
@@ -547,8 +570,8 @@ def test_at_most_five_pages_and_seven_requests(env):
 
     assert _relations(env)[contributor][0] == "NONE"
     assert env.github.requests.count("contributors") == 5
-    # The manual sync charges the user 7 (ADR-018): the most a job can make.
-    assert env.client.requests_sent == 7
+    # The manual sync charges the user 8 (ADR-018, ADR-0034): the most a job can make.
+    assert env.client.requests_sent == 8
 
 
 def test_an_empty_contributor_list_is_none(env):
@@ -603,9 +626,9 @@ def test_rejected_credentials_on_contributors_stop_the_worker(env):
         env.sync()
 
     assert _relations(env)[contributor] == ("CONTRIBUTOR", EARLIER)
-    # Both categories were stored before the pages were requested.
+    # Every category was stored before the pages were requested.
     assert env.row().languages == {"Python": 1200, "Shell": 30}
-    assert set(env.categories()) == {"metadata", "languages"}
+    assert set(env.categories()) == {"metadata", "languages", "readme"}
 
 
 def test_no_relation_is_recomputed_when_a_category_fails(env):
@@ -697,7 +720,7 @@ def test_no_links_need_no_contributor_pages(env):
 
     env.sync()
 
-    assert env.github.requests == ["metadata", "languages"]
+    assert env.github.requests == ["metadata", "languages", "readme"]
 
 
 # ---------------------------------------------------------------------------
@@ -1025,7 +1048,7 @@ def test_a_periodic_job_refreshes_a_renamed_repository(published):
     _run(env)
 
     assert _latest_job(env) == ("SYNCED", 1, None)
-    assert env.github.requests == ["metadata", "languages"]
+    assert env.github.requests == ["metadata", "languages", "readme"]
     assert (env.row().full_name, env.row().name) == (f"{OWNER}/renamed", "renamed")
     assert env.row().html_url == f"https://github.com/{OWNER}/renamed"
     github = github_service.project_github(env.db, env.project.id, T0)
@@ -1079,7 +1102,7 @@ def test_an_unavailable_repository_costs_a_request_a_day_and_recovers_by_itself(
     _run_at(env, T0 + 2 * DAY + timedelta(minutes=2))
     assert _latest_job(env) == ("SYNCED", 1, None)
     assert env.row().unavailable_since is None
-    assert env.github.requests == ["metadata"] * 4 + ["languages"]
+    assert env.github.requests == ["metadata"] * 4 + ["languages", "readme"]
 
 
 def test_a_repository_recreated_under_the_same_name_is_a_new_row(published):
@@ -1118,3 +1141,71 @@ def test_a_repository_recreated_under_the_same_name_is_a_new_row(published):
     # The link queued the new row; the old one has no links left, so no periodic
     # job reads it again.
     assert enqueue_periodic_syncs(env.db, T0 + 3 * DAY) == 0
+
+
+# ---------------------------------------------------------------------------
+# README (ADR-0034)
+# ---------------------------------------------------------------------------
+
+
+def _readme_row(env: Env) -> tuple:
+    row = env.row()
+    return row.readme_markdown, row.readme_html_url
+
+
+def test_the_readme_is_stored(env):
+    env.github.readme = "# Привет".encode()
+
+    env.sync()
+
+    assert _readme_row(env) == ("# Привет", _readme_url(f"{OWNER}/new-name"))
+    assert env.categories()["readme"] == (T0, None, None)
+
+
+def test_no_readme_clears_the_stored_one_and_is_a_success(env):
+    env.sync()
+    env.github.readme = None
+    env.clock.now += timedelta(hours=1)
+
+    env.sync()
+
+    assert _readme_row(env) == (None, None)
+    assert env.categories()["readme"] == (env.clock.now, None, None)
+    # A missing README is not a missing repository.
+    assert env.row().unavailable_since is None
+
+
+def test_a_readme_over_the_limit_keeps_only_its_link(env):
+    env.github.readme = b"a" * 100_001
+
+    env.sync()
+
+    assert _readme_row(env) == (None, _readme_url(f"{OWNER}/new-name"))
+
+
+@pytest.mark.parametrize(("answer", "exc", "label"), FAILURES[1:])
+def test_a_failed_readme_read_keeps_the_stored_one(env, answer, exc, label):
+    env.sync()
+    env.github.fail["readme"] = answer
+    env.clock.now += timedelta(hours=1)
+
+    with pytest.raises(exc):
+        env.sync()
+
+    assert _readme_row(env) == ("# Hello", _readme_url(f"{OWNER}/new-name"))
+    assert env.categories()["readme"] == (T0, label, env.clock.now)
+    # The required categories went on.
+    assert env.categories()["languages"][0] == env.clock.now
+
+
+def test_a_malformed_readme_keeps_the_stored_one(env):
+    env.sync()
+    env.github.fail["readme"] = lambda request: httpx.Response(
+        200, json={"size": 3, "encoding": "base64", "content": "@@@", "html_url": "x"}
+    )
+
+    with pytest.raises(GitHubUnavailable):
+        env.sync()
+
+    assert _readme_row(env) == ("# Hello", _readme_url(f"{OWNER}/new-name"))
+    assert env.categories()["readme"][1] == "GITHUB_UNAVAILABLE"

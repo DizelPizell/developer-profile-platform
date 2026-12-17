@@ -24,7 +24,7 @@ LIST_PAGE_COST = 1
 # and up to 5 contributor pages (ADR-017).
 LINK_COST = 7
 IMPORT_COST = 6  # the repository by id plus up to 5 contributor pages
-MANUAL_SYNC_COST = 7  # metadata, languages, up to 5 contributor pages
+MANUAL_SYNC_COST = 8  # metadata, languages, up to 5 contributor pages, README
 MAX_OPERATION_COST = MANUAL_SYNC_COST
 
 

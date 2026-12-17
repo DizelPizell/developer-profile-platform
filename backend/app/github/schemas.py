@@ -88,6 +88,14 @@ class PublicGitHub(BaseModel):
     synced_at: datetime
 
 
+class PublicReadme(BaseModel):
+    """The README on the public project page (ADR-0034): Markdown as GitHub has it,
+    rendered by the frontend; markdown is null for a README over the size limit."""
+
+    markdown: str | None
+    html_url: str
+
+
 class ProjectSummaryGitHub(BaseModel):
     """Which repository a project links, for the cabinet list (ADR-017): no relation,
     languages or sync state, and shown for an unavailable repository too."""
