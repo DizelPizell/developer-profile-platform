@@ -1021,6 +1021,10 @@ v1.2 step R.1: the README in the backend — migration b4d2f7a91c38 (readme_mark
 
 
 
+v1.2 step R.2: the mockup project-readme.png (the README section last on the project page, after «Данные GitHub»: images and badges as links, relative links to GitHub, javascript: as text, code and tables scrolled inside, over the limit only the link, no section without a README, 375 px), drawn as HTML in docs/frontend/mockups/src; the README section in DESIGN.md and step R.3 in FRONTEND_PLAN.md; documents only, no code
+
+
+
 Not yet started:
 
 
@@ -1037,7 +1041,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)". v1.2 (the README on the project page, docs/release/v1.2/scope/scope-v1.2.md) goes on meanwhile and is not part of the V1 launch: R.0 and R.1 are done; next is R.2 (the mockup of the README block).
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)". v1.2 (the README on the project page, docs/release/v1.2/scope/scope-v1.2.md) goes on meanwhile and is not part of the V1 launch: R.0, R.1 and R.2 are done; next is R.3 (the README section in the frontend).
 
 Do not start a step before the previous one is merged.
 

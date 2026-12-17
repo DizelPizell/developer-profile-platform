@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>project-readme</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .page { max-width: 1024px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  .w375 .page { gap: 20px; }
+  .w375 .panel { padding: 16px; }
+  .cut { max-height: 520px; overflow: hidden; position: relative; }
+  .cut::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(transparent, var(--bg)); }
+
+  /* The rendered README: plain text styles, nothing from the author's HTML. */
+  .md { display: flex; flex-direction: column; gap: 14px; max-width: 80ch; overflow-wrap: anywhere; }
+  .md h3 { font: 500 24px/1.3 "Tektur"; margin-top: 8px; }
+  .md h4 { font: 500 20px/1.3 "Tektur"; margin-top: 6px; }
+  .md h5 { font: 500 17px/1.3 "Tektur"; }
+  .md ul, .md ol { padding-left: 24px; display: flex; flex-direction: column; gap: 4px; }
+  .md li.task { list-style: none; margin-left: -24px; }
+  .md code { font: 14px/1.5 ui-monospace, Consolas, monospace; background: var(--bg); border: 2px solid var(--outline); padding: 0 4px; }
+  .md pre { font: 14px/1.6 ui-monospace, Consolas, monospace; background: var(--bg); border: 2px solid var(--outline); padding: 12px 14px; overflow-x: auto; white-space: pre; }
+  .md blockquote { border-left: 4px solid var(--frame); padding-left: 14px; color: var(--muted); }
+  .md hr { border: 0; height: 4px; background: var(--outline); }
+  .md .tablewrap { overflow-x: auto; }
+  .md table { border-collapse: collapse; font-size: 15px; }
+  .md th, .md td { border: 2px solid var(--outline); padding: 6px 12px; text-align: left; white-space: nowrap; }
+  .md th { background: var(--bg); font-weight: 500; }
+  .md .img { color: var(--muted); }
+  .md .plain { color: var(--text); }
+  .w375 .md h3 { font-size: 20px; }
+  .w375 .md h4 { font-size: 18px; }
+</style>
+</head>
+<body>
+
+<header class="intro panel">
+  <h1 class="h" style="font-size:24px">README на странице проекта</h1>
+  <p>Шаг R.2 для R.3 (v1.2). Поле readme из PublicProjectPage (ADR-0034): Markdown как в GitHub, рендерится на сервере без HTML автора и без загрузки картинок. Тексты и правила — DESIGN.md, «Публичная страница проекта», «README». Остальная страница не меняется (project-page.png). Квадратные скобки — примерные данные.</p>
+</header>
+
+<!-- ===== A: a README ===== -->
+<div class="sheet-h h" style="font-size:16px">A · README, 1280 px (низ страницы)</div>
+<div class="viewport">
+  <div class="page">
+    <section class="stack">
+      <div class="sec"><span class="h">Подробнее</span><span class="rule"></span><span class="src">От автора</span></div>
+      <div class="panel"><p class="pre">[…]</p></div>
+    </section>
+
+    <section class="stack">
+      <div class="sec mutedmark"><span class="h">Данные GitHub</span><span class="rule"></span></div>
+      <div class="panel stack" style="gap:10px">
+        <span class="src">Источник: GitHub</span>
+        <a class="link m">[DizelPizell/orders-sync]</a>
+        <p>Владелец репозитория</p>
+        <div class="row"><span class="chip">Python 68 %</span><span class="chip">TypeScript 24 %</span><span class="chip">Shell 6 %</span><span class="sm muted">Другие — 2 %</span></div>
+        <p class="sm muted">Данные GitHub от [01.11.2026]</p>
+      </div>
+    </section>
+
+    <section class="stack">
+      <div class="sec mutedmark"><span class="h">README</span><span class="rule"></span></div>
+      <div class="panel stack" style="gap:18px">
+        <div class="between"><span class="src">Источник: GitHub · текст из репозитория</span><a class="link m sm">Открыть README на GitHub ↗</a></div>
+        <article class="md">
+          <h3>[orders-sync]</h3>
+          <p><a class="link img">Изображение: [CI] ↗</a> <a class="link img">Изображение: [license MIT] ↗</a></p>
+          <p>[Импорт заказов из маркетплейсов и сверка остатков. Подробности установки — в] <a class="link">[docs/setup.md]</a>.</p>
+          <p><a class="link img">Изображение: [Схема сервиса] ↗</a></p>
+          <h4>[Возможности]</h4>
+          <ul>
+            <li>[CSV и XLSX выгрузки трёх маркетплейсов]</li>
+            <li>[Единый справочник артикулов]</li>
+            <li class="task">☑ [Ежедневный отчёт]</li>
+            <li class="task">☐ [Вебхуки для склада]</li>
+          </ul>
+          <h4>[Запуск]</h4>
+          <pre>[docker compose up -d
+docker compose exec api alembic upgrade head]</pre>
+          <p>[Переменные окружения описаны в] <code>[.env.example]</code>.</p>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>[Переменная]</th><th>[По умолчанию]</th><th>[Описание]</th></tr></thead>
+              <tbody>
+                <tr><td><code>[SYNC_INTERVAL]</code></td><td>[3600]</td><td>[Период сверки, секунды]</td></tr>
+                <tr><td><code>[REPORT_HOUR]</code></td><td>[6]</td><td>[Час отчёта, UTC]</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <blockquote>[Проект учебный, вопросы — в issues.]</blockquote>
+          <p class="plain">[Демо: javascript:alert(1)]</p>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="note"><b>A</b>README — последний блок страницы, после «Данные GitHub»: он длинный и чужой по происхождению, поэтому идёт после доказательств автора и не отодвигает их. Заголовки README на уровень ниже заголовка секции (# → h3). Бейджи и картинки — ссылки «Изображение: {alt} ↗», сама картинка не загружается. Относительная ссылка docs/setup.md ведёт на GitHub. Ссылка javascript: показана текстом. HTML автора (выравнивание по центру, details) отброшен, его текст остаётся.</p>
+
+<!-- ===== B: over the limit ===== -->
+<div class="sheet-h h" style="font-size:16px">B · README больше 100 КБ</div>
+<div class="viewport">
+  <div class="page">
+    <section class="stack">
+      <div class="sec mutedmark"><span class="h">README</span><span class="rule"></span></div>
+      <div class="panel stack" style="gap:12px">
+        <span class="src">Источник: GitHub · текст из репозитория</span>
+        <p>README слишком большой, чтобы показать его здесь.</p>
+        <span class="btn" style="align-self:flex-start">Открыть README на GitHub ↗</span>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="note"><b>B</b>markdown: null — текста нет, только ссылка. Ни обрезанного начала, ни размера в байтах.</p>
+
+<!-- ===== C: none ===== -->
+<div class="sheet-h h" style="font-size:16px">C · README нет</div>
+<div class="viewport">
+  <div class="page">
+    <section class="stack">
+      <div class="sec mutedmark"><span class="h">Данные GitHub</span><span class="rule"></span></div>
+      <div class="panel stack" style="gap:10px">
+        <span class="src">Источник: GitHub</span>
+        <a class="link m">[DizelPizell/orders-sync]</a>
+        <p class="sm muted">Данные GitHub от [01.11.2026]</p>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="note"><b>C</b>readme: null (README в репозитории нет, ещё не синхронизирован или github: null) — секции нет, без заглушки «README нет». Страница заканчивается на «Данные GitHub», а без них — на текстах автора.</p>
+
+<!-- ===== D: 375 px ===== -->
+<div class="sheet-h h" style="font-size:16px">D · 375 px</div>
+<div class="viewport w375 cut" style="max-height:900px">
+  <div class="page">
+    <section class="stack">
+      <div class="sec mutedmark"><span class="h">README</span><span class="rule"></span></div>
+      <div class="panel stack" style="gap:16px">
+        <span class="src">Источник: GitHub · текст из репозитория</span>
+        <a class="link m sm">Открыть README на GitHub ↗</a>
+        <article class="md">
+          <h3>[orders-sync]</h3>
+          <p><a class="link img">Изображение: [CI] ↗</a> <a class="link img">Изображение: [license MIT] ↗</a></p>
+          <p>[Импорт заказов из маркетплейсов и сверка остатков.]</p>
+          <h4>[Запуск]</h4>
+          <pre>[docker compose up -d
+docker compose exec api alembic upgrade head]</pre>
+          <div class="tablewrap">
+            <table>
+              <thead><tr><th>[Переменная]</th><th>[По умолчанию]</th><th>[Описание]</th></tr></thead>
+              <tbody>
+                <tr><td><code>[SYNC_INTERVAL]</code></td><td>[3600]</td><td>[Период сверки, секунды]</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>[…]</p>
+        </article>
+      </div>
+    </section>
+  </div>
+</div>
+<p class="note"><b>D</b>Ссылка на GitHub — над текстом, на своей строке. Блок кода и таблица прокручиваются по горизонтали внутри себя, страница — нет.</p>
+
+<!-- ===== Rules ===== -->
+<div class="sheet-h h" style="font-size:16px">Правила</div>
+<div class="panel">
+  <dl class="rules">
+    <dt class="cap">Место</dt><dd>Последняя секция страницы, после «Данные GitHub». Только на странице проекта, на карточках профиля README нет.</dd>
+    <dt class="cap">Источник</dt><dd>Секция с серой отметкой, как «Данные GitHub», и «Источник: GitHub · текст из репозитория». «Открыть README на GitHub ↗» — html_url, новая вкладка.</dd>
+    <dt class="cap">Разметка</dt><dd>Markdown с таблицами, списками задач и зачёркиванием (GFM). HTML автора не выводится. Заголовки сдвигаются: # → h3, ## → h4, ### и ниже → h5.</dd>
+    <dt class="cap">Картинки</dt><dd>Никогда не загружаются: ссылка «Изображение: {alt} ↗» (без alt — «Изображение ↗») на адрес картинки по тем же правилам, что ссылки.</dd>
+    <dt class="cap">Ссылки</dt><dd>http и https — как есть; относительные — от html_url, на GitHub; якоря #… и остальные схемы — текст без ссылки. Новая вкладка, rel="nofollow ugc noopener noreferrer".</dd>
+    <dt class="cap">Код</dt><dd>Моноширинный, без подсветки; блок кода и таблица прокручиваются внутри себя.</dd>
+    <dt class="cap">Состояния</dt><dd>readme: null — секции нет. markdown: null — «README слишком большой…» и кнопка на GitHub. Неверный объект readme — секции нет, одна строка серверного лога.</dd>
+    <dt class="cap">Не показываем</dt><dd>Размер, дату README отдельно от даты данных GitHub, «README нет».</dd>
+  </dl>
+</div>
+
+</body>
+</html>
