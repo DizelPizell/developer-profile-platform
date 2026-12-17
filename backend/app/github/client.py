@@ -104,11 +104,18 @@ class RateLimit:
     resource: str | None
 
 
+# Windows are an hour long, so resets a minute apart are the same window.
+SAME_WINDOW = timedelta(minutes=1)
+
+
 class RateLimitState:
     """The latest rate limit seen by this process, shared by its requests.
 
     Responses may be processed out of order: within one reset window the lowest
-    remaining is kept, and a response from an older window is ignored.
+    remaining is kept, and a response from an older window is ignored. GitHub
+    answers /readme from its own counter of core, its reset a second or so off
+    the others: resets this close are one window, or the reserve would watch
+    only the README counter.
     """
 
     def __init__(self) -> None:
@@ -119,10 +126,11 @@ class RateLimitState:
         with self._lock:
             current = self._latest
             if current is not None and current.reset_at and value.reset_at:
-                if value.reset_at < current.reset_at:
+                same_window = abs(value.reset_at - current.reset_at) <= SAME_WINDOW
+                if not same_window and value.reset_at < current.reset_at:
                     return
                 if (
-                    value.reset_at == current.reset_at
+                    same_window
                     and current.remaining is not None
                     and (value.remaining is None or value.remaining > current.remaining)
                 ):
@@ -541,7 +549,11 @@ class GitHubApiClient:
         if len(raw) > README_MAX_BYTES:
             return GitHubReadme(markdown=None, html_url=html_url)
         # A text column cannot hold NUL; dropped as in a description.
-        return GitHubReadme(markdown=markdown.replace("\x00", ""), html_url=html_url)
+        markdown = markdown.replace("\x00", "")
+        if not markdown.strip():
+            # An empty file shows nothing: the same as no README (ADR-0034).
+            return None
+        return GitHubReadme(markdown=markdown, html_url=html_url)
 
     def get_contributor_page(self, owner: str, name: str, page: int) -> ContributorPage:
         """One page of contributor ids; anonymous contributors are not requested."""
