@@ -2,6 +2,7 @@ import os
 import time
 from collections.abc import Callable, Generator
 from pathlib import Path
+from types import SimpleNamespace
 from urllib.parse import urlparse
 
 import httpx
@@ -300,10 +301,16 @@ def _files_in_tmp(tmp_path, monkeypatch) -> None:
 
 
 @pytest.fixture(autouse=True)
-def _reset_rate_limits() -> Generator[None]:
-    """The limiters are process-wide; every test starts with empty counters."""
+def _reset_rate_limits(monkeypatch) -> Generator[None]:
+    """The limiters are process-wide; every test starts with empty counters.
+
+    Their windows are aligned to the clock, so a test's requests could straddle a
+    minute and pass the limit: the limiters' clock stands 30 s into a minute and an hour.
+    """
+    from app import rate_limit
     from app.rate_limit import contacts_limiter, events_limiter, login_limiter
 
+    monkeypatch.setattr(rate_limit, "time", SimpleNamespace(time=lambda: 1_800_000_030.0))
     contacts_limiter.reset()
     login_limiter.reset()
     events_limiter.reset()
