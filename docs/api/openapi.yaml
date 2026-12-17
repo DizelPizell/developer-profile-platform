@@ -6,6 +6,24 @@ info:
 servers:
   - url: /api/v1
 paths:
+  /health:
+    get:
+      operationId: health
+      security: []
+      summary: Liveness check
+      description: >-
+        Answers without touching the database. deploy.sh and the external
+        prober call it through Nginx (ADR-0025, ADR-0027).
+      responses:
+        "200":
+          description: The process is up
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status: {type: string, enum: [ok]}
   /auth/github/login:
     get:
       security: []

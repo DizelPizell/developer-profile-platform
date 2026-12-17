@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from app.clock import utcnow
 from app.identity import deletions
 from app.identity.service import delete_account
+from app.logging_config import configure_logging
 from app.media import storage
 from app.models.identity import User
 
@@ -60,6 +61,7 @@ def from_journal(db: Session) -> list[str]:
 def main(argv: list[str]) -> int:
     from app.database import SessionLocal
 
+    configure_logging()
     if argv == ["--from-journal"]:
         with SessionLocal() as db:
             for line in from_journal(db):

@@ -40,6 +40,7 @@ from app.github.client import (
     RateLimitState,
 )
 from app.github.dependencies import get_now
+from app.logging_config import configure_logging
 from app.models.github import (
     ACTIVE_SYNC_JOB_STATUSES,
     SYNC_ERROR_PATTERN,
@@ -478,9 +479,7 @@ def main() -> int:
     database sessions per iteration, and a stop on SIGTERM or SIGINT. Returns
     the exit code: 0 after a stop, 1 when GitHub refuses the credentials or
     cannot be reached at startup, so the restart policy tries again later."""
-    logging.basicConfig(
-        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
-    )
+    configure_logging()
     # The processor imports this module; imported here, there is no cycle.
     from app.github.sync import make_processor
 

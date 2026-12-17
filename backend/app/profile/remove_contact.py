@@ -12,6 +12,7 @@ import sys
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from app.logging_config import configure_logging
 from app.models.identity import Profile, ProfileContact
 
 logger = logging.getLogger(__name__)
@@ -46,7 +47,7 @@ def main(argv: list[str]) -> int:
     if len(argv) != 2 or argv[1] not in _TYPES:
         print(f"usage: python -m app.profile.remove_contact <profile_slug> <{'|'.join(_TYPES)}>")
         return 2
-    logging.basicConfig(format="%(levelname)s %(name)s %(message)s")
+    configure_logging()
     with SessionLocal() as db:
         print(run(db, argv[0], argv[1]))
     return 0
