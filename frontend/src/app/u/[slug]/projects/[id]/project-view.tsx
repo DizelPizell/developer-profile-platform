@@ -7,12 +7,14 @@ import { mediaUrl, type PublicProjectPage, type PublicScreenshot } from "@/lib/a
 import { CardGitHub, CHIP } from "../../project-github";
 import { AnalyticsTracker } from "../../analytics-tracker";
 import { AuthorMark, PublicHeader } from "../../public-parts";
+import { ReadmeSection } from "./readme-section";
 
 const PANEL = "bg-panel px-6 py-6 shadow-panel sm:px-8 sm:py-8";
 const SHOT_IMAGE = "h-auto w-full border-4 border-outline bg-bg";
 
 // The public project page per project-page.png (DESIGN.md, «Публичная страница проекта»):
-// the demo first, then the screenshots, the developer's texts and the GitHub data.
+// the demo first, then the screenshots, the developer's texts, the GitHub data and the
+// README (project-readme.png).
 // Server rendered; the only client JavaScript is the analytics tracker. Every value
 // is React text.
 export function ProjectView({ project }: { project: PublicProjectPage }) {
@@ -86,6 +88,9 @@ export function ProjectView({ project }: { project: PublicProjectPage }) {
             </div>
           </section>
         )}
+
+        {/* Last: long, and written in the repository, not by the developer (ADR-0034). */}
+        {project.readme && <ReadmeSection readme={project.readme} />}
       </main>
     </div>
   );

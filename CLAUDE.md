@@ -1025,6 +1025,10 @@ v1.2 step R.2: the mockup project-readme.png (the README section last on the pro
 
 
 
+v1.2 step R.3: the README section in the frontend — react-markdown and remark-gfm in a server component (next build passes); readPublicReadme (a wrong object hides only the section, one log line); ReadmeSection last on /u/{slug}/projects/{id}: the author's HTML skipped, headings shifted under the section, images replaced before React by links (a badge becomes its link's text), every URL through readmeUrl (http and https, relative ones on GitHub from html_url, anchors and other schemes as text), over the limit only the link; checked in the browser against a mock API, the manual check against the real backend and GitHub pending (ADR-0034)
+
+
+
 Not yet started:
 
 
@@ -1041,7 +1045,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)". v1.2 (the README on the project page, docs/release/v1.2/scope/scope-v1.2.md) goes on meanwhile and is not part of the V1 launch: R.0, R.1 and R.2 are done; next is R.3 (the README section in the frontend).
+Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)". v1.2 (the README on the project page, docs/release/v1.2/scope/scope-v1.2.md) goes on meanwhile and is not part of the V1 launch: R.0–R.3 are done; next is R.4 (usecases.md and ADR-0034 accepted), after the manual check of R.3 against the real backend.
 
 Do not start a step before the previous one is merged.
 

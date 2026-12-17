@@ -26,6 +26,7 @@ const PROJECT: PublicProjectPage = {
   demo_url: "https://demo.example.com/shop",
   screenshots: SHOTS,
   github: null,
+  readme: null,
   owner: { slug: "ann", display_name: "Ann Lee" },
 };
 
@@ -90,8 +91,8 @@ function section(root: Element, title: string) {
 }
 
 describe("the page", () => {
-  test("puts the blocks in order: title, demo, screenshots, texts, GitHub", () => {
-    expect(headings(view({ github: GITHUB }))).toEqual([
+  test("puts the blocks in order: title, demo, screenshots, texts, GitHub, README", () => {
+    expect(headings(view({ github: GITHUB, readme: { markdown: "x", html_url: README_URL } }))).toEqual([
       "Shop",
       "Демо",
       "Скриншоты",
@@ -100,6 +101,7 @@ describe("the page", () => {
       "Результат",
       "Подробнее",
       "Данные GitHub",
+      "README",
     ]);
   });
 
@@ -250,5 +252,102 @@ describe("the GitHub section", () => {
 
   test("null shows no section", () => {
     expect(headings(view())).not.toContain("Данные GitHub");
+  });
+});
+
+const README_URL = "https://github.com/ann/shop/blob/main/README.md";
+
+function readme(markdown: string | null) {
+  return section(view({ github: GITHUB, readme: { markdown, html_url: README_URL } }), "README")!;
+}
+
+function links(root: Element) {
+  return [...root.querySelectorAll("a")].map((a) => [a.textContent, a.getAttribute("href")]);
+}
+
+describe("the README section", () => {
+  test("null shows no section and no stub", () => {
+    const root = view({ github: GITHUB });
+
+    expect(headings(root)).not.toContain("README");
+    expect(root.textContent).not.toContain("README");
+  });
+
+  test("names its source and links to the README on GitHub in a new tab", () => {
+    const root = readme("Text");
+    const link = [...root.querySelectorAll("a")].find((a) => a.textContent === "Открыть README на GitHub ↗")!;
+
+    expect(root.textContent).toContain("Источник: GitHub · текст из репозитория");
+    expect(link.getAttribute("href")).toBe(README_URL);
+    expect(link.getAttribute("target")).toBe("_blank");
+    expect(link.getAttribute("rel")).toBe("nofollow ugc noopener noreferrer");
+  });
+
+  test("over the limit says so and keeps only the link", () => {
+    const root = readme(null);
+
+    expect(root.textContent).toContain("README слишком большой, чтобы показать его здесь.");
+    expect(links(root)).toEqual([["Открыть README на GitHub ↗", README_URL]]);
+    expect(root.querySelector("article")).toBeNull();
+  });
+
+  test("renders GFM: headings shifted under the section, lists, tasks, tables, code", () => {
+    const root = readme(
+      "# Shop\n## Run\n### Env\n- one\n- [x] done\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n```\nnpm test\n```\n~~old~~ `x`",
+    );
+
+    expect([...root.querySelectorAll("h3, h4, h5")].map((h) => `${h.tagName} ${h.textContent}`)).toEqual([
+      "H3 Shop",
+      "H4 Run",
+      "H5 Env",
+    ]);
+    expect(root.querySelector("article h1, article h2")).toBeNull();
+    expect(root.querySelectorAll("li")).toHaveLength(2);
+    expect(root.querySelector("input[type=checkbox]")).toHaveProperty("disabled", true);
+    expect(root.querySelector("table td")?.textContent).toBe("1");
+    expect(root.querySelector("pre code")?.textContent).toBe("npm test\n");
+    expect(root.querySelector("del")?.textContent).toBe("old");
+  });
+
+  test("drops the author's HTML and never renders a script, iframe or event handler", () => {
+    const root = readme(
+      'Hi <b>bold</b>\n\n<script>alert(1)</script>\n\n<iframe src="https://evil.example"></iframe>\n\n<img src=x onerror="alert(1)">',
+    );
+    const html = root.innerHTML;
+
+    expect(root.querySelector("script, iframe, img, b, style")).toBeNull();
+    expect(html).not.toContain("onerror");
+    expect(html).not.toContain("evil.example");
+    expect(root.querySelector("article")?.textContent).toContain("Hi bold");
+  });
+
+  test("loads no image: an image is a link to it, a badge keeps its own link", () => {
+    const root = readme(
+      "![Схема](https://img.example/a.png) ![](docs/b.png)\n\n[![CI](https://ci.example/badge.svg)](https://ci.example/run)",
+    );
+
+    expect(root.querySelector("img")).toBeNull();
+    expect(links(root.querySelector("article")!)).toEqual([
+      ["Изображение: Схема ↗", "https://img.example/a.png"],
+      ["Изображение ↗", "https://github.com/ann/shop/blob/main/docs/b.png"],
+      ["Изображение: CI", "https://ci.example/run"],
+    ]);
+  });
+
+  test("resolves relative links on GitHub and shows other schemes and anchors as text", () => {
+    const root = readme(
+      "[setup](docs/setup.md) [site](https://shop.example) [js](javascript:alert(1)) [data](data:text/html,x) [mail](mailto:a@b.c) [top](#top) ![x](javascript:alert(1))",
+    );
+    const article = root.querySelector("article")!;
+
+    expect(links(article)).toEqual([
+      ["setup", "https://github.com/ann/shop/blob/main/docs/setup.md"],
+      ["site", "https://shop.example/"],
+    ]);
+    expect(article.textContent).toContain("js data mail top Изображение: x");
+    for (const a of article.querySelectorAll("a")) {
+      expect(a.getAttribute("target")).toBe("_blank");
+      expect(a.getAttribute("rel")).toBe("nofollow ugc noopener noreferrer");
+    }
   });
 });
