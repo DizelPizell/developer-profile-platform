@@ -280,9 +280,35 @@ export type PublicProjectPage = {
   /** In the developer's order, without the ones that fail the check. */
   screenshots: PublicScreenshot[];
   github: PublicGitHub | null;
+  /** The repository's README (ADR-0034); a wrong object is null. */
+  readme: PublicReadme | null;
   /** The owner's avatar is not read: the page does not show it. */
   owner: { slug: string; display_name: string };
 };
+
+/** The README as GitHub has it, rendered without HTML or images (ADR-0034). */
+export type PublicReadme = {
+  /** null for a README over the size limit: only the link is shown. */
+  markdown: string | null;
+  /** The README on GitHub, https://github.com/…; the base of its relative links. */
+  html_url: string;
+};
+
+/** null, or a README object whose link leads to GitHub; anything else is a fault. */
+export function readPublicReadme(value: unknown): { readme: PublicReadme | null; fault: string | null } {
+  if (value === null) {
+    return { readme: null, fault: null };
+  }
+  if (
+    !isRecord(value) ||
+    typeof value.html_url !== "string" ||
+    !value.html_url.startsWith("https://github.com/") ||
+    (value.markdown !== null && typeof value.markdown !== "string")
+  ) {
+    return { readme: null, fault: "readme" };
+  }
+  return { readme: { markdown: value.markdown, html_url: value.html_url }, fault: null };
+}
 
 /** The side cap of the re-encoded screenshot (SCREENSHOT_MAX_SIDE, ADR-0022). */
 const SCREENSHOT_MAX_SIDE = 2560;
@@ -378,6 +404,10 @@ function toPublicProjectPage(body: unknown): PublicProjectPage | null {
   if (fault !== null) {
     warn(fault);
   }
+  const { readme, fault: readmeFault } = readPublicReadme(body.readme);
+  if (readmeFault !== null) {
+    warn(readmeFault);
+  }
 
   return {
     id,
@@ -392,6 +422,7 @@ function toPublicProjectPage(body: unknown): PublicProjectPage | null {
     demo_url: demo,
     screenshots: shown,
     github,
+    readme,
     owner: { slug: owner.slug, display_name: owner.display_name },
   };
 }

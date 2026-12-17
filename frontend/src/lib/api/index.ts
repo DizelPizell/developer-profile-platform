@@ -81,6 +81,7 @@ export {
   type PublicProfile,
   type PublicProject,
   type PublicProjectPage,
+  type PublicReadme,
   type PublicScreenshot,
   type RevealedContact,
 } from "./public-profile";

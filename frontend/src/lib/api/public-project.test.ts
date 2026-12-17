@@ -30,6 +30,7 @@ const PAGE = {
   demo_url: "https://demo.example.com/shop",
   screenshots: [SHOT],
   github: null,
+  readme: null,
   owner: { slug: "ann", display_name: "Ann Lee", avatar_url: null },
 };
 
@@ -113,6 +114,7 @@ describe("getPublicProject", () => {
       demo_url: "https://demo.example.com/shop",
       screenshots: [SHOT],
       github: null,
+      readme: null,
       owner: { slug: "ann", display_name: "Ann Lee" },
     });
     expect(warn).not.toHaveBeenCalled();
@@ -213,5 +215,35 @@ describe("github", () => {
 
     expect(page).toMatchObject({ github: null, title: "Shop" });
     expect(warn).toHaveBeenCalledWith(`Public project ${ID}: invalid field github.relation`);
+  });
+});
+
+const README = { markdown: "# Shop", html_url: "https://github.com/ann/shop/blob/main/README.md" };
+
+describe("readme", () => {
+  test("is read with its text and link, extra fields dropped", async () => {
+    const page = await load({ readme: { ...README, size: 6 } });
+
+    expect(page?.readme).toEqual(README);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test("a README over the limit keeps only its link", async () => {
+    const page = await load({ readme: { ...README, markdown: null } });
+
+    expect(page?.readme).toEqual({ ...README, markdown: null });
+  });
+
+  test.each([
+    ["a missing field", undefined],
+    ["a string", "# Shop"],
+    ["a link off GitHub", { ...README, html_url: "https://evil.example/README.md" }],
+    ["a javascript: link", { ...README, html_url: "javascript:alert(1)" }],
+    ["a number as text", { ...README, markdown: 1 }],
+  ])("%s hides only the section, with one log line", async (_, readme) => {
+    const page = await load({ readme });
+
+    expect(page).toMatchObject({ readme: null, title: "Shop" });
+    expect(warn).toHaveBeenCalledWith(`Public project ${ID}: invalid field readme`);
   });
 });

@@ -19,7 +19,7 @@
 - [x] R.0: ADR о хранении и рендеринге README ([0034](../adr/0034-readme-markdown-rendered-without-html.md)), этот скоуп; только документы
 - [x] R.1: бэкенд — миграция `b4d2f7a91c38_github_readme` (`readme_markdown`, `readme_html_url` с CHECK, `readme` в CHECK категорий); `GitHubApiClient.get_readme` (`404` — нет файла, больше 100 000 байт — только ссылка, битый base64 или UTF-8 — `GITHUB_UNAVAILABLE`, NUL удаляется); категория `readme` в процессоре после языков, в своей транзакции, `404` README не идёт в правило «два 404»; `REQUIRED_SYNC_CATEGORIES` (`metadata`, `languages`) для публичного `github` и даты данных в кабинете; `MANUAL_SYNC_COST` и минимум `GITHUB_USER_REQUESTS_PER_HOUR` 7 → 8; поле `readme` в `PublicProjectPage`, `openapi.yaml` и `API_CONTRACT.md`; тесты клиента, процессора и страницы проекта
 - [x] R.2: макет `project-readme.png` (отдельный лист, `project-page.png` не меняется: README, слишком большой, без README, 375 px, карточка правил), секция «README» в `DESIGN.md` (последняя на странице, после «Данные GitHub»), шаг R.3 в `FRONTEND_PLAN.md`; только документы
-- [ ] R.3: фронтенд
+- [x] R.3: фронтенд (2026-12-17; ручная проверка против настоящего бэкенда и GitHub — по `frontend/README.md`, «Ручная проверка README на странице проекта», не проведена)
   - `react-markdown` + `remark-gfm`; сначала проверка, что рендерится в Server Component;
   - читатель `readme` в `getPublicProject` (неверный объект скрывает только блок, с одной строкой лога, как у `github`);
   - секция «README» на `/u/{slug}/projects/{id}`: картинки — ссылками, относительные ссылки — на GitHub, опасные схемы — текстом, заголовки ниже уровня секции, «Открыть на GitHub»;
