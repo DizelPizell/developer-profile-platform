@@ -152,9 +152,10 @@
 ### UC-D4. Ручная синхронизация репозитория
 
 - **Актор:** владелец привязанного проекта. **С релиза:** v1.
-- **Поток:** `POST /api/v1/integrations/github/repositories/{id}/sync` → проверяет, что последняя синхронизация была не менее 10 минут назад → создаёт `github_sync_jobs` или отвечает `200` с текущей джобой → воркер забирает джобу через SKIP LOCKED → `metadata` и `languages` обновляются в `github_sync_category_status`.
+- **Поток:** `POST /api/v1/integrations/github/repositories/{id}/sync` → проверяет, что последняя синхронизация была не менее 10 минут назад → создаёт `github_sync_jobs` или отвечает `200` с текущей джобой → воркер забирает джобу через SKIP LOCKED → `metadata`, `languages` и с v1.2 `readme` обновляются в `github_sync_category_status`, каждая категория в своей транзакции. Пользователю засчитывается 8 запросов (`MANUAL_SYNC_COST`).
+- **README:** `404` или пустой файл (ноль байт или одни пробельные символы) — README нет, сохранённый стирается; больше 100 000 байт — сохраняется только ссылка; битый base64 или UTF-8 — ошибка категории, старый README остаётся. `404` README не идёт в правило «два 404 → недоступен».
 - **Отклонения:** пауза ещё активна → `429 SYNC_TOO_SOON`; нет привязки → `404`.
-- **ADR:** [ADR-0018](release/v1/adr/0018-github-sync-v1.md).
+- **ADR:** [ADR-0018](release/v1/adr/0018-github-sync-v1.md), [ADR-0034](release/v1.2/adr/0034-readme-markdown-rendered-without-html.md) — README.
 
 ### UC-D5. Отвязка репозитория
 
@@ -192,9 +193,10 @@
 ### UC-E4. Просмотр публичной страницы проекта
 
 - **Актор:** любой посетитель. **С релиза:** v1 (бэкенд — 4.3; страница `/u/{slug}/projects/{id}` — 4.6).
-- **Поток:** `GET /api/v1/public/profiles/{slug}/projects/{id}` без сессии → профиль `PUBLISHED`, проект его владельца в `PUBLISHED + PUBLIC` → `200`: поля проекта (с `description`, `problem`, `results`, `contribution`), технологии, `demo_url`, скриншоты по порядку (`url`, `caption`, `width`, `height` — без id), тот же объект `github`, что на карточке (UC-E2), и `owner` (`slug`, `display_name`, `avatar_url` — `null` без категории `AVATAR`) — шестью запросами без вызова GitHub API.
+- **Поток:** `GET /api/v1/public/profiles/{slug}/projects/{id}` без сессии → профиль `PUBLISHED`, проект его владельца в `PUBLISHED + PUBLIC` → `200`: поля проекта (с `description`, `problem`, `results`, `contribution`), технологии, `demo_url`, скриншоты по порядку (`url`, `caption`, `width`, `height` — без id), тот же объект `github`, что на карточке (UC-E2), и `owner` (`slug`, `display_name`, `avatar_url` — `null` без категории `AVATAR`) — шестью запросами без вызова GitHub API; с v1.2 ещё `readme` (`markdown`, `html_url`) — одним запросом, только когда `github` не `null`.
+- **README (v1.2):** `readme` равен `null`, если `github` равен `null`, README ещё ни разу не синхронизировался, его в репозитории нет или он пуст; `markdown: null` — README больше 100 000 байт. Страница: секция «README» последней, после «Данные GitHub», с «Источник: GitHub · текст из репозитория» и «Открыть README на GitHub ↗». Markdown рендерится на сервере без HTML автора; картинки не загружаются, вместо них ссылки «Изображение: …»; относительные ссылки ведут на GitHub, якоря и схемы кроме `http` и `https` — текст. Больше лимита — «README слишком большой, чтобы показать его здесь.» и та же кнопка. Неверный объект `readme` скрывает только секцию, с одной строкой лога.
 - **Отклонения:** профиль не найден или `PRIVATE`, проект другого пользователя, черновик, архивный или скрытый проект, некорректный id, согласие без `PROJECTS` → тот же `404 NOT_FOUND`, что у UC-E1.
-- **ADR:** [ADR-0019](release/v1/adr/0019-public-github-on-cards.md), [ADR-0022](release/v1/adr/0022-media-on-host-volume.md), [ADR-0023](release/v1/adr/0023-demo-link-without-iframe.md).
+- **ADR:** [ADR-0019](release/v1/adr/0019-public-github-on-cards.md), [ADR-0022](release/v1/adr/0022-media-on-host-volume.md), [ADR-0023](release/v1/adr/0023-demo-link-without-iframe.md), [ADR-0034](release/v1.2/adr/0034-readme-markdown-rendered-without-html.md) — README.
 
 ### UC-E5. Учёт просмотра или клика на публичной странице
 
