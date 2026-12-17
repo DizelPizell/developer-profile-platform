@@ -1,6 +1,6 @@
 """The sync worker's processor (ADR-018, step 6.4): a repository's metadata and
-languages read from GitHub and stored, one category at a time, then the
-relation of every link to it recomputed (ADR-017).
+languages and its README (ADR-0034) read from GitHub and stored, one category
+at a time, then the relation of every link to it recomputed (ADR-017).
 
 Everything a write needs is read before its transaction opens, and no
 transaction is open while GitHub answers (ADR-010). Each category is written
@@ -23,6 +23,7 @@ from app.github.client import (
     GitHubCredentialsRejected,
     GitHubError,
     GitHubNotFound,
+    GitHubReadme,
     GitHubRepositoryData,
 )
 from app.github.service import (
@@ -85,6 +86,10 @@ def sync_repository(
         now,
     )
     _store_languages(db, repository_id, languages, now())
+    readme = _read(
+        db, repository_id, "readme", lambda: client.get_readme(data.owner_login, data.name), now
+    )
+    _store_readme(db, repository_id, readme, now())
     _recompute_relations(db, client, repository_id, data, now)
 
 
@@ -163,6 +168,23 @@ def _store_languages(
         .values(languages=languages, updated_at=now)
     )
     record_category_success(db, repository_id, "languages", now)
+    db.commit()
+
+
+def _store_readme(
+    db: Session, repository_id: uuid.UUID, readme: GitHubReadme | None, now: datetime
+) -> None:
+    # A snapshot: no README clears the stored one (ADR-0010, ADR-0034).
+    db.execute(
+        update(GitHubRepository)
+        .where(GitHubRepository.id == repository_id)
+        .values(
+            readme_markdown=readme.markdown if readme else None,
+            readme_html_url=readme.html_url if readme else None,
+            updated_at=now,
+        )
+    )
+    record_category_success(db, repository_id, "readme", now)
     db.commit()
 
 

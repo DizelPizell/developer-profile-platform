@@ -25,6 +25,7 @@ PAGE_KEYS = {
     "demo_url",
     "screenshots",
     "github",
+    "readme",
     "owner",
 }
 SCREENSHOT_KEYS = {"url", "caption", "width", "height"}
@@ -105,6 +106,7 @@ class TestContent:
             "demo_url": "https://demo.example/app",
             "screenshots": [],
             "github": None,
+            "readme": None,
             "owner": {
                 "slug": slug,
                 "display_name": "Ann",

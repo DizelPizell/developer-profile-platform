@@ -251,11 +251,13 @@ UNIQUE `(profile_id, position)` — DEFERRABLE INITIALLY IMMEDIATE (для ат�
 | `is_archived` | BOOLEAN NOT NULL | |
 | `pushed_at` | TIMESTAMPTZ | Nullable |
 | `languages` | JSONB | `{"язык": байты}`; nullable до первой синхронизации |
+| `readme_markdown` | TEXT | Nullable; README как Markdown, до 100 000 байт (v1.2, ADR-0034) |
+| `readme_html_url` | TEXT | Nullable; страница README на GitHub, CHECK `https://github.com/`; без него нет и `readme_markdown` (CHECK) |
 | `unavailable_since` | TIMESTAMPTZ | Nullable; дата первого 404; не перезаписывается |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 | `updated_at` | TIMESTAMPTZ NOT NULL | |
 
-Shared: одна строка на GitHub-репозиторий, независимо от числа пользователей. Текст из GitHub без лимитов длины — платформа устанавливает только инварианты CHECKами. `unavailable_since` — факт о репозитории, не о джобе синхронизации. Подробнее: ADR-0017, ADR-0018.
+Shared: одна строка на GitHub-репозиторий, независимо от числа пользователей. Текст из GitHub без лимитов длины — платформа устанавливает только инварианты CHECKами. `unavailable_since` — факт о репозитории, не о джобе синхронизации. README: оба поля `NULL` — README нет, только `readme_html_url` — README больше лимита. Подробнее: ADR-0017, ADR-0018, ADR-0034.
 
 ---
 
@@ -303,7 +305,7 @@ UNIQUE `(owner_id, github_repository_id)` — один репозиторий в
 |---|---|---|
 | `id` | UUID PK | |
 | `github_repository_id` | UUID FK → github_repositories | ON DELETE CASCADE |
-| `category` | VARCHAR(20) NOT NULL | `metadata` / `languages` (V1) |
+| `category` | VARCHAR(20) NOT NULL | `metadata` / `languages` (V1) / `readme` (v1.2, ADR-0034; публичный `github` его не ждёт) |
 | `last_success_at` | TIMESTAMPTZ | Nullable |
 | `last_error` | TEXT | Nullable; та же маска `^[A-Z_]{1,64}$` |
 | `last_error_at` | TIMESTAMPTZ | Nullable |
@@ -344,6 +346,7 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 | `e7a1c5d93b62_analytics_daily_counts` | `analytics_daily_counts` | нет |
 | `f3b8d1e6a925_consent_events` | `consent_events` | нет |
 | `a8c3e5f17d24_github_account_avatar_key` | `github_accounts.avatar_key` | нет |
+| `b4d2f7a91c38_github_readme` | `github_repositories.readme_markdown`, `readme_html_url` и их CHECK; `readme` в CHECK `github_sync_category_status.category` | нет |
 
 ## Аналитика
 

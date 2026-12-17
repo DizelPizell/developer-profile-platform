@@ -34,7 +34,7 @@ OTHER = uuid.UUID("00000000-0000-0000-0000-000000000002")
 
 
 def test_operation_costs_follow_adr_018():
-    assert (LIST_PAGE_COST, LINK_COST, IMPORT_COST, MANUAL_SYNC_COST) == (1, 7, 6, 7)
+    assert (LIST_PAGE_COST, LINK_COST, IMPORT_COST, MANUAL_SYNC_COST) == (1, 7, 6, 8)
 
 
 def _settings(**values) -> Settings:
@@ -55,9 +55,9 @@ def test_settings_default_and_minimum(monkeypatch):
     monkeypatch.delenv("GITHUB_USER_REQUESTS_PER_HOUR", raising=False)
 
     assert _settings().github_user_requests_per_hour == 60
-    assert _settings(github_user_requests_per_hour=7).github_user_requests_per_hour == 7
+    assert _settings(github_user_requests_per_hour=8).github_user_requests_per_hour == 8
     with pytest.raises(ValidationError) as exc:
-        _settings(github_user_requests_per_hour=6)
+        _settings(github_user_requests_per_hour=7)
     assert [error["loc"] for error in exc.value.errors()] == [("github_user_requests_per_hour",)]
 
 
@@ -101,7 +101,7 @@ def test_manual_sync_charge_counts_in_full():
 
     budget.charge(USER, MANUAL_SYNC_COST, T0)
 
-    assert budget.spent(USER, T0) == 7
+    assert budget.spent(USER, T0) == 8
 
 
 def test_over_budget_is_refused_with_retry_after():
@@ -148,7 +148,7 @@ def test_users_have_separate_budgets():
 
     budget.charge(OTHER, MANUAL_SYNC_COST, T0)
 
-    assert budget.spent(OTHER, T0) == 7
+    assert budget.spent(OTHER, T0) == 8
 
 
 @pytest.mark.parametrize("cost", [0, -1, 61])

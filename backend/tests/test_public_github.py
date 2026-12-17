@@ -689,3 +689,85 @@ class TestProjectPage:
         requests = len(env.github.requests)
         assert self._page_github(visitor, env.http, project_id) is not None
         assert len(env.github.requests) == requests
+
+
+README_URL = f"https://github.com/{LOGIN}/repo-1/blob/main/README.md"
+
+
+def _readme(db: Session, repo_id: int, markdown: str | None, html_url: str | None = README_URL):
+    """The README as a finished sync leaves it (ADR-0034)."""
+    repository_id = _repository_id(db, repo_id)
+    db.execute(
+        update(GitHubRepository)
+        .where(GitHubRepository.id == repository_id)
+        .values(readme_markdown=markdown, readme_html_url=html_url)
+    )
+    github_service.record_category_success(db, repository_id, "readme", OLD)
+    db.expire_all()
+
+
+class TestReadme:
+    """`readme` on the public project page only, beside `github` (ADR-0034)."""
+
+    def _page(self, visitor, http, project_id: str) -> dict:
+        resp = visitor.get(f"{PUBLIC}/{_slug(http)}/projects/{project_id}")
+        assert resp.status_code == 200, resp.text
+        return resp.json()
+
+    def test_markdown_and_its_link(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        _readme(db_session, 1, "# Shop\n\n<script>x</script>")
+        assert self._page(visitor, env.http, project_id)["readme"] == {
+            "markdown": "# Shop\n\n<script>x</script>",
+            "html_url": README_URL,
+        }
+
+    def test_over_the_limit_only_the_link(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        _readme(db_session, 1, None)
+        assert self._page(visitor, env.http, project_id)["readme"] == {
+            "markdown": None,
+            "html_url": README_URL,
+        }
+
+    def test_no_readme_in_the_repository(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        _readme(db_session, 1, None, None)
+        assert self._page(visitor, env.http, project_id)["readme"] is None
+
+    def test_null_before_its_first_sync(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        # Columns set without a success of the category, as a failed first read leaves them.
+        db_session.execute(
+            update(GitHubRepository)
+            .where(GitHubRepository.github_repo_id == 1)
+            .values(readme_markdown="# Old", readme_html_url=README_URL)
+        )
+        page = self._page(visitor, env.http, project_id)
+        assert page["github"] is not None
+        assert page["readme"] is None
+
+    def test_null_with_github_null(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        _readme(db_session, 1, "# Shop")
+        _set_relation(db_session, project_id, "NONE")
+        page = self._page(visitor, env.http, project_id)
+        assert (page["github"], page["readme"]) == (None, None)
+
+    def test_not_waited_for_by_github(self, env, visitor, db_session):
+        """Before the README's first sync the card's `github` is already there."""
+        project_id = _linked(env, db_session)
+        assert _card_github(visitor, env.http, project_id) is not None
+
+    def test_a_failed_readme_does_not_hide_github(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        github_service.record_category_error(
+            db_session, _repository_id(db_session, 1), "readme", "GITHUB_UNAVAILABLE", T0
+        )
+        db_session.expire_all()
+        assert _card_github(visitor, env.http, project_id) is not None
+
+    def test_not_on_the_cards(self, env, visitor, db_session):
+        project_id = _linked(env, db_session)
+        _readme(db_session, 1, "# Shop")
+        assert "readme" not in _cards(visitor, env.http)[project_id]

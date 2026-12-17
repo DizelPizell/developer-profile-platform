@@ -81,6 +81,8 @@ class FakeGitHub:
             return httpx.Response(200, headers=headers, json={"Python": 100})
         if path.endswith("/contributors"):
             return httpx.Response(204, headers=headers)
+        if path.endswith("/readme"):
+            return httpx.Response(404, headers=headers, json={"message": "Not Found"})
         raise AssertionError(f"unexpected request {path}")
 
 

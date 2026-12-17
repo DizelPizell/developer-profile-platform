@@ -28,8 +28,11 @@ REPOSITORY_RELATIONS: tuple[str, ...] = ("OWNER", "CONTRIBUTOR", "NONE")
 # Sync job states (ADR-009); a job with retries ahead is QUEUED, never FAILED.
 SYNC_JOB_STATUSES: tuple[str, ...] = ("QUEUED", "SYNCING", "SYNCED", "FAILED")
 ACTIVE_SYNC_JOB_STATUSES: tuple[str, ...] = ("QUEUED", "SYNCING")
-# Categories synchronized in V1 (ADR-018).
-SYNC_CATEGORIES: tuple[str, ...] = ("metadata", "languages")
+# Categories synchronized (ADR-018, ADR-0034).
+SYNC_CATEGORIES: tuple[str, ...] = ("metadata", "languages", "readme")
+# Those the public `github` object and the cabinet's data date wait for; the
+# README is optional and shown on its own (ADR-0034).
+REQUIRED_SYNC_CATEGORIES: tuple[str, ...] = ("metadata", "languages")
 # Errors are stored as fixed labels such as NOT_FOUND, never as GitHub's text.
 SYNC_ERROR_PATTERN = "^[A-Z_]{1,64}$"
 
@@ -41,7 +44,7 @@ def _in(column: str, values: tuple[str, ...]) -> str:
 class GitHubRepository(Base):
     """One row per GitHub repository, shared by every user who links it (ADR-017).
 
-    V1 stores metadata and languages only (ADR-018). Sync status and times live
+    Metadata, languages (ADR-018) and the README (ADR-0034). Sync status and times live
     in the sync tables, not here (ADR-009).
     """
 
@@ -65,6 +68,15 @@ class GitHubRepository(Base):
             "languages IS NULL OR jsonb_typeof(languages) = 'object'",
             name="ck_github_repositories_languages",
         ),
+        # The README's page on GitHub, also the base of its relative links (ADR-0034).
+        CheckConstraint(
+            f"readme_html_url IS NULL OR starts_with(readme_html_url, '{GITHUB_HTML_URL_PREFIX}')",
+            name="ck_github_repositories_readme_html_url",
+        ),
+        CheckConstraint(
+            "readme_markdown IS NULL OR readme_html_url IS NOT NULL",
+            name="ck_github_repositories_readme",
+        ),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -84,6 +96,9 @@ class GitHubRepository(Base):
     is_archived: Mapped[bool] = mapped_column(Boolean, nullable=False)
     pushed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     languages: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    # Both null: no README; only the URL: a README over the size limit (ADR-0034).
+    readme_markdown: Mapped[str | None] = mapped_column(Text, nullable=True)
+    readme_html_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     # Set after two 404s in a row; a repository fact, not sync status (ADR-017, ADR-018).
     unavailable_since: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     created_at: Mapped[datetime] = mapped_column(

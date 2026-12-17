@@ -161,7 +161,7 @@ def test_job_needs_an_existing_repository(db_session):
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("category", ["metadata", "languages"])
+@pytest.mark.parametrize("category", ["metadata", "languages", "readme"])
 def test_category_status_accepts_each_category(db_session, category):
     status = GitHubSyncCategoryStatus(
         github_repository_id=_repository(db_session).id,
@@ -191,7 +191,7 @@ def test_category_status_starts_empty(db_session):
 @pytest.mark.parametrize(
     ("fields", "constraint"),
     [
-        ({"category": "readme"}, "ck_github_sync_category_status_category"),
+        ({"category": "tree"}, "ck_github_sync_category_status_category"),
         ({"category": "Metadata"}, "ck_github_sync_category_status_category"),
         ({"category": "contributors"}, "ck_github_sync_category_status_category"),
         (

@@ -229,7 +229,8 @@ def get_public_project(
     if not project:
         raise _not_found()
 
-    # Six queries in all, whatever the number of screenshots and technologies.
+    github = github_service.public_github(db, [project.id]).get(project.id)
+    # Seven queries in all, whatever the number of screenshots and technologies.
     return PublicProjectPage(
         id=project.id,
         title=project.title,
@@ -247,7 +248,8 @@ def get_public_project(
             )
             for s in screenshots.list_screenshots(db, project.id)
         ],
-        github=github_service.public_github(db, [project.id]).get(project.id),
+        github=github,
+        readme=github_service.public_readme(db, project.id) if github else None,
         owner=PublicProjectOwner(
             **shown(
                 consent.categories,
