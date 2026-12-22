@@ -20,9 +20,11 @@
 
 ## Скоуп и ADR
 
-- [Скоуп V1](release/v1/scope/scope-v1.md) — что входит в V1 и текущий статус
+- [Скоуп V2](release/v2/scope/scope-v2.md) — каталог разработчиков, в работе
+- [Скоуп V1.2](release/v1.2/scope/scope-v1.2.md) — README проекта, закрыт без запуска
+- [Скоуп V1](release/v1/scope/scope-v1.md) — закрыт без запуска
 
-**ADR V1** (20 решений):
+**ADR** (нумерация сквозная по релизам):
 
 | № | Решение | Файл |
 |---|---|---|
@@ -46,6 +48,21 @@
 | 0018 | V1 синхронизирует только метаданные и языки | [ADR-0018](release/v1/adr/0018-github-sync-v1.md) |
 | 0019 | GitHub на карточках проектов, без агрегатов | [ADR-0019](release/v1/adr/0019-public-github-on-cards.md) |
 | 0020 | Контакты — отдельная таблица, email и телефон по клику | [ADR-0020](release/v1/adr/0020-contacts-separate-table.md) |
+| 0021 | В продакшне фронтенд и API работают на одном origin за Nginx на одном хосте | [ADR-0021](release/v1/adr/0021-single-origin-behind-nginx.md) |
+| 0022 | Скриншоты хранятся в томе на диске хоста и отдаются Nginx; загрузка идёт через бэкенд | [ADR-0022](release/v1/adr/0022-media-on-host-volume.md) |
+| 0023 | Демо в V1 — ссылка с превью, без встраивания в iframe | [ADR-0023](release/v1/adr/0023-demo-link-without-iframe.md) |
+| 0024 | Rate limit считается в процессе бэкенда, в памяти, по IP | [ADR-0024](release/v1/adr/0024-rate-limit-in-process.md) |
+| 0025 | Выкладка — скрипт `deploy.sh` на сервере, запускаемый вручную; CI проверяет каждый PR | [ADR-0025](release/v1/adr/0025-manual-deploy-script.md) |
+| 0026 | База и том `media` бэкапятся restic из сервиса Compose в хранилище вне хоста | [ADR-0026](release/v1/adr/0026-backups-with-restic.md) |
+| 0027 | Мониторинг — внешний пробер сайта и dead-man's switch у воркера, бэкапа и диска | [ADR-0027](release/v1/adr/0027-monitoring-external-heartbeats.md) |
+| 0028 | Аккаунт удаляется сразу и окончательно; просроченные сессии удаляются при входе | [ADR-0028](release/v1/adr/0028-account-deletion-hard-and-immediate.md) |
+| 0029 | Аналитика — анонимные дневные счётчики событий от браузера, без IP и cookie посетителя | [ADR-0029](release/v1/adr/0029-analytics-anonymous-daily-counters.md) |
+| 0030 | Публикация требует согласия на распространение по категориям; события согласий хранятся отдельно от аккаунта | [ADR-0030](release/v1/adr/0030-consent-to-distribution.md) |
+| 0031 | Данные хранятся в России; бэкапы — 30 дней, журналы — без IP, удаления — в журнале вне базы | [ADR-0031](release/v1/adr/0031-data-in-russia-short-retention.md) |
+| 0032 | Аватар копируется в том `media` при входе и отдаётся с нашего origin | [ADR-0032](release/v1/adr/0032-avatar-on-own-server.md) |
+| 0033 | e2e-тесты входят через сессию, созданную командой в контейнере | [ADR-0033](release/v1/adr/0033-e2e-session-from-cli.md) |
+| 0034 | README хранится как Markdown и рендерится на странице проекта без HTML и без внешних картинок | [ADR-0034](release/v1.2/adr/0034-readme-markdown-rendered-without-html.md) |
+| 0035 | Каталог разработчиков показывает только давших согласие на каталог и ищет по проектам, без рейтинга | [ADR-0035](release/v2/adr/0035-developer-catalog-by-consent.md) |
 
 ---
 
