@@ -46,7 +46,7 @@ V1 focuses on:
 
 
 
-Recruiter search, vacancies, matching and messaging are V2.
+Recruiter search, vacancies, matching and messaging are not part of V1. The v2 release is the public developer catalog only (docs/release/v2/scope/scope-v2.md); recruiter accounts are v2.1, vacancies v2.2, messaging and matching later.
 
 
 
@@ -1031,15 +1031,15 @@ v1.2 step R.3a: fixes from the manual check of R.3 — an empty README (zero byt
 
 
 
-Not yet started:
+v2 step K.0: V1 and v1.2 closed in the documents without a launch (the owner's decision of 2026-12-22: no lawyer to consult), the v2 scope and the catalog ADR; documents only, no code (ADR-0035)
 
 
 
-the launch on the server — step 9.8b (the owner, by the checklist in DEPLOY.md), deferred by the owner on 2026-11-20 until production: there is no lawyer, and the legal part (a paid one-off check, or the strict variant with a consent step before the launch) is an open question in scope-v1.md; then 9.8c (the release closed in the docs, post-v1.md)
+Not to be done unless the owner decides again:
 
-analytics — Phase 7, V1.1: done (7.0–7.4); Firefox checked by the e2e job of 8.2
 
-the legal part — the code is done (9.9a–9.9e); the owner's tasks in scope-v1.md before 9.8b are left
+
+the public launch of V1 (9.8b): the checklist in DEPLOY.md and the owner's tasks in scope-v1.md stay the conditions of any public launch, the lawyer's check of the texts included
 
 
 
@@ -1047,7 +1047,7 @@ Current next goal:
 
 
 
-Phase 4 and steps 8.3, 8.4, 9.4–9.7, 9.8a, 9.9a, 9.9b, 9.9c and 9.9d are done, and POST /profile/unpublish works without the terms (ADR-0030, п. 9). 9.9e (9.9e-1, 9.9e-2, 9.9e-3) is done, so 9.9 has no code left. 9.8b (the launch) is deferred by the owner on 2026-12-17 until a second lawyer is consulted; meanwhile 8.2 (e2e on Playwright) and the logs and types of 8.5 are done; performance waits for the launch. The full order is in docs/release/v1/scope/scope-v1.md, "Порядок реализации (оставшееся)". v1.2 (the README on the project page, docs/release/v1.2/scope/scope-v1.2.md) goes on meanwhile and is not part of the V1 launch: R.0–R.4 are done (R.3a: fixes from the manual check of R.3; R.4: usecases.md and ADR-0034 accepted), so v1.2 has no steps left; closing scope-v1.2.md waits for the owner (it ships with or after the V1 launch).
+v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. Next is K.1 (the backend: the CATALOG consent category with version 2 of the consent text, GET /public/profiles), then K.2 (mockup), K.3 (frontend), K.4 (e2e and usecases.md).
 
 Do not start a step before the previous one is merged.
 
