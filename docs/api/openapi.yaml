@@ -163,8 +163,9 @@ paths:
       description: >-
         Publication is the consent to distribution (ADR-0030): recorded with
         PUBLISHED in one transaction. Checks in order: version (409),
-        required categories DISPLAY_NAME, HEADLINE, GITHUB_LOGIN (422
-        CONSENT_CATEGORIES_REQUIRED, details.missing_categories), non-empty
+        required categories DISPLAY_NAME, HEADLINE, GITHUB_LOGIN and, for
+        CATALOG, PROJECTS (422 CONSENT_CATEGORIES_REQUIRED,
+        details.missing_categories; ADR-0035), non-empty
         display_name and headline (422 PROFILE_INCOMPLETE). The same consent as
         the one in force records nothing.
       requestBody:
@@ -196,6 +197,46 @@ paths:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
         "403": {$ref: "#/components/responses/OriginInvalid"}
+        "500": {$ref: "#/components/responses/InternalError"}
+  /public/profiles:
+    get:
+      operationId: listPublicProfiles
+      security: []
+      summary: Search the developer catalog
+      description: >-
+        The catalog (ADR-0035): PUBLISHED profiles whose consent in force has
+        CATALOG and PROJECTS, with at least one PUBLISHED + PUBLIC project.
+        Newest accounts first, 20 per page; the order is the same for any
+        filter, there is no score. An unknown technology gives an empty list.
+        No session, no GitHub call.
+      parameters:
+        - name: technology
+          in: query
+          description: >-
+            A whole technology name, ignoring case; repeat for up to 3
+            different ones (too_long). Each must be in at least one public
+            project of the profile, not necessarily the same one.
+          schema:
+            type: array
+            items: {type: string, minLength: 1, maxLength: 50}
+          style: form
+          explode: true
+        - name: q
+          in: query
+          description: >-
+            A substring of display_name or headline, ignoring case; edge
+            whitespace is trimmed first, % and _ are ordinary characters.
+          schema: {type: string, minLength: 2, maxLength: 100}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100000, default: 1}
+      responses:
+        "200":
+          description: A page of the catalog
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CatalogResponse"}
+        "422": {$ref: "#/components/responses/ValidationError"}
         "500": {$ref: "#/components/responses/InternalError"}
   /public/profiles/{slug}:
     get:
@@ -1027,7 +1068,7 @@ components:
         version: {type: string, example: "1"}
     ConsentCategory:
       type: string
-      enum: [DISPLAY_NAME, HEADLINE, GITHUB_LOGIN, AVATAR, BIO, LOCATION, LINKS, EMAIL, PHONE, PROJECTS]
+      enum: [DISPLAY_NAME, HEADLINE, GITHUB_LOGIN, AVATAR, BIO, LOCATION, LINKS, EMAIL, PHONE, PROJECTS, CATALOG]
     Restrictions:
       description: >-
         Restrictions of distribution (ч. 9 ст. 10.1 152-ФЗ, ADR-0030): NONE said
@@ -1052,7 +1093,7 @@ components:
       additionalProperties: false
       required: [version, categories, restrictions]
       properties:
-        version: {type: string, example: "1"}
+        version: {type: string, example: "2"}
         categories:
           type: array
           uniqueItems: true
@@ -1196,6 +1237,45 @@ components:
           description: The published conditions of distribution (ADR-0030).
           properties:
             restrictions: {$ref: "#/components/schemas/Restrictions"}
+    CatalogResponse:
+      type: object
+      required: [items, next_page]
+      properties:
+        items:
+          type: array
+          maxItems: 20
+          items: {$ref: "#/components/schemas/CatalogCard"}
+        next_page: {type: integer, nullable: true}
+    CatalogCard:
+      type: object
+      description: >-
+        A profile in the catalog: a whitelist (ADR-0035), every field passes
+        the filter of the consent. No contacts, not even that they exist.
+      required: [slug, display_name, headline, avatar_url, location, projects]
+      properties:
+        slug: {type: string}
+        display_name: {type: string}
+        headline: {type: string}
+        avatar_url: {type: string, nullable: true, description: "Null without AVATAR. Our copy, /media/avatars/<uuid>/<uuid>.webp (ADR-0032)."}
+        location: {type: string, nullable: true, description: Null without LOCATION.}
+        projects:
+          type: array
+          maxItems: 3
+          description: >-
+            With a technology filter, the first project of each technology in
+            the profile's order, without repeats; without it, the first three:
+            featured ones, then the newest.
+          items: {$ref: "#/components/schemas/CatalogProject"}
+    CatalogProject:
+      type: object
+      required: [id, title, technologies]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        technologies:
+          type: array
+          description: Technology names in the developer's order.
+          items: {type: string}
     PublicProject:
       type: object
       description: Public project whitelist (ADR-015); nothing else is returned.

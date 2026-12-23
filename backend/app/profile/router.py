@@ -5,7 +5,14 @@ from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from app.consent import service as consent_service
-from app.consent.public import CONTACT_CATEGORIES, OWNER_FIELDS, PROFILE_FIELDS, allows, shown
+from app.consent.public import (
+    CARD_FIELDS,
+    CONTACT_CATEGORIES,
+    OWNER_FIELDS,
+    PROFILE_FIELDS,
+    allows,
+    shown,
+)
 from app.consent.schemas import DistributionGrant, OwnDistribution, PublicDistribution
 from app.dependencies import get_current_user, get_db, require_terms
 from app.errors import AppError
@@ -13,9 +20,14 @@ from app.github import service as github_service
 from app.media import storage
 from app.models.consent import ConsentEvent
 from app.models.identity import GitHubAccount, Profile, User
-from app.profile import service
+from app.profile import catalog, service
 from app.profile.contacts import contact_url
 from app.profile.schemas import (
+    CatalogCard,
+    CatalogProject,
+    CatalogResponse,
+    CatalogSearch,
+    CatalogTechnologies,
     Contact,
     OwnProfileResponse,
     ProfileUpdate,
@@ -140,6 +152,41 @@ def unpublish_profile(
     return _own_profile_response(db, profile, user)
 
 
+@public_router.get("")
+def list_public_profiles(
+    technology: Annotated[CatalogTechnologies, Query()] = [],
+    q: Annotated[CatalogSearch, Query()] = None,
+    page: Annotated[int, Query(ge=1, le=catalog.MAX_PAGE)] = 1,
+    db: Session = Depends(get_db),
+) -> CatalogResponse:
+    """The developer catalog (ADR-0035): only profiles whose consent in force has
+    CATALOG, newest accounts first."""
+    rows, has_next = catalog.find(db, technology, q, page)
+    return CatalogResponse(
+        items=[
+            CatalogCard(
+                **shown(
+                    row.categories,
+                    CARD_FIELDS,
+                    {
+                        "slug": row.slug,
+                        "display_name": row.display_name,
+                        "headline": row.headline,
+                        "avatar_url": storage.url(row.avatar_key) if row.avatar_key else None,
+                        "location": row.location,
+                        "projects": [
+                            CatalogProject(id=id_, title=title, technologies=names)
+                            for id_, title, names in projects
+                        ],
+                    },
+                )
+            )
+            for row, projects in rows
+        ],
+        next_page=page + 1 if has_next else None,
+    )
+
+
 @public_router.get("/{slug}")
 def get_public_profile(slug: str, db: Session = Depends(get_db)) -> PublicProfileResponse:
     profile, user, github_account, consent = _public(db, slug)
@@ -155,7 +202,7 @@ def get_public_profile(slug: str, db: Session = Depends(get_db)) -> PublicProfil
     ]
 
     # Three queries for any number of projects, technologies and repositories.
-    rows = projects_service.public_projects(db, user.id) if allows(categories, "PROJECTS") else []
+    rows = projects_service.public_projects(db, [user.id]) if allows(categories, "PROJECTS") else []
     project_ids = [row.id for row in rows]
     names = projects_service.technology_names(db, project_ids)
     github = github_service.public_github(db, project_ids)

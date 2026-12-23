@@ -165,17 +165,19 @@ def featured_projects(db: Session, profile_id: uuid.UUID) -> list[tuple[uuid.UUI
     return [(project_id, position) for project_id, position in rows]
 
 
-def public_projects(db: Session, owner_id: uuid.UUID) -> list[Row]:
-    """The owner's PUBLISHED + PUBLIC projects as (id, title, summary, role, position):
-    featured ones first by position, then the others newest first (ADR-015).
+def public_projects(db: Session, owner_ids: list[uuid.UUID]) -> list[Row]:
+    """The owners' PUBLISHED + PUBLIC projects as (id, owner_id, title, summary, role,
+    position): for each owner featured ones first by position, then the others newest
+    first (ADR-015); the owners are mixed.
 
     Only the public card's columns are read. position is None for a project that
-    is not featured. The caller checks that the profile is published.
+    is not featured. The caller checks that the profiles are published.
     """
     return list(
         db.execute(
             select(
                 Project.id,
+                Project.owner_id,
                 Project.title,
                 Project.summary,
                 Project.role,
@@ -183,7 +185,7 @@ def public_projects(db: Session, owner_id: uuid.UUID) -> list[Row]:
             )
             .outerjoin(ProjectShowcase, ProjectShowcase.project_id == Project.id)
             .where(
-                Project.owner_id == owner_id,
+                Project.owner_id.in_(owner_ids),
                 Project.status == PUBLISHED,
                 Project.visibility == PUBLIC,
             )

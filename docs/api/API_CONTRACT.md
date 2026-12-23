@@ -22,7 +22,7 @@ DELETE /auth/me
 | `POST /auth/me/terms` | 204, принимает пользовательское соглашение из `{"version": "1"}`; повтор с уже принятой версией ничего не записывает (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
 | `DELETE /auth/me` | 204, удаляет аккаунт и всё, чем он владеет (общие репозитории GitHub остаются), и очищает cookie (ADR-0028); события согласия остаются, к ним добавляется `ACCOUNT_DELETED` (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 
-Сессия — HttpOnly cookie, которую ставит callback (ADR-012). Её имя берётся из `SESSION_COOKIE_NAME`: `developer_session` в `.env.example`, `session`, когда переменная не задана. OpenAPI описывает её как схему безопасности `cookieAuth`. Login, callback, logout, `GET /public/profiles/{slug}`, `GET /public/profiles/{slug}/projects/{id}` и `GET /public/profiles/{slug}/contacts` не требуют сессии (logout очищает её, если она есть); все остальные реализованные ручки требуют её и без неё отвечают 401 `UNAUTHORIZED`.
+Сессия — HttpOnly cookie, которую ставит callback (ADR-012). Её имя берётся из `SESSION_COOKIE_NAME`: `developer_session` в `.env.example`, `session`, когда переменная не задана. OpenAPI описывает её как схему безопасности `cookieAuth`. Login, callback, logout, `GET /public/profiles`, `GET /public/profiles/{slug}`, `GET /public/profiles/{slug}/projects/{id}` и `GET /public/profiles/{slug}/contacts` не требуют сессии (logout очищает её, если она есть); все остальные реализованные ручки требуют её и без неё отвечают 401 `UNAUTHORIZED`.
 
 Callback удаляет cookie `oauth_state` в каждом ответе, включая ошибки.
 
@@ -128,19 +128,20 @@ POST  /profile/unpublish
 
 ```json
 {
-  "version": "1",
-  "categories": ["DISPLAY_NAME", "HEADLINE", "GITHUB_LOGIN", "AVATAR", "BIO", "LOCATION", "LINKS", "EMAIL", "PHONE", "PROJECTS"],
+  "version": "2",
+  "categories": ["DISPLAY_NAME", "HEADLINE", "GITHUB_LOGIN", "AVATAR", "BIO", "LOCATION", "LINKS", "EMAIL", "PHONE", "PROJECTS", "CATALOG"],
   "restrictions": {"mode": "NONE"}
 }
 ```
 
-`Restrictions` — это `{"mode": "NONE"}` или `{"mode": "SET", "no_transfer": bool, "no_processing": bool, "conditions": "string (≤ 500, plain text, newlines allowed) | null"}`; при `SET` нужен хотя бы один из них (`restrictions_empty`). Категории уникальны (`duplicate_category`); неизвестная категория, режим или поле дают 422 `VALIDATION_ERROR`. Проверки идут по порядку: 409 `CONSENT_VERSION_OUTDATED` (`version` — не текущий текст), 422 `CONSENT_CATEGORIES_REQUIRED` (`details.missing_categories` из `DISPLAY_NAME`, `HEADLINE`, `GITHUB_LOGIN`), 422 `PROFILE_INCOMPLETE`. Согласие записывается вместе с `PUBLISHED` в одной транзакции под блокировкой профиля; те же версия, категории и ограничения, что у действующего согласия, ничего не записывают, всё остальное записывает новое согласие. Категории хранятся в порядке выше. `POST /profile/unpublish` опубликованного профиля записывает отзыв и возвращает профиль в `PRIVATE`.
+`Restrictions` — это `{"mode": "NONE"}` или `{"mode": "SET", "no_transfer": bool, "no_processing": bool, "conditions": "string (≤ 500, plain text, newlines allowed) | null"}`; при `SET` нужен хотя бы один из них (`restrictions_empty`). Категории уникальны (`duplicate_category`); неизвестная категория, режим или поле дают 422 `VALIDATION_ERROR`. Проверки идут по порядку: 409 `CONSENT_VERSION_OUTDATED` (`version` — не текущий текст), 422 `CONSENT_CATEGORIES_REQUIRED` (`details.missing_categories` из `DISPLAY_NAME`, `HEADLINE`, `GITHUB_LOGIN`, а с `CATALOG` — ещё `PROJECTS`; ADR-0035), 422 `PROFILE_INCOMPLETE`. Согласие записывается вместе с `PUBLISHED` в одной транзакции под блокировкой профиля; те же версия, категории и ограничения, что у действующего согласия, ничего не записывают, всё остальное записывает новое согласие. Категории хранятся в порядке выше. `POST /profile/unpublish` опубликованного профиля записывает отзыв и возвращает профиль в `PRIVATE`.
 
 Подробности `PROFILE_INCOMPLETE`: `{"missing_fields": ["display_name", "headline"]}` (только незаполненные).
 
 ## Публичные ручки
 
 ```http
+GET /public/profiles?technology=&q=&page=
 GET /public/profiles/{slug}
 GET /public/profiles/{slug}/contacts?type=EMAIL|PHONE
 GET /public/profiles/{slug}/projects/{id}
@@ -148,6 +149,7 @@ GET /public/profiles/{slug}/projects/{id}
 
 | Ручка | Успех | Ошибки |
 |---|---|---|
+| `GET /public/profiles` | 200 `CatalogResponse` | 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
 | `GET /public/profiles/{slug}` | 200 `PublicProfileResponse` | 404 `NOT_FOUND`; 500 `INTERNAL_ERROR` |
 | `GET /public/profiles/{slug}/projects/{id}` | 200 `PublicProjectPage` | 404 `NOT_FOUND`; 500 `INTERNAL_ERROR` |
 | `GET /public/profiles/{slug}/contacts` | 200 `{type, value, url}`, `Cache-Control: no-store` | 404 `NOT_FOUND`; 422 `VALIDATION_ERROR` (`type` нет или он не `EMAIL`/`PHONE`, `loc` `["query", "type"]`); 429 `RATE_LIMITED` с `Retry-After`; 500 `INTERNAL_ERROR` |
@@ -157,6 +159,32 @@ GET /public/profiles/{slug}/projects/{id}
 ```json
 {"type": "EMAIL | PHONE", "value": "string", "url": "mailto:… | tel:…"}
 ```
+
+`GET /public/profiles` — каталог разработчиков (ADR-0035). В нём профили `PUBLISHED`, у которых в действующем согласии есть `CATALOG` и `PROJECTS` и есть хотя бы один проект `PUBLISHED` + `PUBLIC`. Порядок один для любого фильтра: сначала новые аккаунты (`profiles.created_at`), без оценок и релевантности.
+
+- `technology` — повторяемый, до 3 разных (`too_long`): имя целиком, без учёта регистра. Несколько — «и»: каждая есть хотя бы в одном публичном проекте профиля. Неизвестная технология — пустой список.
+- `q` — от 2 до 100 символов после обрезки пробелов по краям: подстрока `display_name` или `headline` без учёта регистра; `%` и `_` — обычные символы. По `bio` и `location` не ищет: совпадение раскрыло бы скрытое поле.
+- `page` — от 1 до 100 000, по 20 профилей; `next_page` равен `null` на последней странице.
+
+Пустой `q` или `technology` — `422` (`string_too_short`), а не «без фильтра».
+
+```json
+{
+  "items": [
+    {
+      "slug": "string",
+      "display_name": "string",
+      "headline": "string",
+      "avatar_url": "string | null",
+      "location": "string | null",
+      "projects": [{"id": "uuid", "title": "string", "technologies": ["string"]}]
+    }
+  ],
+  "next_page": "integer | null"
+}
+```
+
+`CatalogCard` — белый список через тот же фильтр согласия: `avatar_url` и `location` — `null` без `AVATAR` и `LOCATION`; контактов нет, даже признака их наличия. `projects` — до 3: с фильтром — первый подходящий проект каждой технологии в порядке профиля, без повторов; без фильтра — первые три (витрина, затем новые). Число запросов к базе не зависит от числа карточек.
 
 `PublicProfileResponse` (белый список — никогда `users.email`, внутренние id пользователя и профиля или статус). Каждое поле проходит фильтр согласия (ADR-0030, `app/consent/public.py`): `avatar_url`, `bio` и `location` — `null` без `AVATAR`, `BIO`, `LOCATION`; контакт опускается без своей категории (`LINKS` для `TELEGRAM`, `LINKEDIN`, `OTHER`; `EMAIL`; `PHONE`); `featured` и `other` пусты без `PROJECTS`. `display_name`, `headline` и `github_login` — обязательные категории. `distribution.restrictions` — опубликованные условия распространения. `contacts` — те, что ввёл разработчик (ADR-020), в его порядке; `EMAIL` и `PHONE` приходят с `value`, `label` и `url`, равными `null`, так что страница знает, что они есть, и запрашивает значение по клику. Ответ делает один запрос к базе на любое число контактов.
 

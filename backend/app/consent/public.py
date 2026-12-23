@@ -27,6 +27,16 @@ OWNER_FIELDS: dict[str, str | None] = {
     "avatar_url": "AVATAR",
 }
 
+# CatalogCard; the card itself needs CATALOG and PROJECTS (ADR-0035).
+CARD_FIELDS: dict[str, str | None] = {
+    "slug": None,
+    "display_name": "DISPLAY_NAME",
+    "headline": "HEADLINE",
+    "avatar_url": "AVATAR",
+    "location": "LOCATION",
+    "projects": "PROJECTS",
+}
+
 CONTACT_CATEGORIES = {
     "TELEGRAM": "LINKS",
     "LINKEDIN": "LINKS",
