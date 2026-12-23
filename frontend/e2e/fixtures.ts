@@ -50,9 +50,13 @@ async function call(request: APIRequestContext, method: string, path: string, da
 }
 
 /** Terms accepted, name and headline set, published with the required categories and these. */
-export async function publishProfile(request: APIRequestContext, extra: string[] = []) {
+export async function publishProfile(
+  request: APIRequestContext,
+  extra: string[] = [],
+  name = "Ada E2E",
+) {
   await acceptTerms(request);
-  await call(request, "PATCH", "/profile", { display_name: "Ada E2E", headline: "Разработчик для e2e" });
+  await call(request, "PATCH", "/profile", { display_name: name, headline: "Разработчик для e2e" });
   await call(request, "POST", "/profile/publish", {
     version: DISTRIBUTION_VERSION,
     categories: ["DISPLAY_NAME", "HEADLINE", "GITHUB_LOGIN", ...extra],
