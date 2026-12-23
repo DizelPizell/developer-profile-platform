@@ -4,7 +4,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { ApiError, NetworkError } from "./errors";
-import { getPublicProfile, PUBLIC_PROFILE_TIMEOUT_MS, revealContact } from "./public-profile";
+import { getCatalog, getPublicProfile, PUBLIC_PROFILE_TIMEOUT_MS, revealContact } from "./public-profile";
 
 const fetchMock = vi.fn<typeof fetch>();
 
@@ -493,5 +493,52 @@ describe("revealContact", () => {
     fetchMock.mockResolvedValue(errorResponse(404, "NOT_FOUND"));
 
     await expect(revealContact("ann", "EMAIL")).rejects.toMatchObject({ status: 404 });
+  });
+});
+
+describe("getCatalog", () => {
+  const CARD = {
+    slug: "ann",
+    display_name: "Ann",
+    headline: "Backend",
+    avatar_url: null,
+    location: "Berlin",
+    projects: [{ id: "p1", title: "Shop", technologies: ["Python"] }],
+  };
+  const QUERY = { q: "", technologies: [], page: 1 };
+
+  test("keeps only the known fields of a card and a project", async () => {
+    fetchMock.mockResolvedValue(
+      Response.json({
+        items: [{ ...CARD, email: "a@b.c", projects: [{ ...CARD.projects[0], status: "DRAFT" }] }],
+        next_page: 2,
+        total: 5,
+      }),
+    );
+
+    await expect(getCatalog(QUERY)).resolves.toEqual({ items: [CARD], next_page: 2 });
+    expect(fetchMock.mock.calls[0][1]?.cache).toBe("no-store");
+    expect(fetchMock.mock.calls[0][1]?.signal).toBeInstanceOf(AbortSignal);
+  });
+
+  test("a 422 is null, another error is thrown", async () => {
+    fetchMock.mockResolvedValueOnce(errorResponse(422, "VALIDATION_ERROR"));
+    await expect(getCatalog(QUERY)).resolves.toBeNull();
+    fetchMock.mockResolvedValueOnce(errorResponse(500, "INTERNAL_ERROR"));
+    await expect(getCatalog(QUERY)).rejects.toBeInstanceOf(ApiError);
+  });
+
+  test.each([
+    ["no items", { next_page: null }],
+    ["no next_page", { items: [] }],
+    ["a card without a name", { items: [{ ...CARD, display_name: null }], next_page: null }],
+    ["a card without projects", { items: [{ ...CARD, projects: undefined }], next_page: null }],
+    [
+      "a wrong technology",
+      { items: [{ ...CARD, projects: [{ id: "p", title: "t", technologies: [1] }] }], next_page: null },
+    ],
+  ])("%s is an unexpected body", async (_name, body) => {
+    fetchMock.mockResolvedValueOnce(Response.json(body));
+    await expect(getCatalog(QUERY)).rejects.toMatchObject({ code: "INVALID_RESPONSE" });
   });
 });

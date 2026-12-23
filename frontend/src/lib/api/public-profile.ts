@@ -456,6 +456,88 @@ export async function getPublicProject(
   return page;
 }
 
+/** CatalogProject: a project that shows why the profile is on the page. */
+export type CatalogProject = { id: string; title: string; technologies: string[] };
+
+/** CatalogCard from API_CONTRACT.md (ADR-0035): no contacts, not even that they exist. */
+export type CatalogCard = {
+  slug: string;
+  display_name: string;
+  headline: string;
+  avatar_url: string | null;
+  location: string | null;
+  projects: CatalogProject[];
+};
+
+export type CatalogPage = { items: CatalogCard[]; next_page: number | null };
+
+export type CatalogQuery = { q: string; technologies: string[]; page: number };
+
+function toCatalogProject(value: unknown): CatalogProject | null {
+  if (!isRecord(value) || typeof value.id !== "string" || typeof value.title !== "string") {
+    return null;
+  }
+  const technologies = toList(value.technologies, (name) => (typeof name === "string" ? name : null));
+  return technologies && { id: value.id, title: value.title, technologies };
+}
+
+function toCatalogCard(value: unknown): CatalogCard | null {
+  if (!isRecord(value)) {
+    return null;
+  }
+  const { slug, display_name, headline, avatar_url, location } = value;
+  const projects = toList(value.projects, toCatalogProject);
+  if (
+    typeof slug !== "string" ||
+    typeof display_name !== "string" ||
+    typeof headline !== "string" ||
+    (avatar_url !== null && typeof avatar_url !== "string") ||
+    (location !== null && typeof location !== "string") ||
+    projects === null
+  ) {
+    return null;
+  }
+  return { slug, display_name, headline, avatar_url, location, projects };
+}
+
+/**
+ * A page of the developer catalog for server rendering, like getPublicProfile. Returns
+ * null for a 422: the search in the address is wrong. The API answers 422 to an empty q
+ * too, so it is left out.
+ */
+export async function getCatalog(
+  { q, technologies, page }: CatalogQuery,
+  { timeoutMs = PUBLIC_PROFILE_TIMEOUT_MS }: { timeoutMs?: number } = {},
+): Promise<CatalogPage | null> {
+  const params = new URLSearchParams();
+  if (q) {
+    params.set("q", q);
+  }
+  for (const name of technologies) {
+    params.append("technology", name);
+  }
+  params.set("page", String(page));
+
+  let body: unknown;
+  try {
+    body = await apiFetch<unknown>(`/public/profiles?${params}`, {
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 422) {
+      return null;
+    }
+    throw error;
+  }
+  const items = isRecord(body) ? toList(body.items, toCatalogCard) : null;
+  const next = isRecord(body) ? body.next_page : undefined;
+  if (!items || (next !== null && (typeof next !== "number" || !Number.isInteger(next)))) {
+    throw invalidResponse("Unexpected catalog body");
+  }
+  return { items, next_page: next };
+}
+
 function invalidResponse(message: string): ApiError {
   return new ApiError({ status: 200, code: "INVALID_RESPONSE", message, details: {}, requestId: null });
 }
