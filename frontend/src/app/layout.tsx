@@ -15,6 +15,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body>
         {children}
         <footer className="mx-auto flex w-full max-w-4xl flex-wrap gap-x-6 gap-y-2 px-6 pb-6 text-sm text-text-muted">
+          <Link href="/developers" className="underline underline-offset-4">
+            Каталог разработчиков
+          </Link>
           <Link href="/privacy" className="underline underline-offset-4">
             Политика данных
           </Link>
