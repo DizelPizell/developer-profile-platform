@@ -37,6 +37,7 @@ export const CONSENT_CATEGORIES = [
   "EMAIL",
   "PHONE",
   "PROJECTS",
+  "CATALOG",
 ] as const;
 export type ConsentCategory = (typeof CONSENT_CATEGORIES)[number];
 

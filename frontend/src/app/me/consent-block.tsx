@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, type ReactNode } from "react";
 
 import { SectionHeading } from "@/components/section-heading";
@@ -36,6 +37,8 @@ export function ConsentBlock({
   const section = useRef<HTMLElement>(null);
   const published = profile.status === "PUBLISHED";
   const consent = published ? profile.distribution : null;
+  const withheld = consent && names((c) => !consent.categories.includes(c));
+  const inCatalog = consent?.categories.includes("CATALOG");
 
   useEffect(() => {
     // The block appears only after the profile has loaded, too late for the browser.
@@ -60,9 +63,16 @@ export function ConsentBlock({
         {consent ? (
           <dl className="flex flex-col gap-4">
             <Fact name="Публикуется">{names((c) => consent.categories.includes(c))}</Fact>
-            {consent.categories.length < CONSENT_CATEGORIES.length && (
-              <Fact name="Не публикуется">{names((c) => !consent.categories.includes(c))}</Fact>
-            )}
+            {withheld && <Fact name="Не публикуется">{withheld}</Fact>}
+            <Fact name="Каталог">
+              {inCatalog ? "Профиль участвует в " : "Профиль не участвует в "}
+              <Link href="/developers" className="underline underline-offset-4">
+                каталоге
+              </Link>
+              {inCatalog
+                ? ". Карточка видна, пока есть хотя бы один опубликованный публичный проект."
+                : ". Добавить его можно через «Изменить согласие»."}
+            </Fact>
             <Fact name="Условия">
               <RestrictionsText restrictions={consent.restrictions} />
             </Fact>
@@ -111,8 +121,9 @@ export function ConsentBlock({
   );
 }
 
+/** Without CATALOG: it has a row of its own. */
 function names(filter: (category: ConsentCategory) => boolean): string {
-  return CONSENT_CATEGORIES.filter(filter)
+  return CONSENT_CATEGORIES.filter((category) => category !== "CATALOG" && filter(category))
     .map((category) => CATEGORY_NAME[category])
     .join(", ");
 }
