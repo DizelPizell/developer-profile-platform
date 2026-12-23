@@ -24,6 +24,18 @@ test("says what stays after the deletion and for how long", () => {
   expect(document.body.textContent).not.toContain("6 месяцев");
 });
 
+test("says who sees the catalog, what is searched and how to leave it", () => {
+  render(<PrivacyPage />);
+
+  const text = screen.getByRole("region", { name: "Что видят другие" }).textContent;
+  expect(text).toContain("Каталог открыт всем без входа");
+  expect(text).toContain("по отображаемому имени и заголовку");
+  expect(text).toContain("снимите отметку «Каталог»");
+  expect(screen.getByRole("link", { name: "каталоге разработчиков" }).getAttribute("href")).toBe(
+    "/developers",
+  );
+});
+
 test("links the terms and the text of the consent", () => {
   render(<PrivacyPage />);
 
