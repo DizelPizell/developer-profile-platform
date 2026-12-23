@@ -129,7 +129,9 @@ def test_published_without_consent_drops_events(make_auth_client, db_session):
 
 
 def test_consent_without_projects_drops_project_events(visitor, owner, slug, project, db_session):
-    without_projects = [c for c in CONSENT["categories"] if c != "PROJECTS"]
+    # CATALOG requires PROJECTS (ADR-0035), so both go.
+    dropped = {"PROJECTS", "CATALOG"}
+    without_projects = [c for c in CONSENT["categories"] if c not in dropped]
     resp = owner.post("/api/v1/profile/publish", json={**CONSENT, "categories": without_projects})
     assert resp.status_code == 200
 
