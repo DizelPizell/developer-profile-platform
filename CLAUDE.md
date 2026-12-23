@@ -1035,6 +1035,10 @@ v2 step K.0: V1 and v1.2 closed in the documents without a launch (the owner's d
 
 
 
+v2 step K.1: the catalog in the backend — the consent category CATALOG (needs PROJECTS, else 422 CONSENT_CATEGORIES_REQUIRED), version 2 of the consent text (distribution-v2.md, the versions raised on both sides); GET /public/profiles in app/profile/catalog.py: PUBLISHED profiles whose consent in force has CATALOG and PROJECTS, with a PUBLISHED + PUBLIC project, newest accounts first, 20 per page; technology (up to 3 different, all of them), q (display_name or headline only), page; blank q or technology is 422, so the frontend leaves them out; CatalogCard filtered by CARD_FIELDS, without contacts; a constant number of queries; no migration: EXPLAIN on 5000 test profiles needed no index (ADR-0035)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1047,7 +1051,7 @@ Current next goal:
 
 
 
-v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. Next is K.1 (the backend: the CATALOG consent category with version 2 of the consent text, GET /public/profiles), then K.2 (mockup), K.3 (frontend), K.4 (e2e and usecases.md).
+v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. Next is K.2 (mockup), then K.3 (frontend), K.4 (e2e and usecases.md).
 
 Do not start a step before the previous one is merged.
 

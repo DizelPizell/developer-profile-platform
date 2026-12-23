@@ -17,7 +17,7 @@
 ## Каталог
 
 - [x] K.0: ADR о каталоге ([0035](../adr/0035-developer-catalog-by-consent.md)), этот скоуп, закрытие v1 и v1.2; только документы
-- [ ] K.1: бэкенд
+- [x] K.1: бэкенд
   - категория `CATALOG` в `app/consent/schemas.py`, проверка вместе с `PROJECTS`; `DISTRIBUTION_VERSION = "2"`;
   - `distribution-v2.md` и версия в `frontend/src/legal/versions.ts` — в этом же PR: тест сверяет версии, а при расхождении публикация отвечает `409`;
   - `GET /api/v1/public/profiles` — список карточек; `422 VALIDATION_ERROR`;
