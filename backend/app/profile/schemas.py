@@ -1,3 +1,4 @@
+import uuid
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -19,7 +20,7 @@ from app.models.identity import (
 )
 from app.plain_text import plain_text
 from app.profile import contacts
-from app.projects.schemas import PublicFeaturedProject, PublicProject
+from app.projects.schemas import PublicFeaturedProject, PublicProject, TechnologyName
 
 ContactType = Literal["EMAIL", "TELEGRAM", "LINKEDIN", "PHONE", "OTHER"]
 
@@ -140,3 +141,50 @@ class PublicProfileResponse(BaseModel):
     featured: list[PublicFeaturedProject]
     other: list[PublicProject]
     distribution: PublicDistribution
+
+
+CATALOG_TECHNOLOGIES = 3
+SEARCH_MIN_LENGTH = 2
+SEARCH_MAX_LENGTH = 100
+
+
+def _search(value: str | None) -> str:
+    # Blank came as null from plain_text; an absent parameter is not validated.
+    if value is None or len(value) < SEARCH_MIN_LENGTH:
+        raise PydanticCustomError("string_too_short", "String is too short")
+    return value
+
+
+def _distinct_technologies(names: list[str]) -> list[str]:
+    distinct = list({name.lower(): name for name in names}.values())
+    if len(distinct) > CATALOG_TECHNOLOGIES:
+        raise PydanticCustomError("too_long", "Too many technologies")
+    return distinct
+
+
+# The query parameters of GET /public/profiles (ADR-0035, п. 5).
+CatalogSearch = Annotated[str | None, plain_text(SEARCH_MAX_LENGTH), AfterValidator(_search)]
+CatalogTechnologies = Annotated[list[TechnologyName], AfterValidator(_distinct_technologies)]
+
+
+class CatalogProject(BaseModel):
+    id: uuid.UUID
+    title: str
+    technologies: list[str]
+
+
+class CatalogCard(BaseModel):
+    """A profile in the catalog: a whitelist, every field passes app.consent.public.
+    No contacts, not even that they exist (ADR-0035, п. 7)."""
+
+    slug: str
+    display_name: str
+    headline: str
+    avatar_url: str | None
+    location: str | None
+    projects: list[CatalogProject]
+
+
+class CatalogResponse(BaseModel):
+    items: list[CatalogCard]
+    next_page: int | None

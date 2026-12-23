@@ -224,7 +224,7 @@ class TestPublish:
         # Stored in the order of the categories, the text trimmed.
         assert distribution["categories"] == [*REQUIRED, "BIO"]
         assert distribution["restrictions"] == {**restrictions, "conditions": "Только для найма"}
-        assert distribution["version"] == "1"
+        assert distribution["version"] == CONSENT["version"]
         assert client.get(PROFILE).json()["distribution"] == distribution
         [event] = _events(db_session, "DISTRIBUTION_GRANTED")
         assert event.categories == [*REQUIRED, "BIO"]

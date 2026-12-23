@@ -6,7 +6,7 @@ import uuid
 from datetime import timedelta
 from typing import get_args
 
-from sqlalchemy import delete, exists, select
+from sqlalchemy import ColumnElement, Lateral, delete, exists, select
 from sqlalchemy.orm import Session, aliased
 
 from app.clock import utcnow
@@ -18,7 +18,7 @@ from app.models.identity import User
 # The texts are frontend/src/legal/terms-v<N>.md and distribution-v<N>.md;
 # a published text is never edited, a change is a new file and a new version.
 TERMS_VERSION = "1"
-DISTRIBUTION_VERSION = "1"
+DISTRIBUTION_VERSION = "2"
 
 CATEGORIES: tuple[str, ...] = get_args(Category)
 REQUIRED_CATEGORIES = ("DISPLAY_NAME", "HEADLINE", "GITHUB_LOGIN")
@@ -78,15 +78,32 @@ def current_distribution(db: Session, user_id: uuid.UUID) -> ConsentEvent | None
     return event if event is not None and event.kind == DISTRIBUTION_GRANTED else None
 
 
+def distribution_of(user_id: ColumnElement[uuid.UUID]) -> Lateral:
+    """current_distribution as a join: the categories of the user's latest event.
+    A withdrawal has none, so a condition on the categories leaves it out."""
+    return (
+        select(ConsentEvent.categories)
+        .where(
+            ConsentEvent.user_id == user_id,
+            ConsentEvent.kind.in_((DISTRIBUTION_GRANTED, DISTRIBUTION_REVOKED)),
+        )
+        .order_by(ConsentEvent.created_at.desc())
+        .limit(1)
+        .lateral("distribution")
+    )
+
+
 def check_grant(grant: DistributionGrant) -> None:
     """The checks of a consent before the profile's own (ADR-0030, п. 15)."""
     if grant.version != DISTRIBUTION_VERSION:
         raise _outdated()
-    missing = [c for c in REQUIRED_CATEGORIES if c not in grant.categories]
+    # A catalog card is the person's projects (ADR-0035, п. 2).
+    required = REQUIRED_CATEGORIES + (("PROJECTS",) if "CATALOG" in grant.categories else ())
+    missing = [c for c in required if c not in grant.categories]
     if missing:
         raise AppError(
             "CONSENT_CATEGORIES_REQUIRED",
-            "The consent lacks categories required for publication",
+            "The consent lacks required categories",
             422,
             {"missing_categories": missing},
         )

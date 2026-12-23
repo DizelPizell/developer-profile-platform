@@ -5,4 +5,4 @@
  * edited; a change is a new file and a new version on both sides.
  */
 export const TERMS_VERSION = "1";
-export const DISTRIBUTION_VERSION = "1";
+export const DISTRIBUTION_VERSION = "2";

@@ -6,7 +6,7 @@ from pydantic_core import PydanticCustomError
 
 from app.plain_text import plain_text
 
-# ADR-0030, «Категории». The order is the order of the consent text.
+# ADR-0030, «Категории»; CATALOG is ADR-0035. The order is the order of the consent text.
 Category = Literal[
     "DISPLAY_NAME",
     "HEADLINE",
@@ -18,6 +18,7 @@ Category = Literal[
     "EMAIL",
     "PHONE",
     "PROJECTS",
+    "CATALOG",
 ]
 CONDITIONS_MAX_LENGTH = 500
 

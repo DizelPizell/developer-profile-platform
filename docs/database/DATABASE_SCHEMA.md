@@ -379,7 +379,7 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 | `github_login` | VARCHAR(255) NOT NULL | На момент события |
 | `kind` | VARCHAR(30) NOT NULL | `TERMS_ACCEPTED` / `DISTRIBUTION_GRANTED` / `DISTRIBUTION_REVOKED` / `ACCOUNT_DELETED` (`ck_consent_events_kind`) |
 | `text_version` | VARCHAR(20) | Только и обязательно у `TERMS_ACCEPTED` и `DISTRIBUTION_GRANTED` (`ck_consent_events_text_version`) |
-| `categories` | VARCHAR(30)[] | Только и обязательно у `DISTRIBUTION_GRANTED`, в порядке категорий ADR-0030 (`ck_consent_events_distribution`) |
+| `categories` | VARCHAR(30)[] | Только и обязательно у `DISTRIBUTION_GRANTED`, в порядке категорий ADR-0030, последняя — `CATALOG` (ADR-0035) (`ck_consent_events_distribution`) |
 | `restrictions` | JSONB | Только и обязательно у `DISTRIBUTION_GRANTED`: `{"mode": "NONE"}` или `{"mode": "SET", "no_transfer", "no_processing", "conditions"}` |
 | `created_at` | TIMESTAMP NOT NULL | UTC без зоны, как остальные метки схемы; пишет приложение |
 

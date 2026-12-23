@@ -29,5 +29,5 @@ test("links the terms and the text of the consent", () => {
 
   const href = (name: string) => screen.getByRole("link", { name }).getAttribute("href");
   expect(href("пользовательского соглашения")).toBe("/terms");
-  expect(href("согласие на распространение")).toBe("/consent/1");
+  expect(href("согласие на распространение")).toBe("/consent/2");
 });
