@@ -1039,6 +1039,10 @@ v2 step K.1: the catalog in the backend — the consent category CATALOG (needs 
 
 
 
+v2 step K.2: the mockup catalog.png (/developers: a GET form with name or headline and a free-text technology, the technologies of the cards as links that add a filter, no list endpoint; up to 6 chips per project with the selected ones always shown; empty states and errors; 375 px; the category «Каталог» on its own row of the consent dialog, disabled without «Проекты» and never ticked by «Отметить все заполненные»; the «Каталог» row of the consent block; the link in the footer), drawn as HTML in docs/frontend/mockups/src; the screens in DESIGN.md and step K.3 in FRONTEND_PLAN.md; documents only, no code (ADR-0035)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1051,7 +1055,7 @@ Current next goal:
 
 
 
-v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. Next is K.2 (mockup), then K.3 (frontend), K.4 (e2e and usecases.md).
+v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. K.0, K.1 and K.2 are done. Next is K.3 (frontend), then K.4 (e2e and usecases.md).
 
 Do not start a step before the previous one is merged.
 

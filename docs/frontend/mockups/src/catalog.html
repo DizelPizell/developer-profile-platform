@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>catalog</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .page { max-width: 1024px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  .top { flex-wrap: wrap; }
+  .form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px 20px; align-items: start; }
+  .form.full { grid-template-columns: 1fr auto; }
+  .form > .btn { margin-top: 30px; }
+  .active { border-top: 4px solid var(--outline); padding-top: 16px; }
+  .cards, .prs { list-style: none; display: flex; flex-direction: column; }
+  .cards { gap: 24px; } .prs { gap: 16px; }
+  .card { display: grid; grid-template-columns: 2fr 3fr; gap: 20px 32px; }
+  .person { display: flex; gap: 16px; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+  .name { font-size: 20px; font-weight: 500; line-height: 1.3; }
+  .ava { width: 64px; height: 64px; border-radius: 50%; border: 4px solid var(--accent); background: var(--bg); flex: none; display: flex; align-items: center; justify-content: center; }
+  .ava.gh { background: #6b8f9c; color: var(--outline); font-size: 24px; }
+  .ava i { width: 24px; height: 24px; background: var(--muted); box-shadow: 0 0 0 4px var(--frame); }
+  .pr { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .tech { color: var(--text); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+  .tech.on { background: var(--accent); text-decoration: none; }
+  .order { flex-wrap: wrap; }
+  .footer { gap: 8px 24px; }
+  .w375 .page { gap: 20px; } .w375 .panel { padding: 16px; }
+  .w375 .form, .w375 .card { grid-template-columns: 1fr; }
+  .w375 .form > .btn { margin-top: 0; }
+  .dialog { width: 760px; margin: 0 auto; box-shadow: inset 0 0 0 4px var(--frame), 8px 8px 0 var(--outline); }
+  .cat { display: grid; grid-template-columns: 28px 1fr; gap: 2px 10px; align-items: start; }
+  .cat .what { grid-column: 2; font-size: 14px; color: var(--muted); }
+  .cat.dis > span:nth-child(-n+2) { opacity: .5; }
+  .cats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; }
+  .own { border-top: 4px solid var(--outline); padding-top: 16px; }
+  .box { width: 24px; height: 24px; border: 2px solid var(--muted); background: var(--bg); display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+  .box.on { background: var(--accent); border-color: var(--outline); } .box.on::after { content: "✓"; }
+  .facts { display: grid; grid-template-columns: 160px 1fr; gap: 10px 24px; } .facts dt { color: var(--muted); }
+</style>
+</head>
+<body>
+<header class="intro panel">
+  <h1 class="h" style="font-size:24px">Каталог разработчиков</h1>
+  <p>Шаг K.2 для K.3 (v2). Страница /developers и категория согласия «Каталог» (ADR-0035). API: GET /public/profiles (technology, q, page), POST /profile/publish с CATALOG. Тексты и правила — DESIGN.md, «Каталог разработчиков». Квадратные скобки — примерные данные.</p>
+</header>
+<div class="sheet-h h" style="font-size:16px;margin-top:0">A · Каталог без фильтров, 1280 px</div>
+<div class="viewport"><div class="page"><div class="between top"><span class="brand">▪ DEV.PROFILE</span><span class="btn accent">Войти через GitHub</span></div><div class="stack" style="gap:8px"><h1 class="h" style="font-size:24px">Разработчики</h1>
+<p class="muted">Профили с публичными проектами. В каталоге только те, кто сам согласился в нём быть.</p></div><div class="panel stack"><div class="form"><div class="field"><span class="cap">Имя или заголовок</span><span class="input"></span><span class="sm muted">От 2 символов</span></div><div class="field"><span class="cap">Технология</span><span class="input"></span><span class="sm muted">Название целиком, например React</span></div><span class="btn label">Найти</span></div></div><div class="between order"><span>Сначала новые профили</span><span class="sm muted">Тексты — от авторов · Аватары — источник: GitHub</span></div><ul class="cards"><li class="panel card">
+  <div class="person"><span class="ava gh">А</span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Артём К.]</a><span>[Fullstack-разработчик, Python и TypeScript]</span><span class="sm muted">Локация: [Москва]</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Сервис импорта заказов]</a><div class="chips"><a class="chip tech">Python</a><a class="chip tech">FastAPI</a><a class="chip tech">PostgreSQL</a><a class="chip tech">Docker</a><a class="chip tech">Redis</a><a class="chip tech">Nginx</a><span class="sm muted">ещё 4</span></div></li><li class="pr"><a class="link">[Плагин для Next.js]</a><div class="chips"><a class="chip tech">TypeScript</a><a class="chip tech">Next.js</a></div></li><li class="pr"><a class="link">[Бот уведомлений]</a><div class="chips"><a class="chip tech">Python</a><a class="chip tech">aiogram</a></div></li></ul>
+</li><li class="panel card">
+  <div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Мира]</a><span>[Frontend-разработчик]</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Библиотека графиков]</a><div class="chips"><a class="chip tech">TypeScript</a><a class="chip tech">React</a><a class="chip tech">D3.js</a></div></li></ul>
+</li><li class="panel card">
+  <div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Константин Константинопольский-Преображенский]</a><span>[Инженер данных: конвейеры, хранилища, отчёты для розничных сетей и маркетплейсов]</span><span class="sm muted">Локация: [Нижний Новгород]</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Внутренний отчёт для склада]</a><div class="chips"><a class="chip tech">Python</a><a class="chip tech">Excel</a></div></li><li class="pr"><a class="link">[Старый парсер цен]</a><div class="chips"><a class="chip tech">Python</a><a class="chip tech">BeautifulSoup</a></div></li></ul>
+</li></ul><div class="between"><span></span><span class="muted">Страница 1</span><span class="btn">Дальше ›</span></div><div class="row footer sm"><a class="link m">Каталог разработчиков</a><a class="link m">Политика данных</a><a class="link m">Пользовательское соглашение</a></div></div></div>
+<p class="note"><b>A</b>Без фильтра — до трёх проектов в порядке профиля. Длинные имена и заголовки переносятся. «Дальше» есть, только когда API вернул next_page. Ссылка на каталог — первая в подвале каждой страницы; «/» по-прежнему ведёт в кабинет.</p>
+<div class="sheet-h h" style="font-size:16px">B · Поиск и две технологии</div>
+<div class="viewport"><div class="page"><div class="between top"><span class="brand">▪ DEV.PROFILE</span><span class="btn accent">Войти через GitHub</span></div><div class="stack" style="gap:8px"><h1 class="h" style="font-size:24px">Разработчики</h1>
+<p class="muted">Профили с публичными проектами. В каталоге только те, кто сам согласился в нём быть.</p></div><div class="panel stack"><div class="form"><div class="field"><span class="cap">Имя или заголовок</span><span class="input">fullstack</span><span class="sm muted">От 2 символов</span></div><div class="field"><span class="cap">Технология</span><span class="input"></span><span class="sm muted">Название целиком, например React</span></div><span class="btn label">Найти</span></div><div class="row active"><span class="sm muted">Выбрано:</span><a class="chip tech on">Python ×</a><a class="chip tech on">React ×</a><a class="link m sm">Сбросить всё</a></div></div><div class="between order"><span>Сначала новые профили</span><span class="sm muted">Тексты — от авторов · Аватары — источник: GitHub</span></div><ul class="cards"><li class="panel card">
+  <div class="person"><span class="ava gh">А</span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Артём К.]</a><span>[Fullstack-разработчик, Python и TypeScript]</span><span class="sm muted">Локация: [Москва]</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Сервис импорта заказов]</a><div class="chips"><a class="chip tech on">✓ Python</a><a class="chip tech">FastAPI</a><a class="chip tech">PostgreSQL</a><a class="chip tech">Docker</a><a class="chip tech">Redis</a><a class="chip tech">Nginx</a><span class="sm muted">ещё 4</span></div></li><li class="pr"><a class="link">[Панель аналитики]</a><div class="chips"><a class="chip tech">TypeScript</a><a class="chip tech on">✓ React</a></div></li></ul>
+</li><li class="panel card">
+  <div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Олег Fullstack]</a><span>[Делаю внутренние инструменты]</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Учёт заявок]</a><div class="chips"><a class="chip tech on">✓ React</a><a class="chip tech">Django</a><a class="chip tech on">✓ Python</a><a class="chip tech">PostgreSQL</a></div></li></ul>
+</li></ul><div class="between"><span class="btn">‹ Назад</span><span class="muted">Страница 2</span><span></span></div><div class="row footer sm"><a class="link m">Каталог разработчиков</a><a class="link m">Политика данных</a><a class="link m">Пользовательское соглашение</a></div></div></div>
+<p class="note"><b>B</b>Технологии — «и»: каждая есть хотя бы в одном проекте. На карточке — проекты, которые это показывают; выбранные технологии отмечены «✓», а не только цветом.</p>
+<div class="sheet-h h" style="font-size:16px">C · Три технологии, пусто и ошибки</div>
+<div class="states">
+<div><div class="panel stack"><div class="form full"><div class="field"><span class="cap">Имя или заголовок</span><span class="input"></span><span class="sm muted">От 2 символов</span></div><span class="btn label">Найти</span></div><div class="row active"><span class="sm muted">Выбрано:</span><a class="chip tech on">Python ×</a><a class="chip tech on">React ×</a><a class="chip tech on">Docker ×</a><a class="link m sm">Сбросить всё</a></div><p class="sm muted">Можно выбрать до трёх технологий. Чтобы добавить другую, уберите одну из выбранных.</p></div><p class="note"><b>C1</b>Выбрано три технологии: поля «Технология» нет, чипы на карточках — текст.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><span class="cap">Никого не нашлось</span><p>Название технологии ищется целиком: «React» и «React.js» — разные. Попробуйте другое написание или уберите часть условий.</p><span class="btn">Сбросить всё</span></div><p class="note"><b>C2</b>Есть условия, список пуст, страница 1. Форма над сообщением остаётся.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><span class="cap">В каталоге пока никого нет</span><p>Здесь появятся разработчики, которые отметят «Каталог» при публикации профиля.</p><span class="btn">Создать свой профиль</span></div><p class="note"><b>C3</b>Условий нет и список пуст. Кнопка ведёт на /login.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><span class="cap">На этой странице никого нет</span><p>Пока вы смотрели каталог, профилей стало меньше.</p><span class="btn">К первой странице</span></div><p class="note"><b>C4</b>Список пуст, page больше 1. Условия сохраняются.</p></div>
+<div><div class="alert stack" style="gap:8px"><span class="cap err">Не удалось выполнить поиск</span><span>Проверьте условия: в поиске по имени от 2 до 100 символов, технологий не больше трёх.</span><div class="row"><span class="btn">Сбросить всё</span></div></div><p class="note"><b>C5</b>422 от API: адрес исправили вручную. Форма остаётся.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><span class="cap">Не удалось загрузить каталог</span><p>Попробуйте ещё раз через минуту.</p><span class="btn accent">Повторить</span></div><p class="note"><b>C6</b>API недоступен, 5 с, 5xx, неожиданное тело: экран ошибки как у профиля, HTTP 500.</p></div>
+</div>
+<div class="sheet-h h" style="font-size:16px">D · 375 px</div>
+<div class="states"><div class="viewport w375"><div class="page"><div class="between top"><span class="brand">▪ DEV.PROFILE</span><span class="btn accent">Войти через GitHub</span></div><div class="stack" style="gap:8px"><h1 class="h" style="font-size:24px">Разработчики</h1>
+<p class="muted">Профили с публичными проектами. В каталоге только те, кто сам согласился в нём быть.</p></div><div class="panel stack"><div class="form"><div class="field"><span class="cap">Имя или заголовок</span><span class="input"></span><span class="sm muted">От 2 символов</span></div><div class="field"><span class="cap">Технология</span><span class="input"></span><span class="sm muted">Название целиком, например React</span></div><span class="btn label">Найти</span></div><div class="row active"><span class="sm muted">Выбрано:</span><a class="chip tech on">Python ×</a><a class="link m sm">Сбросить всё</a></div></div><div class="between order"><span>Сначала новые профили</span><span class="sm muted">Тексты — от авторов · Аватары — источник: GitHub</span></div><ul class="cards"><li class="panel card">
+  <div class="person"><span class="ava gh">А</span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Артём К.]</a><span>[Fullstack-разработчик, Python и TypeScript]</span><span class="sm muted">Локация: [Москва]</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Сервис импорта заказов]</a><div class="chips"><a class="chip tech on">✓ Python</a><a class="chip tech">FastAPI</a><a class="chip tech">PostgreSQL</a><a class="chip tech">Docker</a><a class="chip tech">Redis</a><a class="chip tech">Nginx</a><span class="sm muted">ещё 4</span></div></li></ul>
+</li></ul><div class="between"><span></span><span class="muted">Страница 1</span><span class="btn">Дальше ›</span></div><div class="row footer sm"><a class="link m">Каталог разработчиков</a><a class="link m">Политика данных</a><a class="link m">Пользовательское соглашение</a></div></div></div>
+<div><p class="note"><b>D</b>Всё в одну колонку: поля формы, затем кнопка во всю ширину; в карточке сначала человек, потом проекты. С одной выбранной технологией на карточке один проект — первый подходящий.</p></div></div>
+<div class="sheet-h h" style="font-size:16px">E · Категория «Каталог» в диалоге согласия</div>
+<div class="viewport stack" style="gap:28px">
+<div class="dialog panel stack"><span class="h" style="font-size:16px">Публикация профиля</span><span class="sm muted">Согласие на распространение персональных данных · версия 2</span><p>Опубликованный профиль увидит любой, у кого есть ссылка, а с отметкой «Каталог» его можно найти и без ссылки. Выберите, какие данные показывать и на каких условиях. Изменить выбор или отозвать согласие можно в любой момент в кабинете.</p><span class="cap">Что публиковать</span><div class="stack" style="gap:12px"><div class="cats"><div class="cat"><span class="box"></span><span>Проекты</span><span class="what">опубликованные проекты: описание, скриншоты, демо, данные GitHub</span></div><div class="cat"><span class="box"></span><span>[… остальные]</span><span class="what">как сейчас</span></div></div><div class="own"><div class="cat dis"><span class="box"></span><span>Каталог</span><span class="what">карточка в каталоге разработчиков: найти профиль смогут и те, кому вы не давали ссылку. Поиск — по имени и заголовку, отбор — по технологиям проектов. <span style="color:var(--text)">Сначала отметьте «Проекты»</span></span></div></div></div><span class="sm muted">[Условия распространения и кнопки — как в consent.png]</span></div>
+<div class="dialog panel stack"><span class="cap">Что публиковать</span><div class="stack" style="gap:12px"><div class="cats"><div class="cat"><span class="box on"></span><span>Проекты</span><span class="what">опубликованные проекты: описание, скриншоты, демо, данные GitHub</span></div><div class="cat"><span class="box"></span><span>[… остальные]</span><span class="what">как сейчас</span></div></div><div class="own"><div class="cat"><span class="box on"></span><span>Каталог</span><span class="what">карточка в каталоге разработчиков: найти профиль смогут и те, кому вы не давали ссылку. Поиск — по имени и заголовку, отбор — по технологиям проектов</span></div></div></div></div>
+</div>
+<p class="note"><b>E</b>Одиннадцатая категория — отдельной строкой под остальными: она не про поле профиля, а про то, кто его найдёт. Без «Проекты» недоступна; снятие «Проекты» снимает и «Каталог».</p>
+<div class="sheet-h h" style="font-size:16px">F · Блок согласия в кабинете</div>
+<div class="states">
+<div class="panel"><dl class="facts"><dt>Публикуется</dt><dd>[Отображаемое имя, Заголовок, Логин GitHub, Проекты]</dd><dt>Каталог</dt><dd>Профиль участвует в <a class="link">каталоге</a>. Карточка видна, пока есть хотя бы один опубликованный публичный проект.</dd></dl></div>
+<div class="panel"><dl class="facts"><dt>Публикуется</dt><dd>[Отображаемое имя, Заголовок, Логин GitHub]</dd><dt>Каталог</dt><dd>Профиль не участвует в <a class="link">каталоге</a>. Добавить его можно через «Изменить согласие».</dd></dl></div>
+</div>
+<p class="note"><b>F</b>Отдельная строка после «Не публикуется»; в списках «Публикуется» и «Не публикуется» «Каталог» не повторяется. Остальные строки и кнопки — как в consent.png.</p>
+<div class="sheet-h h" style="font-size:16px">Правила</div>
+<section class="panel"><dl class="rules"><dt>Адрес</dt><dd>/developers?q=…&amp;technology=…&amp;technology=…&amp;page=2. Всё состояние — в адресе; форма — обычная GET-форма, работает без JavaScript. Пустые поля до API не доходят: на них он отвечает 422.</dd><dt>Технология</dt><dd>Свободный ввод и чипы на карточках. Списка технологий нет: новой ручки не нужно. Клик по чипу добавляет технологию к выбранным и возвращает на страницу 1; клик по выбранной вверху — убирает.</dd><dt>Чипы проекта</dt><dd>До 6: выбранные видны всегда, остальные — в порядке автора; дальше «ещё N». При трёх выбранных остальные чипы — просто текст.</dd><dt>Порядок</dt><dd>Один всегда: «Сначала новые профили». Выбора сортировки нет.</dd><dt>Чего нет</dt><dd>Числа найденных, процента совпадения, звёзд, «лучших», признака контактов. Скрытая локация или аватар не помечаются: видно лишь, что их нет.</dd><dt>Ссылки</dt><dd>Имя ведёт на профиль, проект — на страницу проекта, в той же вкладке. Просмотр каталога не считается в аналитике.</dd><dt>Согласие</dt><dd>«Каталог» никогда не отмечен заранее, и «Отметить все заполненные» его не трогает.</dd></dl></section>
+</body>
+</html>
