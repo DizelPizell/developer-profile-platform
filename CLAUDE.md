@@ -46,7 +46,7 @@ V1 focuses on:
 
 
 
-Recruiter search, vacancies, matching and messaging are not part of V1. The v2 release is the public developer catalog only (docs/release/v2/scope/scope-v2.md); recruiter accounts are v2.1, vacancies v2.2, messaging and matching later.
+Recruiter search, vacancies, matching and messaging are not part of V1. The v2 release is the public developer catalog only (docs/release/v2/scope/scope-v2.md); recruiter accounts are v2.1 (docs/release/v2.1/scope/scope-v2.1.md), vacancies v2.2, messaging and matching later.
 
 
 
@@ -544,7 +544,7 @@ SameSite policy
 
 CSRF protection
 
-GitHub OAuth — the only login mechanism in V1 (ADR-012); sessions stored server-side in auth_sessions table with token_hash only
+GitHub OAuth — the only login mechanism in V1 (ADR-012); recruiters sign in with Yandex ID from v2.1 (ADR-0036); sessions stored server-side in auth_sessions table with token_hash only
 
 
 
@@ -1052,6 +1052,10 @@ v2 step K.4: e2e of the catalog (frontend/e2e/catalog.spec.ts: not found without
 
 
 
+v2.1 step A.0: the v2.1 scope and two ADRs — recruiters sign in with Yandex ID, only its id and login kept, users.kind DEVELOPER or RECRUITER in the same table, 403 ACCOUNT_KIND_NOT_ALLOWED on the other kind's routes, terms version 2 (ADR-0036); a saved candidate is a link to an open profile without a copy, notes or scores, never a profile with no_processing (ADR-0037); whether developers may sign in with GitHub at all (149-ФЗ, ст. 8 ч. 10) added to the launch conditions in DEPLOY.md; documents only, no code
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1064,7 +1068,7 @@ Current next goal:
 
 
 
-none chosen: v2, the public developer catalog, is done (K.0–K.4, docs/release/v2/scope/scope-v2.md). The candidates are in its «Вне v2» section (v2.1 recruiter accounts need an ADR on a sign-in without GitHub first); the owner decides.
+v2.1 step A.1: the Yandex ID sign-in and the account kind in the backend (docs/release/v2.1/scope/scope-v2.1.md), then A.2–A.5.
 
 Do not start a step before the previous one is merged.
 
