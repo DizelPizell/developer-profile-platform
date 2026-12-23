@@ -37,6 +37,7 @@ export const CATEGORY_NAME: Record<ConsentCategory, string> = {
   EMAIL: "Email",
   PHONE: "Телефон",
   PROJECTS: "Проекты",
+  CATALOG: "Каталог",
 };
 
 const CATEGORY_NOTE: Partial<Record<ConsentCategory, string>> = {
@@ -48,6 +49,8 @@ const CATEGORY_NOTE: Partial<Record<ConsentCategory, string>> = {
   EMAIL: "показывается по клику",
   PHONE: "показывается по клику",
   PROJECTS: "опубликованные проекты: описание, скриншоты, демо, данные GitHub",
+  CATALOG:
+    "карточка в каталоге разработчиков: найти профиль смогут и те, кому вы не давали ссылку. Поиск — по имени и заголовку, отбор — по технологиям проектов",
 };
 
 /** Whether the stored profile has data of the category; null where that is not shown. */
@@ -59,6 +62,7 @@ function categoryState(
   switch (category) {
     case "GITHUB_LOGIN":
     case "PROJECTS":
+    case "CATALOG":
       return null;
     case "DISPLAY_NAME":
       return state(Boolean(profile.display_name));
@@ -166,10 +170,18 @@ export function ConsentDialog({
 
   function toggle(category: ConsentCategory, checked: boolean) {
     setCategories((chosen) =>
-      checked ? [...chosen, category] : chosen.filter((other) => other !== category),
+      checked
+        ? [...chosen, category]
+        : chosen.filter(
+            (other) =>
+              other !== category &&
+              // The catalog shows projects: the API refuses it without them (ADR-0035).
+              !(category === "PROJECTS" && other === "CATALOG"),
+          ),
     );
   }
 
+  // Never CATALOG: it is not stored data but a wider audience, the person ticks it.
   function tickFilled() {
     setCategories((chosen) =>
       CONSENT_CATEGORIES.filter(
@@ -240,7 +252,7 @@ export function ConsentDialog({
         <DialogDescription className="leading-relaxed text-text!">
           {current
             ? "Новое согласие заменит действующее сразу: снятые данные пропадут со страницы, отмеченные — появятся."
-            : "Опубликованный профиль увидит любой, у кого есть ссылка. Выберите, какие данные показывать и на каких условиях. Изменить выбор или отозвать согласие можно в любой момент в кабинете."}
+            : "Опубликованный профиль увидит любой, у кого есть ссылка, а с отметкой «Каталог» его можно найти и без ссылки. Выберите, какие данные показывать и на каких условиях. Изменить выбор или отозвать согласие можно в любой момент в кабинете."}
         </DialogDescription>
         {/* A tab stop, so the text scrolls from the keyboard. */}
         <div
@@ -267,7 +279,7 @@ export function ConsentDialog({
               </button>
             </div>
             <div className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
-              {CONSENT_CATEGORIES.map((category) => {
+              {CONSENT_CATEGORIES.filter((category) => category !== "CATALOG").map((category) => {
                 const note = CATEGORY_NOTE[category];
                 const state = categoryState(profile, category);
                 return (
@@ -290,6 +302,23 @@ export function ConsentDialog({
                   </Choice>
                 );
               })}
+            </div>
+            <div className="border-t-4 border-outline pt-4">
+              <Choice
+                type="checkbox"
+                id="consent-CATALOG"
+                label={CATEGORY_NAME.CATALOG}
+                checked={categories.includes("CATALOG")}
+                disabled={!categories.includes("PROJECTS")}
+                onChange={(checked) => toggle("CATALOG", checked)}
+              >
+                {CATEGORY_NOTE.CATALOG}
+                {!categories.includes("PROJECTS") && (
+                  <>
+                    . <span className="text-text">Сначала отметьте «Проекты»</span>
+                  </>
+                )}
+              </Choice>
             </div>
             <p className="text-sm text-text-muted">
               Неотмеченное хранится в кабинете, но не публикуется. Пустое поле с отметкой начнёт
@@ -417,6 +446,7 @@ function Choice({
   label,
   checked,
   locked = false,
+  disabled = false,
   onChange,
   children,
 }: {
@@ -426,6 +456,8 @@ function Choice({
   checked: boolean;
   /** A required category: ticked and not to be unticked. */
   locked?: boolean;
+  /** Not available yet; the note says why. */
+  disabled?: boolean;
   onChange: (checked: boolean) => void;
   children: ReactNode;
 }) {
@@ -436,7 +468,7 @@ function Choice({
         id={id}
         name={type === "radio" ? "consent-mode" : undefined}
         checked={checked}
-        disabled={locked}
+        disabled={locked || disabled}
         aria-describedby={`${id}-note`}
         onChange={(event) => onChange(event.target.checked)}
         className={cn(
@@ -448,10 +480,11 @@ function Choice({
             (locked
               ? "border-frame! bg-frame! text-text-muted"
               : "checked:border-outline checked:bg-accent"),
+          disabled && "opacity-50",
         )}
       />
       <div className="flex min-w-0 flex-col">
-        <label htmlFor={id} className={locked ? undefined : "cursor-pointer"}>
+        <label htmlFor={id} className={disabled ? "opacity-50" : locked ? undefined : "cursor-pointer"}>
           {label}
         </label>
         <p id={`${id}-note`} className="text-sm text-text-muted">

@@ -59,6 +59,7 @@ const ALL_CATEGORIES = [
   "EMAIL",
   "PHONE",
   "PROJECTS",
+  "CATALOG",
 ];
 
 const CONSENT: Distribution = {
@@ -427,6 +428,36 @@ describe("consent dialog", () => {
     ]);
   });
 
+  test("«Каталог» needs «Проекты», leaves with them and is never ticked for the person", async () => {
+    await openPublish();
+    const note = () => document.getElementById("consent-CATALOG-note")?.textContent;
+    expect(box("Каталог").checked).toBe(false);
+    expect(box("Каталог").disabled).toBe(true);
+    expect(note()).toContain("Сначала отметьте «Проекты»");
+
+    fireEvent.click(button("Отметить все заполненные"));
+    expect(box("Проекты").checked).toBe(true);
+    expect(box("Каталог").checked).toBe(false);
+    expect(box("Каталог").disabled).toBe(false);
+    expect(note()).not.toContain("Сначала отметьте");
+
+    fireEvent.click(box("Каталог"));
+    fireEvent.click(button("Отметить все заполненные"));
+    expect(box("Каталог").checked).toBe(true);
+    fireEvent.click(box("Проекты"));
+    expect(box("Каталог").checked).toBe(false);
+    expect(box("Каталог").disabled).toBe(true);
+
+    fireEvent.click(box("Проекты"));
+    expect(box("Каталог").checked).toBe(false);
+    fireEvent.click(box("Каталог"));
+    fireEvent.click(radio(NONE));
+    fetchMock.mockResolvedValueOnce(Response.json({ ...PROFILE, ...PUBLISHED }));
+    fireEvent.click(button(SUBMIT));
+    await screen.findByText("В сети · PUBLISHED");
+    expect(sent().categories.slice(-2)).toEqual(["PROJECTS", "CATALOG"]);
+  });
+
   test("publishes with the version and the choice; the cabinet shows the answer", async () => {
     await openPublish();
     fireEvent.click(box("Проекты"));
@@ -702,7 +733,20 @@ describe("consent block", () => {
     await renderCabinet(PUBLISHED);
 
     expect(fact("Условия")).toBe("Ограничений не установлено");
+    expect(fact("Каталог")).toMatch(/^Профиль участвует в каталоге\. Карточка видна/);
     expect(screen.queryByText("Не публикуется")).toBeNull();
+  });
+
+  test("the catalog has a row of its own and is not in the lists", async () => {
+    await renderCabinet({
+      ...PUBLISHED,
+      distribution: { ...CONSENT, categories: ALL_CATEGORIES.filter((c) => c !== "CATALOG") },
+    });
+
+    expect(fact("Каталог")).toMatch(/^Профиль не участвует в каталоге\. Добавить его можно/);
+    expect(fact("Публикуется")).not.toContain("Каталог");
+    expect(block().queryByText("Не публикуется")).toBeNull();
+    expect(block().getByRole("link", { name: "каталоге" }).getAttribute("href")).toBe("/developers");
   });
 
   test("a published profile without a consent can give one", async () => {
