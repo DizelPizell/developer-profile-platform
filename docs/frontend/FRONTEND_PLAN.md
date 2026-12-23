@@ -605,7 +605,7 @@
 **Цель**: главный путь продукта в настоящем браузере против настоящего бэкенда — то, что Vitest в jsdom не видит: коды 200, 404 и 308, cookie, Origin, загрузка файла, `fetch` с `keepalive`.
 
 - Вход — сессия от `python -m app.identity.e2e_session` в контейнере бэкенда, cookie ставит Playwright; кнопка «Войти через GitHub» и GitHub не участвуют (ADR-0033).
-- `frontend/e2e/`: `fixtures.ts` (пользователь на тест, удаляется в конце через `DELETE /auth/me`; подготовка через API — соглашение, публикация, проекты), сценарии `terms`, `profile`, `project`, `analytics`, `account`.
+- `frontend/e2e/`: `fixtures.ts` (пользователь на тест, удаляется в конце через `DELETE /auth/me`; подготовка через API — соглашение, публикация, проекты), сценарии `terms`, `profile`, `project`, `analytics`, `account`; с v2 — `catalog` (K.4).
 - `npm run e2e`: Chromium и Firefox; локально против `next dev` (или уже запущенного), в CI — сборка `standalone`, как в образе; job `e2e` в `frontend.yml`.
 - Проверено: 6 сценариев в Chromium, 3 прогона подряд без падений; локальная база после прогона без пользователей `e2e-*`. Firefox на этой машине не запускается (ошибка Windows side-by-side) — проверяется в CI.
 

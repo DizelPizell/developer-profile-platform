@@ -1047,6 +1047,11 @@ v2 step K.3: the catalog in the frontend — /developers rendered on the server 
 
 
 
+
+v2 step K.4: e2e of the catalog (frontend/e2e/catalog.spec.ts: not found without CATALOG, found by name and technology after «Изменить согласие», gone after the withdrawal); UC-E6 in usecases.md, ADR-0035 accepted, the v2 scope closed without a launch (ADR-0035)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1059,7 +1064,7 @@ Current next goal:
 
 
 
-v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. K.0–K.3 are done. Next is K.4 (e2e and usecases.md).
+none chosen: v2, the public developer catalog, is done (K.0–K.4, docs/release/v2/scope/scope-v2.md). The candidates are in its «Вне v2» section (v2.1 recruiter accounts need an ADR on a sign-in without GitHub first); the owner decides.
 
 Do not start a step before the previous one is merged.
 
