@@ -72,10 +72,15 @@ export {
   type RepositoryLinkRequest,
 } from "./github";
 export {
+  getCatalog,
   getPublicProfile,
   getPublicProject,
   PUBLIC_PROFILE_TIMEOUT_MS,
   revealContact,
+  type CatalogCard,
+  type CatalogPage,
+  type CatalogProject,
+  type CatalogQuery,
   type PublicContact,
   type PublicFeaturedProject,
   type PublicProfile,
