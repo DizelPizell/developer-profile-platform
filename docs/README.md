@@ -20,6 +20,7 @@
 
 ## Скоуп и ADR
 
+- [Скоуп V2.1](release/v2.1/scope/scope-v2.1.md) — аккаунты рекрутеров и сохранённые кандидаты, в работе
 - [Скоуп V2](release/v2/scope/scope-v2.md) — каталог разработчиков, закрыт без запуска
 - [Скоуп V1.2](release/v1.2/scope/scope-v1.2.md) — README проекта, закрыт без запуска
 - [Скоуп V1](release/v1/scope/scope-v1.md) — закрыт без запуска
@@ -63,6 +64,8 @@
 | 0033 | e2e-тесты входят через сессию, созданную командой в контейнере | [ADR-0033](release/v1/adr/0033-e2e-session-from-cli.md) |
 | 0034 | README хранится как Markdown и рендерится на странице проекта без HTML и без внешних картинок | [ADR-0034](release/v1.2/adr/0034-readme-markdown-rendered-without-html.md) |
 | 0035 | Каталог разработчиков показывает только давших согласие на каталог и ищет по проектам, без рейтинга | [ADR-0035](release/v2/adr/0035-developer-catalog-by-consent.md) |
+| 0036 | Рекрутер входит через Яндекс ID и получает аккаунт отдельного типа в той же таблице `users` | [ADR-0036](release/v2.1/adr/0036-recruiter-sign-in-yandex-id.md) |
+| 0037 | Сохранённый кандидат — ссылка на профиль без копии данных, заметок и оценок | [ADR-0037](release/v2.1/adr/0037-saved-candidates-as-links.md) |
 
 ---
 
