@@ -24,7 +24,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 import httpx
-from sqlalchemy import DateTime, case, literal, or_, select, update
+from sqlalchemy import DateTime, case, literal, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -212,23 +212,29 @@ def enqueue_periodic_syncs(db: Session, now: datetime) -> int:
         )
         .exists()
     )
-    # An old active job counts here too: left to the unique index, such
-    # repositories would take places in the batch on every call.
     recent = (
         select(GitHubSyncJob.id)
         .where(
             GitHubSyncJob.github_repository_id == GitHubRepository.id,
-            or_(
-                GitHubSyncJob.created_at > cutoff,
-                GitHubSyncJob.status.in_(ACTIVE_SYNC_JOB_STATUSES),
-            ),
+            GitHubSyncJob.created_at > cutoff,
+        )
+        .exists()
+    )
+    # An old active job counts too: left to the unique index, such repositories
+    # would take places in the batch on every call. Not an OR in `recent`: that
+    # reads the whole job history, while each check alone has its index.
+    active = (
+        select(GitHubSyncJob.id)
+        .where(
+            GitHubSyncJob.github_repository_id == GitHubRepository.id,
+            GitHubSyncJob.status.in_(ACTIVE_SYNC_JOB_STATUSES),
         )
         .exists()
     )
     time = literal(now, DateTime)
     due = (
         select(GitHubRepository.id, literal("QUEUED"), time, time, time)
-        .where(published, ~recent)
+        .where(published, ~recent, ~active)
         .limit(settings.github_periodic_sync_batch)
     )
     queued = db.execute(
