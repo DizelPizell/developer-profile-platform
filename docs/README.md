@@ -20,7 +20,7 @@
 
 ## Скоуп и ADR
 
-- [Скоуп V2](release/v2/scope/scope-v2.md) — каталог разработчиков, в работе
+- [Скоуп V2](release/v2/scope/scope-v2.md) — каталог разработчиков, закрыт без запуска
 - [Скоуп V1.2](release/v1.2/scope/scope-v1.2.md) — README проекта, закрыт без запуска
 - [Скоуп V1](release/v1/scope/scope-v1.md) — закрыт без запуска
 
