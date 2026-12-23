@@ -1009,7 +1009,7 @@ Step 8.2: e2e on Playwright — python -m app.identity.e2e_session (refused with
 
 
 
-Step 8.5 (logs and types; performance after the launch): app/logging_config.py with one format, time LEVEL logger: message, from INFO, in the API, the worker and the commands (the API process wrote bare lines and lost INFO); httpx at WARNING; the logger calls checked for tokens, IPs and contacts; GET /health in openapi.yaml and a test that the app's routes and the document's match; reading the logs in DEPLOY.md
+Step 8.5 (logs, types and performance): app/logging_config.py with one format, time LEVEL logger: message, from INFO, in the API, the worker and the commands (the API process wrote bare lines and lost INFO); httpx at WARNING; the logger calls checked for tokens, IPs and contacts; GET /health in openapi.yaml and a test that the app's routes and the document's match; reading the logs in DEPLOY.md; performance measured on 2026-12-23 (5000 profiles, 25 thousand projects, up to 4.6 million sync jobs): 3–8 queries per page, p50 up to 15 ms, no N+1, no new indexes; the periodic sync enqueue no longer reads the whole job history; parallel load and a slow disk not checked
 
 
 
@@ -1043,6 +1043,10 @@ v2 step K.2: the mockup catalog.png (/developers: a GET form with name or headli
 
 
 
+v2 step K.3: the catalog in the frontend — /developers rendered on the server from the address (q, technology, page), a plain GET form that works without JavaScript, technology chips as links, up to 6 per project with the selected ones always shown, the empty states, 422 as a message under the form and error.tsx for the rest; getCatalog with a whitelist reader; CATALOG on its own row of the consent dialog (needs PROJECTS, never ticked by «Отметить все заполненные») and of the consent block; the footer link and /privacy (ADR-0035)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1055,7 +1059,7 @@ Current next goal:
 
 
 
-v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. K.0, K.1 and K.2 are done. Next is K.3 (frontend), then K.4 (e2e and usecases.md).
+v2, the public developer catalog (docs/release/v2/scope/scope-v2.md, ADR-0035), developed locally on test data. K.0–K.3 are done. Next is K.4 (e2e and usecases.md).
 
 Do not start a step before the previous one is merged.
 
