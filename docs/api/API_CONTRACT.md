@@ -61,9 +61,9 @@ Callback удаляет cookie `oauth_state` в каждом ответе, вк�
 
 `kind` задаёт способ входа и никогда не меняется (ADR-0036): у `DEVELOPER` заполнен `github_login`, у `RECRUITER` — `yandex_login`; второй логин — `null`. У рекрутера `email` и `profile_slug` всегда `null`.
 
-Ручки разработчика — `/profile*` (вместе с `POST /profile/unpublish`), `/projects*`, `/integrations/github/*`, `GET /analytics/*` — отвечают рекрутеру 403 `ACCOUNT_KIND_NOT_ALLOWED`, чтение тоже; проверка идёт до соглашения и до разбора тела. `/auth/*` и публичные ручки доступны обоим.
+Ручки разработчика — `/profile*` (вместе с `POST /profile/unpublish`), `/projects*`, `/integrations/github/*`, `GET /analytics/*` — отвечают рекрутеру 403 `ACCOUNT_KIND_NOT_ALLOWED`, чтение тоже; проверка идёт до соглашения и до разбора тела. Ручки рекрутера — `/saved-candidates*` — так же отвечают разработчику. `/auth/*` и публичные ручки доступны обоим.
 
-`terms_accepted` истинно, когда принята текущая версия пользовательского соглашения (ADR-0030). До этого каждый `POST`, `PATCH` и `DELETE` под `/profile`, `/projects` и `/integrations/github` отвечает 403 `TERMS_NOT_ACCEPTED`; чтение, `POST /auth/logout`, `DELETE /auth/me` и `POST /profile/unpublish` работают без соглашения: согласие на распространение отзывается в любой момент, без принятия новой версии (152-ФЗ, ст. 10.1). Новая версия соглашения снова делает его ложным.
+`terms_accepted` истинно, когда принята текущая версия пользовательского соглашения (ADR-0030). До этого каждый `POST`, `PUT`, `PATCH` и `DELETE` под `/profile`, `/projects`, `/integrations/github` и `/saved-candidates` отвечает 403 `TERMS_NOT_ACCEPTED`; чтение, `POST /auth/logout`, `DELETE /auth/me` и `POST /profile/unpublish` работают без соглашения: согласие на распространение отзывается в любой момент, без принятия новой версии (152-ФЗ, ст. 10.1). Новая версия соглашения снова делает его ложным.
 
 ## Профиль
 
@@ -549,6 +549,29 @@ GET  /analytics/projects/{id}     (step 7.2, done)
 - `GET /analytics/projects/{id}?days=7|30|90` — только владелец, любое состояние жизненного цикла. `period`, `totals` и `daily`: каждый день периода, от старых к новым, с теми же `counts`, нули включены. Проект другого пользователя, отсутствующий и неверный id → `404 NOT_FOUND`.
 - Обе: `401 UNAUTHORIZED` без сессии, `422 VALIDATION_ERROR` для другого `days`. Суммы событий, без данных о посетителях и без уникальных посетителей.
 
+## Сохранённые кандидаты
+
+v2.1 (шаг A.2), [ADR-0037](../release/v2.1/adr/0037-saved-candidates-as-links.md). Только для `RECRUITER`.
+
+```http
+GET    /saved-candidates?page=
+GET    /saved-candidates/{slug}
+PUT    /saved-candidates/{slug}
+DELETE /saved-candidates/{slug}
+```
+
+| Ручка | Успех | Ошибки |
+|---|---|---|
+| `GET /saved-candidates` | 200 `CatalogResponse` | 401; 403 `ACCOUNT_KIND_NOT_ALLOWED`; 422 `VALIDATION_ERROR` (`page`) |
+| `GET /saved-candidates/{slug}` | 200 `{"saved": bool}` | 401; 403 `ACCOUNT_KIND_NOT_ALLOWED`; 404 `NOT_FOUND` |
+| `PUT /saved-candidates/{slug}` | 204, повторно тоже 204: место в списке не меняется | 401; 403 `CSRF_ORIGIN_INVALID`, `ACCOUNT_KIND_NOT_ALLOWED`, `TERMS_NOT_ACCEPTED`; 404 `NOT_FOUND` |
+| `DELETE /saved-candidates/{slug}` | 204 для любого slug, даже если записи или профиля нет | 401; 403, как у `PUT` |
+
+- Сохранить можно любой открытый профиль, не только из каталога: `PUBLISHED` с действующим согласием. Закрытый, несуществующий, неверный slug и профиль с `no_processing` дают одинаковый 404, даже если профиль был сохранён раньше. Регистр slug не важен.
+- Хранится только ссылка. Карточка — `CatalogCard` каталога через тот же фильтр согласия, на момент чтения; без категории `PROJECTS` список `projects` пуст.
+- Профиль, который закрыли или которому поставили `no_processing`, пропадает из списка без следа и возвращается, когда снова открыт.
+- Сначала недавно сохранённые, по 20; `page` от 1 до 100 000, `next_page` — `null` на последней странице.
+
 ## Принципы
 
 - Явные схемы запросов и ответов.
@@ -557,7 +580,7 @@ GET  /analytics/projects/{id}     (step 7.2, done)
 - Публичные ручки отдают только публичную информацию.
 - Чувствительные значения никогда не возвращаются.
 - Каждый `POST`, `PUT`, `PATCH` и `DELETE` должен нести заголовок `Origin`, равный origin фронтенда (из `FRONTEND_URL`); иначе 403 `CSRF_ORIGIN_INVALID`. `GET`, `HEAD` и `OPTIONS` не проверяются. См. ADR-013.
-- CORS разрешает только origin фронтенда, с учётными данными; методы `GET`, `POST`, `PATCH`, `DELETE`, `OPTIONS` (`DELETE` добавлен ADR-015); заголовок запроса `Content-Type`; фронтенду открыт `X-Request-ID`.
+- CORS разрешает только origin фронтенда, с учётными данными; методы `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` (`DELETE` добавлен ADR-015, `PUT` — шагом A.2); заголовок запроса `Content-Type`; фронтенду открыт `X-Request-ID`.
 
 ## Формат ошибки
 

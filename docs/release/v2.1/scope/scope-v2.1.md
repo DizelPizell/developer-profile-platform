@@ -29,7 +29,7 @@
   - `github_login: string | null` в типах фронтенда, чтобы кабинет разработчика собирался и работал как раньше;
   - `YANDEX_*` в `Settings`, `.env.example`, CI и `DEPLOY.md`;
   - `openapi.yaml`, `API_CONTRACT.md`, `DATABASE_SCHEMA.md`, `usecases.md`.
-- [ ] A.2: бэкенд — `saved_candidates`: миграция, четыре ручки `/api/v1/saved-candidates`, тесты на утечку из [0037](../adr/0037-saved-candidates-as-links.md), «Риски»; контракт, схема, сценарии
+- [x] A.2: бэкенд — `saved_candidates`: миграция, четыре ручки `/api/v1/saved-candidates`, тесты на утечку из [0037](../adr/0037-saved-candidates-as-links.md), «Риски»; контракт, схема, сценарии
 - [ ] A.3: макеты — вход с двумя кнопками, `/recruiter` со списком и пустым состоянием, кнопка «Сохранить» на странице профиля; экраны в `DESIGN.md`, шаг A.4 в `FRONTEND_PLAN.md`; только документы
 - [ ] A.4: фронтенд — вход, `/recruiter` с соглашением, выходом и удалением аккаунта, кнопка «Сохранить», рекрутер на `/me` и разработчик на `/recruiter`, `/privacy`
 - [ ] A.5: e2e (рекрутер сохраняет → разработчик отзывает согласие → в списке пусто), сессия рекрутера в `app.identity.e2e_session`, ADR-0036 и 0037 → «принято», закрытие v2.1

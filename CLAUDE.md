@@ -1060,6 +1060,10 @@ v2.1 step A.1: the recruiter's sign-in in the backend — users.kind DEVELOPER o
 
 
 
+v2.1 step A.2: saved candidates in the backend — saved_candidates (migration d7f1b3c95e28, the pair as the key, cascades from both sides, no profile data); GET /saved-candidates and GET, PUT, DELETE /saved-candidates/{slug} for recruiters only, changes after the terms; any open profile, one 404 for a closed, missing or no_processing one, DELETE 204 for any slug; the list with the catalog's cards read through the consent in force (cards and fetch_page in app/profile/catalog.py), the last saved first; PUT allowed in CORS (ADR-0037)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1072,7 +1076,7 @@ Current next goal:
 
 
 
-v2.1 step A.2: saved_candidates in the backend (docs/release/v2.1/scope/scope-v2.1.md), then A.3–A.5.
+v2.1 step A.3: the mockups of the recruiter's screens (docs/release/v2.1/scope/scope-v2.1.md), then A.4–A.5.
 
 Do not start a step before the previous one is merged.
 

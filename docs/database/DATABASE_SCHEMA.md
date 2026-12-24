@@ -35,6 +35,9 @@ analytics_daily_counts    (V1.1)
 
 -- Согласия
 consent_events            (V1, шаг 9.9b)
+
+-- Рекрутеры
+saved_candidates          (v2.1, шаг A.2)
 ```
 
 Нет отдельной сущности `PROJECT_CONTRIBUTION`: поля `role` и `contribution` — обычные текстовые поля `projects` (ADR-0004).
@@ -51,6 +54,7 @@ users 1:N auth_sessions
 users 1:0/1 github_accounts (у рекрутера нет)
 users 1:N projects (owner)
 users 0:N consent_events   (ON DELETE SET NULL: события переживают аккаунт)
+users N:M profiles через saved_candidates (рекрутер сохраняет профиль; ADR-0037)
 
 profiles 0:N profile_contacts
 profiles 1:N featured_projects (0..3)
@@ -352,6 +356,8 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 | `f3b8d1e6a925_consent_events` | `consent_events` | нет |
 | `a8c3e5f17d24_github_account_avatar_key` | `github_accounts.avatar_key` | нет |
 | `b4d2f7a91c38_github_readme` | `github_repositories.readme_markdown`, `readme_html_url` и их CHECK; `readme` в CHECK `github_sync_category_status.category` | нет |
+| `c9e4a6b2d817_recruiter_accounts` | `users.kind`, пара Яндекса в `users` и `consent_events`, их CHECK | нет |
+| `d7f1b3c95e28_saved_candidates` | `saved_candidates` | нет |
 
 ## Аналитика
 
@@ -392,6 +398,20 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 - `UPDATE` и `DELETE` из приложения нет, кроме `SET NULL` каскада и очистки: при каждом входе удаляются строки без `user_id`, у которых есть `ACCOUNT_DELETED` того же `github_user_id` или `yandex_user_id` не раньше них и старше 3 лет.
 - Состояние «опубликован без согласия» схема не запрещает; публичные ручки отвечают на него 404.
 
+## Рекрутеры
+
+### `saved_candidates` (v2.1, шаг A.2)
+
+| Поле | Тип | Описание |
+|---|---|---|
+| `user_id` | UUID FK → users | ON DELETE CASCADE; рекрутер |
+| `profile_id` | UUID FK → profiles | ON DELETE CASCADE; индекс `ix_saved_candidates_profile_id` для каскада |
+| `created_at` | TIMESTAMP NOT NULL | Когда сохранён; по нему порядок списка |
+
+- PRIMARY KEY `(user_id, profile_id)`: повторное сохранение — `INSERT … ON CONFLICT DO NOTHING`.
+- Данных профиля в таблице нет: список каждый раз читается через действующее согласие ([ADR-0037](../release/v2.1/adr/0037-saved-candidates-as-links.md)). Запись о закрытом профиле остаётся, пока живы оба аккаунта.
+- Что `user_id` — рекрутер, проверяет API, а не база.
+
 ## Приоритеты индексов
 
 - `users.github_user_id` UNIQUE; `users.yandex_user_id` UNIQUE
@@ -408,4 +428,5 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 - `github_repositories.github_repo_id` UNIQUE
 - `project_repositories.project_id` UNIQUE; `github_repository_id`
 - `github_sync_jobs` — три индекса выше
+- `saved_candidates.profile_id`
 - `github_sync_category_status.(repository_id, category)` UNIQUE
