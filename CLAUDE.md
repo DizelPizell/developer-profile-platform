@@ -1068,6 +1068,10 @@ v2.1 step A.3: the mockup recruiter.png (the login with two equal labelled optio
 
 
 
+v2.1 step A.4: the recruiter's screens in the frontend — two equal ways of signing in on /login, the session sent home by kind (HOME in lib/api/auth.ts); TermsGate takes the kind of its pages, sends the other kind to its own screen without a request of this one and gives the account to them through useMe; /recruiter with the catalog's cards (DeveloperCard without a query shows technologies as text, developers/parts.tsx shared), «Убрать», pages, the account deletion with its own texts; SaveCandidate on /u/{slug}, shown only after a 200 and not asked with no_processing; «Войти» in the public header; /privacy with the recruiter's data; checked in the browser against a mock API, the sign-in with the real Yandex not checked (ADR-0036, ADR-0037)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1080,7 +1084,7 @@ Current next goal:
 
 
 
-v2.1 step A.4: the recruiter's screens in the frontend (docs/release/v2.1/scope/scope-v2.1.md, FRONTEND_PLAN.md), then A.5.
+v2.1 step A.5: e2e of the recruiter, a recruiter session in app.identity.e2e_session, ADR-0036 and ADR-0037 accepted, v2.1 closed (docs/release/v2.1/scope/scope-v2.1.md).
 
 Do not start a step before the previous one is merged.
 
