@@ -57,7 +57,7 @@ flowchart LR
 
 Нужны Docker с Compose, Node.js 24 и [OAuth App на GitHub](https://github.com/settings/developers) с callback `http://localhost:8000/api/v1/auth/github/callback`.
 
-1. Создайте `.env` в корне и впишите `GITHUB_CLIENT_ID` и `GITHUB_CLIENT_SECRET` своего OAuth App. С пустыми значениями бэкенд не стартует.
+1. Создайте `.env` в корне и впишите `GITHUB_CLIENT_ID` и `GITHUB_CLIENT_SECRET` своего OAuth App, `YANDEX_CLIENT_ID` и `YANDEX_CLIENT_SECRET` приложения Яндекс ID (вход рекрутера; без приложения — любые непустые значения). С пустыми значениями бэкенд не стартует.
 
    ```bash
    cp .env.example .env

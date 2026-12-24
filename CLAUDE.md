@@ -1056,6 +1056,10 @@ v2.1 step A.0: the v2.1 scope and two ADRs — recruiters sign in with Yandex ID
 
 
 
+v2.1 step A.1: the recruiter's sign-in in the backend — users.kind DEVELOPER or RECRUITER with the Yandex pair in users and consent_events (migration c9e4a6b2d817, CHECKs of exactly one pair); GET /auth/yandex/login and /callback on the same helpers as GitHub, only id and login read, YANDEX_UNAVAILABLE, then {FRONTEND_URL}/recruiter (no page until A.4); kind and yandex_login in GET /auth/me; require_developer on the profile, projects and GitHub routers and the analytics reads, require_recruiter for A.2, a test that walks every route; YANDEX_* required in Settings; terms version 2 (terms-v2.md); not checked against the real Yandex: the owner registers the app (ADR-0036)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1068,7 +1072,7 @@ Current next goal:
 
 
 
-v2.1 step A.1: the Yandex ID sign-in and the account kind in the backend (docs/release/v2.1/scope/scope-v2.1.md), then A.2–A.5.
+v2.1 step A.2: saved_candidates in the backend (docs/release/v2.1/scope/scope-v2.1.md), then A.3–A.5.
 
 Do not start a step before the previous one is merged.
 
