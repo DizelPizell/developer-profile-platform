@@ -20,7 +20,7 @@
 
 ## Скоуп и ADR
 
-- [Скоуп «Песочница»](release/sandbox/scope/scope-sandbox.md) — автозапуск проектов с GitHub, отдельная дорожка, предложен
+- [Скоуп «Песочница»](release/sandbox/scope/scope-sandbox.md) — автозапуск проектов с GitHub, отдельная дорожка, в работе: прототип
 - [Скоуп V2.1](release/v2.1/scope/scope-v2.1.md) — аккаунты рекрутеров и сохранённые кандидаты, в работе
 - [Скоуп V2](release/v2/scope/scope-v2.md) — каталог разработчиков, закрыт без запуска
 - [Скоуп V1.2](release/v1.2/scope/scope-v1.2.md) — README проекта, закрыт без запуска
@@ -35,7 +35,7 @@
 | 0003 | GitHub-токен шифруется; в V1 не хранится (см. 0016) | [ADR-0003](release/v1/adr/0003-github-token-encryption.md) |
 | 0004 | Роль и вклад — поля `projects` | [ADR-0004](release/v1/adr/0004-contribution-as-fields.md) |
 | 0005 | Жизненный цикл и видимость проекта — разные измерения | [ADR-0005](release/v1/adr/0005-project-lifecycle-visibility.md) |
-| 0006 | Рабочее пространство — только чтение, после V1 | [ADR-0006](release/v1/adr/0006-workspace-readonly.md) |
+| 0006 | Рабочее пространство — только чтение, после V1 (запрет выполнять код снят 0038) | [ADR-0006](release/v1/adr/0006-workspace-readonly.md) |
 | 0007 | GitHub — источник технических данных | [ADR-0007](release/v1/adr/0007-github-evidence-source.md) |
 | 0008 | Kafka и Outbox не используются в V1 | [ADR-0008](release/v1/adr/0008-no-kafka-v1.md) |
 | 0009 | Воркер синхронизации — SKIP LOCKED | [ADR-0009](release/v1/adr/0009-sync-worker-skip-locked.md) |
@@ -67,7 +67,7 @@
 | 0035 | Каталог разработчиков показывает только давших согласие на каталог и ищет по проектам, без рейтинга | [ADR-0035](release/v2/adr/0035-developer-catalog-by-consent.md) |
 | 0036 | Рекрутер входит через Яндекс ID и получает аккаунт отдельного типа в той же таблице `users` | [ADR-0036](release/v2.1/adr/0036-recruiter-sign-in-yandex-id.md) |
 | 0037 | Сохранённый кандидат — ссылка на профиль без копии данных, заметок и оценок | [ADR-0037](release/v2.1/adr/0037-saved-candidates-as-links.md) |
-| 0038 | Проект с GitHub сам собирается и пробно запускается в отдельной песочнице, а посетитель получает временную копию в своей ВМ (предложено) | [ADR-0038](release/sandbox/adr/0038-project-runs-in-separate-sandbox.md) |
+| 0038 | Проект с GitHub сам собирается и пробно запускается в отдельной песочнице, а посетитель получает временную копию в своей ВМ | [ADR-0038](release/sandbox/adr/0038-project-runs-in-separate-sandbox.md) |
 
 ---
 
