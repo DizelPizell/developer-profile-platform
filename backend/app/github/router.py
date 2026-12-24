@@ -3,7 +3,7 @@ from datetime import datetime
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_current_user, get_db, require_terms
+from app.dependencies import get_current_user, get_db, require_developer, require_terms
 from app.github import service
 from app.github.budget import UserRequestBudget
 from app.github.client import GitHubApiClient
@@ -19,7 +19,9 @@ from app.github.schemas import GitHubRepositoryListResponse, GitHubSync
 from app.models.identity import User
 
 router = APIRouter(
-    prefix="/integrations/github", tags=["github"], dependencies=[Depends(require_terms)]
+    prefix="/integrations/github",
+    tags=["github"],
+    dependencies=[Depends(require_developer), Depends(require_terms)],
 )
 
 

@@ -5,6 +5,7 @@ import uuid
 from datetime import timedelta
 
 from sqlalchemy import delete, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -147,6 +148,19 @@ def update_user_fields(
     db.flush()
 
 
+def upsert_recruiter(db: Session, yandex_user_id: str, yandex_login: str) -> uuid.UUID:
+    """The recruiter of this Yandex id, created on the first sign-in, with the
+    current login (ADR-0036). One statement, so a concurrent first login is safe."""
+    return db.execute(
+        insert(User)
+        .values(kind="RECRUITER", yandex_user_id=yandex_user_id, yandex_login=yandex_login)
+        .on_conflict_do_update(
+            index_elements=[User.yandex_user_id], set_={"yandex_login": yandex_login}
+        )
+        .returning(User.id)
+    ).scalar_one()
+
+
 def delete_expired_sessions(db: Session) -> None:
     """Expired sessions of every user, at each sign-in (ADR-0028): they are never
     read again, and nothing else removes them."""
@@ -162,7 +176,8 @@ def delete_account(db: Session, user_id: uuid.UUID) -> list[str] | None:
     The profile lock comes first, as in the project routes (ADR-015), so a
     concurrent project change waits and then finds no owner."""
     db.execute(select(Profile.id).where(Profile.user_id == user_id).with_for_update())
-    user = db.get(User, user_id)
+    # The user row too: a recruiter has no profile, so two deletions at once meet here.
+    user = db.get(User, user_id, with_for_update=True)
     if user is None:
         return None
     # In the same transaction: the consent events outlive the account (ADR-0030).

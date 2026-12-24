@@ -6,7 +6,7 @@ import uuid
 from datetime import timedelta
 from typing import get_args
 
-from sqlalchemy import ColumnElement, Lateral, delete, exists, select
+from sqlalchemy import ColumnElement, Lateral, delete, exists, or_, select
 from sqlalchemy.orm import Session, aliased
 
 from app.clock import utcnow
@@ -17,7 +17,7 @@ from app.models.identity import User
 
 # The texts are frontend/src/legal/terms-v<N>.md and distribution-v<N>.md;
 # a published text is never edited, a change is a new file and a new version.
-TERMS_VERSION = "1"
+TERMS_VERSION = "2"
 DISTRIBUTION_VERSION = "2"
 
 CATEGORIES: tuple[str, ...] = get_args(Category)
@@ -36,6 +36,8 @@ def _record(db: Session, user: User, kind: str, **fields) -> None:
             user_id=user.id,
             github_user_id=user.github_user_id,
             github_login=user.github_login,
+            yandex_user_id=user.yandex_user_id,
+            yandex_login=user.yandex_login,
             kind=kind,
             created_at=utcnow(),
             **fields,
@@ -143,7 +145,7 @@ def record_account_deleted(db: Session, user: User) -> None:
 def delete_expired(db: Session) -> None:
     """Events of deleted accounts 3 years after ACCOUNT_DELETED, at each sign-in.
     A person may delete an account and sign up again, so a row expires with the
-    first deletion of the same GitHub id at or after it."""
+    first deletion of the same GitHub or Yandex id at or after it."""
     deletion = aliased(ConsentEvent)
     db.execute(
         delete(ConsentEvent).where(
@@ -151,7 +153,11 @@ def delete_expired(db: Session) -> None:
             exists().where(
                 deletion.kind == ACCOUNT_DELETED,
                 deletion.user_id.is_(None),
-                deletion.github_user_id == ConsentEvent.github_user_id,
+                # NULL equals nothing, so only the filled pair can match.
+                or_(
+                    deletion.github_user_id == ConsentEvent.github_user_id,
+                    deletion.yandex_user_id == ConsentEvent.yandex_user_id,
+                ),
                 deletion.created_at >= ConsentEvent.created_at,
                 deletion.created_at < utcnow() - RETENTION,
             ),

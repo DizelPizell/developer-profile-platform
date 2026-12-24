@@ -4,5 +4,5 @@
  * value gets 409 for everyone, so a test compares them. A published text is never
  * edited; a change is a new file and a new version on both sides.
  */
-export const TERMS_VERSION = "1";
+export const TERMS_VERSION = "2";
 export const DISTRIBUTION_VERSION = "2";

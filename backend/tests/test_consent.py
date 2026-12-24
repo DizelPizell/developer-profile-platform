@@ -13,6 +13,7 @@ from sqlalchemy import insert, select, update
 
 from app.clock import utcnow
 from app.consent.public import CONTACT_CATEGORIES, OWNER_FIELDS, PROFILE_FIELDS
+from app.consent.service import TERMS_VERSION
 from app.main import app
 from app.models.consent import ConsentEvent
 from app.models.identity import Profile, User
@@ -103,12 +104,12 @@ class TestTerms:
     def test_accept_once(self, auth_client, db_session):
         login(auth_client, accept_terms=False)
         for _ in range(2):
-            assert auth_client.post(TERMS, json={"version": "1"}).status_code == 204
+            assert auth_client.post(TERMS, json={"version": TERMS_VERSION}).status_code == 204
         assert auth_client.get("/api/v1/auth/me").json()["terms_accepted"] is True
         [event] = _events(db_session)
         assert (event.kind, event.text_version, event.github_login) == (
             "TERMS_ACCEPTED",
-            "1",
+            TERMS_VERSION,
             "testuser",
         )
         assert auth_client.patch(PROFILE, json={"display_name": "Ann"}).status_code == 200
@@ -119,12 +120,12 @@ class TestTerms:
         assert _events(db_session) == []
 
     def test_new_version_asks_again(self, client, monkeypatch):
-        monkeypatch.setattr("app.consent.service.TERMS_VERSION", "2")
+        monkeypatch.setattr("app.consent.service.TERMS_VERSION", "3")
         assert client.get("/api/v1/auth/me").json()["terms_accepted"] is False
         _error(client.patch(PROFILE, json={"bio": "x"}), 403, "TERMS_NOT_ACCEPTED")
 
     def test_unauthenticated(self, auth_client):
-        _error(auth_client.post(TERMS, json={"version": "1"}), 401, "UNAUTHORIZED")
+        _error(auth_client.post(TERMS, json={"version": TERMS_VERSION}), 401, "UNAUTHORIZED")
 
     def test_leaving_without_terms(self, auth_client):
         login(auth_client, accept_terms=False)
@@ -134,7 +135,7 @@ class TestTerms:
         """The consent is withdrawn at any moment, without the new terms
         (152-ФЗ, ст. 10.1; ADR-0030, п. 9); other changes still wait for them."""
         _publish(client)
-        monkeypatch.setattr("app.consent.service.TERMS_VERSION", "2")
+        monkeypatch.setattr("app.consent.service.TERMS_VERSION", "3")
         _error(client.patch(PROFILE, json={"bio": "x"}), 403, "TERMS_NOT_ACCEPTED")
         _error(client.post(PUBLISH, json=_consent()), 403, "TERMS_NOT_ACCEPTED")
         resp = client.post(UNPUBLISH)

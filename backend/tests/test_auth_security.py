@@ -281,7 +281,16 @@ class TestMeResponse:
     def test_exact_response_keys(self, auth_client):
         _login(auth_client)
         body = auth_client.get(ME).json()
-        assert set(body) == {"id", "github_login", "email", "profile_slug", "terms_accepted"}
+        assert set(body) == {
+            "id",
+            "kind",
+            "github_login",
+            "yandex_login",
+            "email",
+            "profile_slug",
+            "terms_accepted",
+        }
+        assert (body["kind"], body["yandex_login"]) == ("DEVELOPER", None)
 
     def test_expired_session_returns_401(self, auth_client, db_session):
         token = _login(auth_client)

@@ -59,6 +59,39 @@ paths:
             Location:
               schema: {type: string}
             X-Request-ID: {$ref: "#/components/headers/X-Request-ID"}
+  /auth/yandex/login:
+    get:
+      security: []
+      summary: Start Yandex ID login (recruiters)
+      description: >-
+        The sign-in of recruiters (ADR-0036). Sets the HttpOnly `oauth_state`
+        cookie with the path /api/v1/auth/yandex and redirects to Yandex. The
+        limit of 20 requests a minute from one IP is shared with GitHub login.
+      responses:
+        "302": {description: Redirect to Yandex, or to the login screen with RATE_LIMITED}
+        "500": {$ref: "#/components/responses/InternalError"}
+  /auth/yandex/callback:
+    get:
+      security: []
+      summary: Yandex ID login callback
+      description: >-
+        On success creates or updates the RECRUITER account, sets the session
+        cookie and redirects to `{FRONTEND_URL}/recruiter`. Errors as in
+        /auth/github/callback, with YANDEX_UNAVAILABLE in place of
+        GITHUB_UNAVAILABLE. Only the Yandex id and login are read and stored.
+      parameters:
+        - {name: code, in: query, required: false, schema: {type: string}}
+        - {name: state, in: query, required: false, schema: {type: string}}
+        - {name: error, in: query, required: false, schema: {type: string}}
+      responses:
+        "302":
+          description: >-
+            Redirect to `{FRONTEND_URL}/recruiter` after login, or to
+            `{FRONTEND_URL}/login?error=<CODE>` on error
+          headers:
+            Location:
+              schema: {type: string}
+            X-Request-ID: {$ref: "#/components/headers/X-Request-ID"}
   /auth/logout:
     post:
       security: []
@@ -128,6 +161,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
         "500": {$ref: "#/components/responses/InternalError"}
     patch:
       security: [{cookieAuth: []}]
@@ -196,7 +230,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/OwnProfile"}
         "401": {$ref: "#/components/responses/Unauthorized"}
-        "403": {$ref: "#/components/responses/OriginInvalid"}
+        "403": {$ref: "#/components/responses/WithdrawalForbidden"}
         "500": {$ref: "#/components/responses/InternalError"}
   /public/profiles:
     get:
@@ -360,6 +394,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ProjectListResponse"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
         "500": {$ref: "#/components/responses/InternalError"}
     post:
       security: [{cookieAuth: []}]
@@ -398,6 +433,7 @@ paths:
       responses:
         "200": {$ref: "#/components/responses/Project"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
         "404": {$ref: "#/components/responses/NotFound"}
         "500": {$ref: "#/components/responses/InternalError"}
     patch:
@@ -754,6 +790,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/GitHubRepositoryListResponse"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
         "409": {$ref: "#/components/responses/GitHubLoginOutdated"}
         "422": {$ref: "#/components/responses/ValidationError"}
         "429": {$ref: "#/components/responses/GitHubUserLimitReached"}
@@ -892,6 +929,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ProfileAnalyticsResponse"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
         "422": {$ref: "#/components/responses/ValidationError"}
         "500": {$ref: "#/components/responses/InternalError"}
   /analytics/projects/{id}:
@@ -914,6 +952,7 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/ProjectAnalyticsResponse"}
         "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
         "404": {$ref: "#/components/responses/NotFound"}
         "422": {$ref: "#/components/responses/ValidationError"}
         "500": {$ref: "#/components/responses/InternalError"}
@@ -1051,10 +1090,15 @@ components:
               description: Same value as the X-Request-ID response header.
     MeResponse:
       type: object
-      required: [id, github_login, email, profile_slug, terms_accepted]
+      required: [id, kind, github_login, yandex_login, email, profile_slug, terms_accepted]
       properties:
         id: {type: string, format: uuid}
-        github_login: {type: string}
+        kind:
+          type: string
+          enum: [DEVELOPER, RECRUITER]
+          description: Set by the sign-in and never changed (ADR-0036).
+        github_login: {type: string, nullable: true, description: DEVELOPER only.}
+        yandex_login: {type: string, nullable: true, description: RECRUITER only.}
         email: {type: string, nullable: true}
         profile_slug: {type: string, nullable: true}
         terms_accepted:
@@ -1065,7 +1109,7 @@ components:
       additionalProperties: false
       required: [version]
       properties:
-        version: {type: string, example: "1"}
+        version: {type: string, example: "2"}
     ConsentCategory:
       type: string
       enum: [DISPLAY_NAME, HEADLINE, GITHUB_LOGIN, AVATAR, BIO, LOCATION, LINKS, EMAIL, PHONE, PROJECTS, CATALOG]
@@ -1733,7 +1777,8 @@ components:
       description: >-
         CSRF_ORIGIN_INVALID — the Origin header is missing or is not the
         frontend origin; or TERMS_NOT_ACCEPTED — the current terms of use are
-        not accepted (ADR-0030).
+        not accepted (ADR-0030); or ACCOUNT_KIND_NOT_ALLOWED — the session is
+        a recruiter's (ADR-0036).
       headers:
         X-Request-ID: {$ref: "#/components/headers/X-Request-ID"}
       content:
@@ -1751,6 +1796,16 @@ components:
           schema: {$ref: "#/components/schemas/OwnProfileResponse"}
     Unauthorized:
       description: UNAUTHORIZED — no, unknown or expired session
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    KindNotAllowed:
+      description: ACCOUNT_KIND_NOT_ALLOWED — the session is a recruiter's (ADR-0036)
+      content:
+        application/json:
+          schema: {$ref: "#/components/schemas/Error"}
+    WithdrawalForbidden:
+      description: CSRF_ORIGIN_INVALID (see OriginInvalid) or ACCOUNT_KIND_NOT_ALLOWED (see KindNotAllowed)
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}

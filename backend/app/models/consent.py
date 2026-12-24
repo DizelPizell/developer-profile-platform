@@ -10,8 +10,8 @@ from app.database import Base
 
 class ConsentEvent(Base):
     """One consent event, only ever inserted (ADR-0030). The rows outlive the
-    account: user_id becomes NULL, github_user_id and github_login tie them to
-    the person for 3 years after ACCOUNT_DELETED."""
+    account: user_id becomes NULL, the GitHub or the Yandex pair (ADR-0036) ties
+    them to the person for 3 years after ACCOUNT_DELETED."""
 
     __tablename__ = "consent_events"
     __table_args__ = (
@@ -29,10 +29,18 @@ class ConsentEvent(Base):
             "AND (restrictions IS NOT NULL) = (kind = 'DISTRIBUTION_GRANTED')",
             name="ck_consent_events_distribution",
         ),
+        CheckConstraint(
+            "(num_nonnulls(github_user_id, github_login) = 2 "
+            "AND num_nonnulls(yandex_user_id, yandex_login) = 0) "
+            "OR (num_nonnulls(github_user_id, github_login) = 0 "
+            "AND num_nonnulls(yandex_user_id, yandex_login) = 2)",
+            name="ck_consent_events_identity",
+        ),
         # The current state: the latest event of a kind for a user.
         Index("ix_consent_events_user_kind", "user_id", "kind", "created_at"),
-        # The 3-year purge groups a deleted account's rows by the GitHub id.
+        # The 3-year purge groups a deleted account's rows by the GitHub or Yandex id.
         Index("ix_consent_events_github_user_id", "github_user_id"),
+        Index("ix_consent_events_yandex_user_id", "yandex_user_id"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(
@@ -41,8 +49,10 @@ class ConsentEvent(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
-    github_user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    github_login: Mapped[str] = mapped_column(String(255), nullable=False)
+    github_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    github_login: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    yandex_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    yandex_login: Mapped[str | None] = mapped_column(String(255), nullable=True)
     kind: Mapped[str] = mapped_column(String(30), nullable=False)
     text_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
     categories: Mapped[list[str] | None] = mapped_column(ARRAY(String(30)), nullable=True)
