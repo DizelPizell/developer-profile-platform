@@ -6,7 +6,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { RequestErrorAlert } from "@/components/request-error";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { acceptTerms, ApiError, type OwnProfileResponse } from "@/lib/api";
+import { acceptTerms, ApiError, type MeResponse, type OwnProfileResponse } from "@/lib/api";
 
 import { DeleteAccountButton } from "./account-deletion";
 import { CabinetPage, useLogout } from "./cabinet-page";
@@ -17,13 +17,16 @@ import { RevokeConsentButton } from "./revoke-consent";
  * deletion and the withdrawal of the consent to distribution work without it.
  */
 export function TermsScreen({
+  me,
   initialProfile,
   renewed,
   version,
   text,
   onAccepted,
 }: {
-  initialProfile: OwnProfileResponse;
+  me: MeResponse;
+  /** null for a recruiter: nothing to publish or withdraw. */
+  initialProfile: OwnProfileResponse | null;
   /** An earlier version was accepted: this one is new, not the first. */
   renewed: boolean;
   version: string;
@@ -32,8 +35,9 @@ export function TermsScreen({
   onAccepted: () => void;
 }) {
   const router = useRouter();
+  const recruiter = me.kind === "RECRUITER";
   const [profile, setProfile] = useState(initialProfile);
-  const published = profile.status === "PUBLISHED";
+  const published = profile?.status === "PUBLISHED";
   const [pending, setPending] = useState(false);
   // Blocks a second request before the disabled state reaches the DOM.
   const inFlight = useRef(false);
@@ -64,7 +68,7 @@ export function TermsScreen({
   }
 
   return (
-    <CabinetPage account={profile}>
+    <CabinetPage account={recruiter ? me : profile} wide={recruiter}>
       <section
         aria-labelledby="terms-title"
         className="flex flex-col gap-5 bg-panel px-5 py-6 shadow-panel sm:px-8 sm:py-8"
@@ -81,8 +85,17 @@ export function TermsScreen({
         <p className="text-lg leading-relaxed">
           {renewed
             ? "Мы изменили пользовательское соглашение. Чтобы что-то изменить в кабинете, примите новую версию."
-            : "Прежде чем заполнять профиль, прочитайте и примите пользовательское соглашение. Без него в кабинете ничего нельзя изменить."}
+            : recruiter
+              ? "Прежде чем сохранять кандидатов, прочитайте и примите пользовательское соглашение. Без него список нельзя изменить."
+              : "Прежде чем заполнять профиль, прочитайте и примите пользовательское соглашение. Без него в кабинете ничего нельзя изменить."}
         </p>
+        {!renewed && (
+          <p className="border-l-4 border-label pl-3 leading-relaxed">
+            {recruiter
+              ? "Вы вошли как рекрутер, через Яндекс ID. Если вы разработчик, удалите этот аккаунт и войдите через GitHub."
+              : "Вы вошли как разработчик, через GitHub. Если вы рекрутер, удалите этот аккаунт и войдите через Яндекс ID."}
+          </p>
+        )}
         {published && (
           <p className="text-base leading-relaxed text-text-muted">
             Опубликованный профиль остаётся на странице в прежнем виде: согласие на распространение,
@@ -146,7 +159,8 @@ export function TermsScreen({
               Выйти
             </Button>
             <DeleteAccountButton
-              githubLogin={profile.github_login}
+              kind={me.kind}
+              login={me.github_login ?? me.yandex_login}
               variant="danger"
               disabled={busy}
             />

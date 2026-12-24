@@ -1,30 +1,50 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
-import { ApiError, getMe, getProfile, onTermsRequired, type OwnProfileResponse } from "@/lib/api";
+import {
+  ApiError,
+  getMe,
+  getProfile,
+  HOME,
+  onTermsRequired,
+  type AccountKind,
+  type MeResponse,
+  type OwnProfileResponse,
+} from "@/lib/api";
 
 import { CabinetPage, LoadErrorPanel, LoadingPanel } from "./cabinet-page";
 import { TermsScreen } from "./terms-screen";
 
 type Gate =
   | { status: "loading" }
-  | { status: "accepted" }
-  | { status: "required"; profile: OwnProfileResponse; renewed: boolean }
+  | { status: "accepted"; me: MeResponse }
+  // A recruiter has no profile.
+  | { status: "required"; me: MeResponse; profile: OwnProfileResponse | null; renewed: boolean }
   | { status: "error"; error: unknown };
 
+const MeContext = createContext<MeResponse | null>(null);
+
+/** The account the gate has read, for the pages under it. */
+export function useMe(): MeResponse | null {
+  return useContext(MeContext);
+}
+
 /**
- * The terms of use over every /me/* page (DESIGN.md, ADR-0030). The page itself is not
- * mounted until the current version is accepted, so it sends no request and shows no
- * button. A 403 TERMS_NOT_ACCEPTED of any later request asks /auth/me again: a new
+ * The terms of use over every page of one kind of account: /me/* or /recruiter
+ * (DESIGN.md, ADR-0030). The other kind is sent to its own screen (ADR-0036), and no
+ * request of this one is sent for it. The page itself is not mounted until the current
+ * version is accepted, so it sends no request and shows no button. A 403 TERMS_NOT_ACCEPTED of any later request asks /auth/me again: a new
  * version came out while the cabinet was open.
  */
 export function TermsGate({
+  kind,
   version,
   text,
   children,
 }: {
+  kind: AccountKind;
   version: string;
   text: ReactNode;
   children: ReactNode;
@@ -39,23 +59,33 @@ export function TermsGate({
     const controller = new AbortController();
     const { signal } = controller;
     async function check() {
-      const { terms_accepted: accepted } = await getMe({ signal });
-      return accepted ? null : await getProfile({ signal });
+      const me = await getMe({ signal });
+      const hasProfile = kind === "DEVELOPER" && me.kind === kind;
+      return {
+        me,
+        profile: hasProfile && !me.terms_accepted ? await getProfile({ signal }) : null,
+      };
     }
     check().then(
-      (profile) => {
+      ({ me, profile }) => {
         if (signal.aborted) {
           return;
         }
+        if (me.kind !== kind) {
+          // Stays as it is while the browser leaves the page.
+          router.replace(HOME[me.kind]);
+          return;
+        }
         setGate((current) =>
-          profile === null
-            ? { status: "accepted" }
+          me.terms_accepted
+            ? { status: "accepted", me }
             : {
                 status: "required",
+                me,
                 profile,
                 // The API only says «not accepted». An earlier version was accepted if the
                 // cabinet was open or the profile is published: both need the terms.
-                renewed: current.status === "accepted" || profile.status === "PUBLISHED",
+                renewed: current.status === "accepted" || profile?.status === "PUBLISHED",
               },
         );
       },
@@ -73,24 +103,25 @@ export function TermsGate({
       },
     );
     return () => controller.abort();
-  }, [attempt, router]);
+  }, [attempt, kind, router]);
 
   if (gate.status === "accepted") {
-    return children;
+    return <MeContext value={gate.me}>{children}</MeContext>;
   }
   if (gate.status === "required") {
     return (
       <TermsScreen
+        me={gate.me}
         initialProfile={gate.profile}
         renewed={gate.renewed}
         version={version}
         text={text}
-        onAccepted={() => setGate({ status: "accepted" })}
+        onAccepted={() => setGate({ status: "accepted", me: gate.me })}
       />
     );
   }
   return (
-    <CabinetPage account={null}>
+    <CabinetPage account={null} wide={kind === "RECRUITER"}>
       {gate.status === "loading" ? (
         <LoadingPanel />
       ) : (

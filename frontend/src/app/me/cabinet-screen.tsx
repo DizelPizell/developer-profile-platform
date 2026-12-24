@@ -61,7 +61,7 @@ export function CabinetScreen({
             consentVersion={consentVersion}
             consentText={consentText}
           />
-          <AccountDeletion githubLogin={loaded.profile.github_login} />
+          <AccountDeletion kind="DEVELOPER" login={loaded.profile.github_login} />
         </>
       )}
     </CabinetPage>

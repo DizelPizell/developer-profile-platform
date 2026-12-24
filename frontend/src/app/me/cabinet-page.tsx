@@ -9,6 +9,7 @@ import { PixelAvatar } from "@/components/pixel-avatar";
 import { RequestErrorAlert } from "@/components/request-error";
 import { Button } from "@/components/ui/button";
 import { ApiError, getProfile, logout, mediaUrl, type OwnProfileResponse } from "@/lib/api";
+import { cn } from "@/lib/utils";
 
 /**
  * What the header shows (GitHub data from the own profile), plus the slug, the
@@ -18,6 +19,9 @@ export type Account = Pick<
   OwnProfileResponse,
   "avatar_url" | "github_login" | "slug" | "status" | "distribution"
 >;
+
+/** A recruiter in the header: only the login, there is no avatar (ADR-0036). */
+type RecruiterAccount = { yandex_login: string };
 
 /**
  * Loads the header's account for screens that do not load the profile
@@ -48,15 +52,23 @@ export function useAccount(): Account | null {
 export function CabinetPage({
   account,
   tab,
+  wide = false,
   children,
 }: {
-  account: Account | null;
+  account: Account | RecruiterAccount | null;
   /** The active tab; the project form has no tabs (mockup project-form.png). */
   tab?: CabinetTab;
+  /** The recruiter's screen: as wide as the catalog, for the same cards. */
+  wide?: boolean;
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto flex min-h-screen w-full max-w-4xl flex-col gap-6 p-6">
+    <div
+      className={cn(
+        "mx-auto flex min-h-screen w-full flex-col gap-6 p-6",
+        wide ? "max-w-5xl" : "max-w-4xl",
+      )}
+    >
       <CabinetHeader account={account} />
       {tab && <CabinetTabs active={tab} />}
       <main className="flex flex-col gap-6">{children}</main>
@@ -117,18 +129,25 @@ export function useLogout() {
   return { pending, error, logout: handleLogout };
 }
 
-function CabinetHeader({ account }: { account: Account | null }) {
+function CabinetHeader({ account }: { account: Account | RecruiterAccount | null }) {
   const { pending, error: logoutError, logout: handleLogout } = useLogout();
 
   // Our copy of the GitHub avatar on /media (ADR-0032); anything else is not loaded.
-  const avatarUrl = account?.avatar_url ? mediaUrl(account.avatar_url) : null;
+  const developer = account && !("yandex_login" in account) ? account : null;
+  const avatarUrl = developer?.avatar_url ? mediaUrl(developer.avatar_url) : null;
 
   return (
     <header className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <BrandMark />
         <div className="flex items-center gap-4">
-          {account && (
+          {account && "yandex_login" in account && (
+            <div className="flex flex-col">
+              <span className="text-lg break-all">{account.yandex_login}</span>
+              <span className="text-sm text-text-muted">Источник: Яндекс ID</span>
+            </div>
+          )}
+          {developer && (
             <>
               {avatarUrl ? (
                 // A plain img, as for screenshots.
@@ -143,7 +162,7 @@ function CabinetHeader({ account }: { account: Account | null }) {
                 <PixelAvatar className="size-12" />
               )}
               <div className="flex flex-col">
-                <span className="text-lg break-all">@{account.github_login}</span>
+                <span className="text-lg break-all">@{developer.github_login}</span>
                 <span className="text-sm text-text-muted">Источник: GitHub</span>
               </div>
             </>
