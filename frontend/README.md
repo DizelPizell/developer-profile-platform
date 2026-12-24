@@ -36,7 +36,7 @@ npm run build && npm run start
 
 1. `.env` бэкенда: `APP_ENV=development`, `FRONTEND_URL=http://localhost:3000`, `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` OAuth-приложения, `GITHUB_CALLBACK_URL` как выше. Запустить PostgreSQL и бэкенд на порту 8000.
 2. Здесь: `.env.local` из `.env.example`, затем `npm run dev`. Открыть `http://localhost:3000` с тем же хостом в браузере (`localhost`, не `127.0.0.1`, иначе проверка Origin отклоняет запросы).
-3. `/` → `/me` → `/login` (сессии нет). Кнопка ведёт на `http://localhost:8000/api/v1/auth/github/login`.
+3. `/` → `/me` → `/login` (сессии нет). «Войти через GitHub» ведёт на `http://localhost:8000/api/v1/auth/github/login`, «Войти через Яндекс ID» — на `…/auth/yandex/login`.
 4. Войти на GitHub → снова на `/me` с `@your-login`.
 5. Снова открыть `/login` → перенаправляет на `/me`.
 6. «Выйти» → `/login`; повторное открытие `/me` перенаправляет на `/login`.
@@ -156,7 +156,7 @@ npm run build && npm run start
 
 Бэкенд запущен, есть опубликованный профиль со slug `<slug>`. Для шагов 1–8 использовать приватное окно (без сессии).
 
-1. `http://localhost:3000/u/<slug>` → имя, `@login`, «Класс» с заголовком, локация, если задана, «О себе» с «От автора», если заполнено, аватар и логин с «Источник: GitHub», «Войти через GitHub» сверху.
+1. `http://localhost:3000/u/<slug>` → имя, `@login`, «Класс» с заголовком, локация, если задана, «О себе» с «От автора», если заполнено, аватар и логин с «Источник: GitHub», «Войти» сверху.
 2. Без JavaScript (DevTools → Settings → Disable JavaScript или `curl -s http://localhost:3000/u/<slug>`) имя и заголовок есть в HTML.
 3. Заголовок вкладки — «<name> — <headline>».
 4. «GitHub» открывает `https://github.com/<login>` в новой вкладке.
