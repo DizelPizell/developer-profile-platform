@@ -21,15 +21,32 @@ from app.database import Base
 
 
 class User(Base):
+    """A developer signs in with GitHub, a recruiter with Yandex ID; the kind never
+    changes and accounts are not linked (ADR-0036)."""
+
     __tablename__ = "users"
+    __table_args__ = (
+        CheckConstraint(
+            "(kind = 'DEVELOPER' AND num_nonnulls(github_user_id, github_login) = 2 "
+            "AND num_nonnulls(yandex_user_id, yandex_login) = 0) "
+            "OR (kind = 'RECRUITER' AND num_nonnulls(github_user_id, github_login) = 0 "
+            "AND num_nonnulls(yandex_user_id, yandex_login) = 2)",
+            name="ck_users_kind",
+        ),
+        UniqueConstraint("yandex_user_id", name="uq_users_yandex_user_id"),
+    )
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True),
         primary_key=True,
         server_default=text("gen_random_uuid()"),
     )
-    github_user_id: Mapped[int] = mapped_column(BigInteger, unique=True, nullable=False)
-    github_login: Mapped[str] = mapped_column(String(255), nullable=False)
+    kind: Mapped[str] = mapped_column(String(20), server_default="DEVELOPER", nullable=False)
+    github_user_id: Mapped[int | None] = mapped_column(BigInteger, unique=True, nullable=True)
+    github_login: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    # A string of digits, as Yandex gives it.
+    yandex_user_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    yandex_login: Mapped[str | None] = mapped_column(String(255), nullable=True)
     email: Mapped[str | None] = mapped_column(String(255), nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False

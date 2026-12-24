@@ -14,7 +14,7 @@ from app.consent.public import (
     shown,
 )
 from app.consent.schemas import DistributionGrant, OwnDistribution, PublicDistribution
-from app.dependencies import get_current_user, get_db, require_terms
+from app.dependencies import get_current_user, get_db, require_developer, require_terms
 from app.errors import AppError
 from app.github import service as github_service
 from app.media import storage
@@ -46,10 +46,16 @@ from app.projects.schemas import (
 )
 from app.rate_limit import limit_contacts
 
-router = APIRouter(prefix="/profile", tags=["profile"], dependencies=[Depends(require_terms)])
+router = APIRouter(
+    prefix="/profile",
+    tags=["profile"],
+    dependencies=[Depends(require_developer), Depends(require_terms)],
+)
 # The withdrawal of the consent works at any moment, without the current terms,
 # like sign-out and account deletion (152-ФЗ, ст. 10.1; ADR-0030, п. 9).
-withdrawal_router = APIRouter(prefix="/profile", tags=["profile"])
+withdrawal_router = APIRouter(
+    prefix="/profile", tags=["profile"], dependencies=[Depends(require_developer)]
+)
 public_router = APIRouter(prefix="/public/profiles", tags=["public"])
 
 # Shown publicly only on request, through GET /public/profiles/{slug}/contacts (ADR-020).

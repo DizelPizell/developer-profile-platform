@@ -18,7 +18,7 @@ from app.analytics.schemas import (
     ProjectDay,
 )
 from app.clock import utcnow
-from app.dependencies import get_current_user, get_db
+from app.dependencies import get_db, require_developer
 from app.models.identity import User
 from app.profile import service as profile_service
 from app.projects import service as projects_service
@@ -66,7 +66,7 @@ def _project_counts(counts: Counter[str]) -> ProjectCounts:
 def get_profile_analytics(
     days: Days = 30,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_developer),
 ) -> ProfileAnalyticsResponse:
     """The owner's counters for the last `days` UTC days, today included: totals and
     every own project (ADR-0029). Sums of events, not visitors."""
@@ -98,7 +98,7 @@ def get_project_analytics(
     project_id: str,
     days: Days = 30,
     db: Session = Depends(get_db),
-    user: User = Depends(get_current_user),
+    user: User = Depends(require_developer),
 ) -> ProjectAnalyticsResponse:
     """One own project's counters by UTC day for the last `days` days; another
     user's project is the same 404 as in GET /projects/{id}."""

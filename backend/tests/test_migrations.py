@@ -281,3 +281,64 @@ def test_sync_tables_keep_existing_links(db_engine, monkeypatch):
         with admin.connect() as conn:
             conn.execute(text(f'DROP DATABASE IF EXISTS "{temp_name}" WITH (FORCE)'))
         admin.dispose()
+
+
+def test_recruiter_migration_keeps_developers_and_drops_recruiters_back(db_engine, monkeypatch):
+    """ADR-0036: existing users become developers; the downgrade removes recruiters."""
+    base_url = make_url(os.environ["DATABASE_URL"])
+    temp_name = f"{base_url.database}_migrations_{uuid.uuid4().hex[:8]}"
+    temp_url = base_url.set(database=temp_name).render_as_string(hide_password=False)
+
+    admin = create_engine(base_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{temp_name}"'))
+    try:
+        monkeypatch.setattr(settings, "database_url", temp_url)
+        cfg = Config(str(_ALEMBIC_INI))
+        alembic_command.upgrade(cfg, "b4d2f7a91c38")
+        engine = create_engine(temp_url)
+        event = "INSERT INTO consent_events ({0}, kind, created_at) VALUES ({1}, {2}, now())"
+        try:
+            with engine.begin() as conn:
+                conn.execute(
+                    text("INSERT INTO users (github_user_id, github_login) VALUES (7001, 'ann')")
+                )
+                conn.execute(
+                    text(
+                        event.format(
+                            "github_user_id, github_login", "7001, 'ann'", "'ACCOUNT_DELETED'"
+                        )
+                    )
+                )
+
+            alembic_command.upgrade(cfg, "c9e4a6b2d817")
+            with engine.begin() as conn:
+                assert conn.execute(text("SELECT kind, github_login FROM users")).all() == [
+                    ("DEVELOPER", "ann")
+                ]
+                conn.execute(
+                    text(
+                        "INSERT INTO users (kind, yandex_user_id, yandex_login) "
+                        "VALUES ('RECRUITER', '1', 'hr')"
+                    )
+                )
+                conn.execute(
+                    text(
+                        event.format(
+                            "yandex_user_id, yandex_login", "'1', 'hr'", "'ACCOUNT_DELETED'"
+                        )
+                    )
+                )
+
+            alembic_command.downgrade(cfg, "b4d2f7a91c38")
+            with engine.connect() as conn:
+                for table in ("users", "consent_events"):
+                    assert conn.execute(text(f"SELECT github_login FROM {table}")).all() == [
+                        ("ann",)
+                    ]
+        finally:
+            engine.dispose()
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE IF EXISTS "{temp_name}" WITH (FORCE)'))
+        admin.dispose()

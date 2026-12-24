@@ -43,6 +43,9 @@ jobs:
       GITHUB_CLIENT_ID: ci-test-client-id
       GITHUB_CLIENT_SECRET: ci-test-client-secret
       GITHUB_CALLBACK_URL: http://localhost:8000/api/v1/auth/github/callback
+      YANDEX_CLIENT_ID: ci-test-client-id
+      YANDEX_CLIENT_SECRET: ci-test-client-secret
+      YANDEX_CALLBACK_URL: http://localhost:8000/api/v1/auth/yandex/callback
       FRONTEND_URL: http://localhost:3000
 
     defaults:

@@ -27,6 +27,12 @@ os.environ.setdefault(
     "GITHUB_CALLBACK_URL",
     "http://localhost:8000/api/v1/auth/github/callback",
 )
+os.environ.setdefault("YANDEX_CLIENT_ID", "test_yandex_id")
+os.environ.setdefault("YANDEX_CLIENT_SECRET", "test_yandex_secret")
+os.environ.setdefault(
+    "YANDEX_CALLBACK_URL",
+    "http://localhost:8000/api/v1/auth/yandex/callback",
+)
 os.environ.setdefault("FRONTEND_URL", "http://localhost:3000")
 
 from app.consent.service import CATEGORIES, DISTRIBUTION_VERSION, TERMS_VERSION  # noqa: E402
@@ -288,6 +294,45 @@ def login(client: TestClient, *, accept_terms: bool = True) -> str:
 def auth_client(make_auth_client) -> TestClient:
     """TestClient with the default GitHub mock (user id=10001, login='testuser')."""
     return make_auth_client()
+
+
+def make_yandex_transport(
+    *,
+    yandex_user_id: object = "1000034426",
+    yandex_login: object = "hr.anna",
+    token_response: GitHubResponder | None = None,
+    user_response: GitHubResponder | None = None,
+) -> _MockTransport:
+    """Yandex ID's token and user info endpoints (ADR-0036)."""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == "https://oauth.yandex.ru/token":
+            if token_response is not None:
+                return token_response(request)
+            return httpx.Response(200, json={"access_token": "ya_test_token"})
+        if str(request.url) == "https://login.yandex.ru/info?format=json":
+            if user_response is not None:
+                return user_response(request)
+            return httpx.Response(200, json={"id": yandex_user_id, "login": yandex_login})
+        return httpx.Response(404, json={})
+
+    return _MockTransport(handler)
+
+
+@pytest.fixture
+def make_recruiter_client(make_auth_client) -> Callable[..., TestClient]:
+    """make_auth_client with Yandex ID mocked too; the last transport is used by
+    every client of the test, as there."""
+    from app.identity.yandex_client import YandexOAuthClient, get_yandex_client
+    from app.main import app
+
+    def make(transport: _MockTransport | None = None) -> TestClient:
+        client = make_auth_client()
+        yandex = YandexOAuthClient(httpx.Client(transport=transport or make_yandex_transport()))
+        app.dependency_overrides[get_yandex_client] = lambda: yandex
+        return client
+
+    return make
 
 
 @pytest.fixture(autouse=True)

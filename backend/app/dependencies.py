@@ -31,6 +31,22 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     return user
 
 
+def _require_kind(user: User, kind: str) -> User:
+    if user.kind != kind:
+        raise AppError("ACCOUNT_KIND_NOT_ALLOWED", "Not available to this kind of account", 403)
+    return user
+
+
+def require_developer(user: User = Depends(get_current_user)) -> User:
+    """403 for a recruiter, reads included (ADR-0036, п. 11). Before require_terms
+    on a router: another kind is refused whatever it has accepted."""
+    return _require_kind(user, "DEVELOPER")
+
+
+def require_recruiter(user: User = Depends(get_current_user)) -> User:
+    return _require_kind(user, "RECRUITER")
+
+
 def require_terms(
     request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)
 ) -> None:

@@ -4,8 +4,11 @@ from typing import Literal
 from pydantic import Field, HttpUrl, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-# The OAuth callback route: /api/v1 + the auth router's /auth/github/callback.
-PRODUCTION_CALLBACK_PATH = "/api/v1/auth/github/callback"
+# The OAuth callback routes: /api/v1 + the auth router's paths.
+PRODUCTION_CALLBACK_PATHS = {
+    "github_callback_url": "/api/v1/auth/github/callback",
+    "yandex_callback_url": "/api/v1/auth/yandex/callback",
+}
 
 
 class Settings(BaseSettings):
@@ -26,6 +29,10 @@ class Settings(BaseSettings):
     github_client_id: str = Field(min_length=1)
     github_client_secret: SecretStr = Field(min_length=1)
     github_callback_url: HttpUrl
+    # Yandex ID, the sign-in of recruiters (ADR-0036).
+    yandex_client_id: str = Field(min_length=1)
+    yandex_client_secret: SecretStr = Field(min_length=1)
+    yandex_callback_url: HttpUrl
     frontend_url: HttpUrl
     session_ttl_days: int = Field(default=14, ge=1)
     session_cookie_name: str = "session"
@@ -82,19 +89,21 @@ class Settings(BaseSettings):
         if self.worker_heartbeat_url is None:
             # ADR-0027: without it a dead worker goes unnoticed.
             raise ValueError("WORKER_HEARTBEAT_URL is required in production")
-        front, callback = self.frontend_url, self.github_callback_url
+        front = self.frontend_url
         if front.scheme != "https":
             raise ValueError("FRONTEND_URL must use https in production")
-        same_origin = (callback.scheme, callback.host, callback.port) == (
-            front.scheme,
-            front.host,
-            front.port,
-        )
-        if not same_origin or callback.path != PRODUCTION_CALLBACK_PATH:
-            raise ValueError(
-                "GITHUB_CALLBACK_URL must be the origin of FRONTEND_URL followed by "
-                f"{PRODUCTION_CALLBACK_PATH} in production"
+        for name, path in PRODUCTION_CALLBACK_PATHS.items():
+            callback = getattr(self, name)
+            same_origin = (callback.scheme, callback.host, callback.port) == (
+                front.scheme,
+                front.host,
+                front.port,
             )
+            if not same_origin or callback.path != path:
+                raise ValueError(
+                    f"{name.upper()} must be the origin of FRONTEND_URL followed by "
+                    f"{path} in production"
+                )
         return self
 
     @property

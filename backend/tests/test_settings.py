@@ -9,6 +9,9 @@ _VALID = {
     "github_client_id": "id",
     "github_client_secret": "secret",
     "github_callback_url": "http://localhost:8000/api/v1/auth/github/callback",
+    "yandex_client_id": "id",
+    "yandex_client_secret": "secret",
+    "yandex_callback_url": "http://localhost:8000/api/v1/auth/yandex/callback",
     "frontend_url": "http://localhost:3000",
 }
 
@@ -34,13 +37,16 @@ def test_app_env_rejects_unknown_value():
         _settings(app_env="staging")
 
 
-@pytest.mark.parametrize("field", ["github_client_id", "github_client_secret"])
-def test_empty_github_credentials_rejected(field):
+@pytest.mark.parametrize(
+    "field",
+    ["github_client_id", "github_client_secret", "yandex_client_id", "yandex_client_secret"],
+)
+def test_empty_oauth_credentials_rejected(field):
     with pytest.raises(ValidationError):
         _settings(**{field: ""})
 
 
-@pytest.mark.parametrize("field", ["github_callback_url", "frontend_url"])
+@pytest.mark.parametrize("field", ["github_callback_url", "yandex_callback_url", "frontend_url"])
 def test_invalid_url_rejected(field):
     with pytest.raises(ValidationError):
         _settings(**{field: "not-a-url"})
@@ -154,6 +160,7 @@ _PRODUCTION = {
     "app_env": "production",
     "frontend_url": "https://example.com",
     "github_callback_url": "https://example.com/api/v1/auth/github/callback",
+    "yandex_callback_url": "https://example.com/api/v1/auth/yandex/callback",
     "worker_heartbeat_url": "https://hc.example/ping-id",
 }
 
@@ -173,6 +180,8 @@ def test_production_accepts_one_https_origin():
         {"github_callback_url": "https://api.example.com/api/v1/auth/github/callback"},
         {"github_callback_url": "https://example.com:8443/api/v1/auth/github/callback"},
         {"github_callback_url": "https://example.com/auth/github/callback"},
+        {"yandex_callback_url": "https://api.example.com/api/v1/auth/yandex/callback"},
+        {"yandex_callback_url": "https://example.com/api/v1/auth/github/callback"},
     ],
 )
 def test_production_rejects_another_origin_or_path(overrides):

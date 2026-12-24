@@ -82,11 +82,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Placeholders: the backend requires them, the tests never reach GitHub.
+      # Placeholders: the backend requires them, the tests never reach GitHub or Yandex.
       - name: Use the example environment
         run: |
           cp .env.example .env
-          sed -i 's/^GITHUB_CLIENT_ID=$/GITHUB_CLIENT_ID=e2e-client-id/; s/^GITHUB_CLIENT_SECRET=$/GITHUB_CLIENT_SECRET=e2e-client-secret/' .env
+          sed -i 's/^\(GITHUB\|YANDEX\)_CLIENT_\(ID\|SECRET\)=$/&e2e-placeholder/' .env
 
       - name: Start the backend
         run: |

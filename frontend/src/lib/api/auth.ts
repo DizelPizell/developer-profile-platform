@@ -4,7 +4,10 @@ import { browserApiUrl } from "./config";
 /** GET /auth/me (API_CONTRACT.md). */
 export type MeResponse = {
   id: string;
-  github_login: string;
+  /** A developer has github_login, a recruiter has yandex_login (ADR-0036). */
+  kind: "DEVELOPER" | "RECRUITER";
+  github_login: string | null;
+  yandex_login: string | null;
   email: string | null;
   profile_slug: string | null;
   /** The current version of the terms of use is accepted (ADR-0030). */

@@ -7,6 +7,8 @@
 ```http
 GET  /auth/github/login
 GET  /auth/github/callback
+GET  /auth/yandex/login
+GET  /auth/yandex/callback
 POST /auth/logout
 GET  /auth/me
 POST /auth/me/terms
@@ -17,9 +19,11 @@ DELETE /auth/me
 |---|---|---|
 | `GET /auth/github/login` | 302 на GitHub, ставит cookie `oauth_state` | 500 `INTERNAL_ERROR` |
 | `GET /auth/github/callback` | 302 на фронтенд, ставит cookie сессии | 302 на `{FRONTEND_URL}/login?error=<CODE>`, без JSON-тела (см. ниже) |
+| `GET /auth/yandex/login` | 302 на Яндекс ID — вход рекрутера (ADR-0036); cookie `oauth_state` с путём `/api/v1/auth/yandex` | 500 `INTERNAL_ERROR` |
+| `GET /auth/yandex/callback` | 302 на `{FRONTEND_URL}/recruiter`, ставит cookie сессии | как у callback GitHub |
 | `POST /auth/logout` | 204, удаляет сессию и очищает cookie | 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 | `GET /auth/me` | 200 `MeResponse` | 401 `UNAUTHORIZED`; 500 `INTERNAL_ERROR` |
-| `POST /auth/me/terms` | 204, принимает пользовательское соглашение из `{"version": "1"}`; повтор с уже принятой версией ничего не записывает (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
+| `POST /auth/me/terms` | 204, принимает пользовательское соглашение из `{"version": "2"}`; повтор с уже принятой версией ничего не записывает (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 409 `CONSENT_VERSION_OUTDATED`; 422 `VALIDATION_ERROR`; 500 `INTERNAL_ERROR` |
 | `DELETE /auth/me` | 204, удаляет аккаунт и всё, чем он владеет (общие репозитории GitHub остаются), и очищает cookie (ADR-0028); события согласия остаются, к ним добавляется `ACCOUNT_DELETED` (ADR-0030) | 401 `UNAUTHORIZED`; 403 `CSRF_ORIGIN_INVALID`; 500 `INTERNAL_ERROR` |
 
 Сессия — HttpOnly cookie, которую ставит callback (ADR-012). Её имя берётся из `SESSION_COOKIE_NAME`: `developer_session` в `.env.example`, `session`, когда переменная не задана. OpenAPI описывает её как схему безопасности `cookieAuth`. Login, callback, logout, `GET /public/profiles`, `GET /public/profiles/{slug}`, `GET /public/profiles/{slug}/projects/{id}` и `GET /public/profiles/{slug}/contacts` не требуют сессии (logout очищает её, если она есть); все остальные реализованные ручки требуют её и без неё отвечают 401 `UNAUTHORIZED`.
@@ -30,27 +34,34 @@ Callback удаляет cookie `oauth_state` в каждом ответе, вк�
 
 | Код | Причина |
 |---|---|
-| `ACCESS_DENIED` | GitHub вернул `error` (пользователь отказался) |
+| `ACCESS_DENIED` | GitHub или Яндекс вернул `error` (пользователь отказался) |
 | `INVALID_STATE` | `state` нет или он не равен cookie `oauth_state` |
 | `MISSING_CODE` | В callback нет `code` |
-| `OAUTH_CODE_INVALID` | GitHub отклонил код (истёк или уже использован) |
+| `OAUTH_CODE_INVALID` | GitHub или Яндекс отклонил код (истёк или уже использован) |
 | `GITHUB_UNAVAILABLE` | GitHub не ответил вовремя, вернул статус ошибки или неожиданный ответ |
-| `RATE_LIMITED` | Больше 20 запросов login и callback в минуту с одного IP (ADR-024), проверяется до `state` |
+| `YANDEX_UNAVAILABLE` | То же для Яндекса, включая отказ принять `client_id` или секрет приложения |
+| `RATE_LIMITED` | Больше 20 запросов login и callback GitHub и Яндекса вместе в минуту с одного IP (ADR-024), проверяется до `state` |
 | `INTERNAL_ERROR` | Любой другой сбой |
 
-Ничего из запроса или из GitHub не копируется в адрес перенаправления. Cookie сессии не ставится. Ответ несёт `X-Request-ID`. Это единственная ручка, ошибки которой не JSON.
+Ничего из запроса, из GitHub или из Яндекса не копируется в адрес перенаправления. Cookie сессии не ставится. Ответ несёт `X-Request-ID`. Два callback — единственные ручки, ошибки которых не JSON.
 
 `MeResponse`:
 
 ```json
 {
   "id": "uuid",
-  "github_login": "string",
+  "kind": "DEVELOPER | RECRUITER",
+  "github_login": "string | null",
+  "yandex_login": "string | null",
   "email": "string | null",
   "profile_slug": "string | null",
   "terms_accepted": false
 }
 ```
+
+`kind` задаёт способ входа и никогда не меняется (ADR-0036): у `DEVELOPER` заполнен `github_login`, у `RECRUITER` — `yandex_login`; второй логин — `null`. У рекрутера `email` и `profile_slug` всегда `null`.
+
+Ручки разработчика — `/profile*` (вместе с `POST /profile/unpublish`), `/projects*`, `/integrations/github/*`, `GET /analytics/*` — отвечают рекрутеру 403 `ACCOUNT_KIND_NOT_ALLOWED`, чтение тоже; проверка идёт до соглашения и до разбора тела. `/auth/*` и публичные ручки доступны обоим.
 
 `terms_accepted` истинно, когда принята текущая версия пользовательского соглашения (ADR-0030). До этого каждый `POST`, `PATCH` и `DELETE` под `/profile`, `/projects` и `/integrations/github` отвечает 403 `TERMS_NOT_ACCEPTED`; чтение, `POST /auth/logout`, `DELETE /auth/me` и `POST /profile/unpublish` работают без соглашения: согласие на распространение отзывается в любой момент, без принятия новой версии (152-ФЗ, ст. 10.1). Новая версия соглашения снова делает его ложным.
 
@@ -568,6 +579,7 @@ GET  /analytics/projects/{id}     (step 7.2, done)
 - 404 / 405 и другие HTTP-ошибки: `code` — имя HTTP-статуса (`NOT_FOUND`, `METHOD_NOT_ALLOWED`).
 - 403 `CSRF_ORIGIN_INVALID`: нет `Origin` или он чужой у изменяющего запроса. У ответа есть `Vary: Origin` и `X-Request-ID`, но нет `Access-Control-Allow-Origin`.
 - 422 `PROFILE_INCOMPLETE`: `details.missing_fields` перечисляет пустые поля, обязательные для публикации.
+- 403 `ACCOUNT_KIND_NOT_ALLOWED`: ручка не для этого вида аккаунта (ADR-0036).
 - 403 `TERMS_NOT_ACCEPTED`: изменение в кабинете до принятия текущего пользовательского соглашения (ADR-0030).
 - 409 `CONSENT_VERSION_OUTDATED`: версия соглашения или текста согласия — не текущая; клиент показывает новый текст.
 - 422 `CONSENT_CATEGORIES_REQUIRED`: в согласии нет обязательных категорий; `details.missing_categories`.
