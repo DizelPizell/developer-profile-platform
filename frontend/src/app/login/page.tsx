@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function LoginPage() {
   // useSearchParams needs a Suspense boundary for the page to be prerendered.
-  // The fallback is the screen with a disabled button and no error block.
+  // The fallback is the screen with disabled buttons and no error block.
   return (
     <Suspense fallback={<LoginLayout errorMessage={null} />}>
       <LoginScreen />

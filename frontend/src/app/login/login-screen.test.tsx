@@ -16,6 +16,7 @@ vi.mock("next/navigation", () => ({
 
 const fetchMock = vi.fn<typeof fetch>();
 const LOGIN_URL = "http://api.test/api/v1/auth/github/login";
+const YANDEX_URL = "http://api.test/api/v1/auth/yandex/login";
 
 function unauthorized() {
   return Response.json(
@@ -44,31 +45,38 @@ async function renderSignedOut(query = "") {
   return screen.findByRole("link", { name: "Войти через GitHub" });
 }
 
-describe("sign-in button", () => {
-  test("is disabled while the session is being checked", () => {
+const yandexLink = () => screen.getByRole("link", { name: "Войти через Яндекс ID" });
+
+describe("sign-in buttons", () => {
+  test("are disabled while the session is being checked", () => {
     fetchMock.mockReturnValue(new Promise(() => {}));
     render(<LoginScreen />);
 
-    const button = screen.getByRole("button", { name: "Войти через GitHub" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(screen.queryByRole("link", { name: "Войти через GitHub" })).toBeNull();
+    for (const name of ["Войти через GitHub", "Войти через Яндекс ID"]) {
+      expect((screen.getByRole("button", { name }) as HTMLButtonElement).disabled).toBe(true);
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
   });
 
-  test("without a session links to the API sign-in endpoint", async () => {
+  test("without a session link to the API sign-in endpoints, each under its kind", async () => {
     const link = await renderSignedOut();
 
     expect(link.getAttribute("href")).toBe(LOGIN_URL);
+    expect(yandexLink().getAttribute("href")).toBe(YANDEX_URL);
+    expect(screen.getByRole("region", { name: "Я разработчик" }).contains(link)).toBe(true);
+    expect(screen.getByRole("region", { name: "Я рекрутер" }).contains(yandexLink())).toBe(true);
     expect(fetchMock.mock.calls[0][0]).toBe("http://api.test/api/v1/auth/me");
     expect(navigation.replace).not.toHaveBeenCalled();
   });
 
-  test("with a session redirects to /me", async () => {
-    fetchMock.mockResolvedValue(
-      Response.json({ id: "1", github_login: "ann", email: null, profile_slug: "ann" }),
-    );
+  test.each([
+    ["DEVELOPER", "/me"],
+    ["RECRUITER", "/recruiter"],
+  ])("with a session of a %s redirects to %s", async (kind, home) => {
+    fetchMock.mockResolvedValue(Response.json({ id: "1", kind }));
     render(<LoginScreen />);
 
-    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith("/me"));
+    await waitFor(() => expect(navigation.replace).toHaveBeenCalledWith(home));
   });
 
   test("an unreachable API keeps the button active and says so", async () => {
@@ -81,14 +89,17 @@ describe("sign-in button", () => {
   });
 });
 
-test("the note names the public data that is read (DESIGN.md)", async () => {
+test("each way names the data that is read (DESIGN.md)", async () => {
   await renderSignedOut();
-  const note = screen.getByText(/^Мы читаем только публичные данные GitHub/);
-  expect(note.textContent).toBe(
-    "Мы читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и " +
-      "публичные репозитории, которые вы привяжете к проектам. Доступа к приватным " +
-      "репозиториям нет. Подробнее — в политике данных и пользовательском соглашении.",
+  const developer = screen.getByRole("region", { name: "Я разработчик" });
+  expect(developer.textContent).toContain(
+    "Читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и " +
+      "репозитории, которые вы привяжете к проектам. Доступа к приватным репозиториям нет.",
   );
+  expect(screen.getByRole("region", { name: "Я рекрутер" }).textContent).toContain(
+    "Читаем только идентификатор и логин Яндекса.",
+  );
+  const note = screen.getByText(/^Подробнее — в/);
   expect(within(note).getByRole("link", { name: "политике данных" }).getAttribute("href")).toBe(
     "/privacy",
   );
@@ -102,18 +113,20 @@ describe("?error=", () => {
   });
 
   test.each([
-    ["ACCESS_DENIED", "Вход отменён на стороне GitHub. Попробуйте ещё раз."],
+    ["ACCESS_DENIED", "Вход отменён. Попробуйте ещё раз."],
     ["INVALID_STATE", "Сеанс входа устарел или был прерван. Начните вход заново."],
-    ["MISSING_CODE", "GitHub не вернул код входа. Начните вход заново."],
+    ["MISSING_CODE", "Код входа не получен. Начните вход заново."],
     ["OAUTH_CODE_INVALID", "Код входа истёк или уже использован. Начните вход заново."],
     ["GITHUB_UNAVAILABLE", "GitHub сейчас недоступен. Попробуйте позже."],
+    ["YANDEX_UNAVAILABLE", "Яндекс ID сейчас недоступен. Попробуйте позже."],
     ["RATE_LIMITED", "Слишком много попыток входа. Подождите минуту и попробуйте снова."],
     ["INTERNAL_ERROR", "Что-то пошло не так на нашей стороне. Попробуйте позже."],
-  ])("%s shows its text and keeps the button active", async (code, text) => {
+  ])("%s shows its text and keeps the buttons active", async (code, text) => {
     const link = await renderSignedOut(`error=${code}`);
 
     expect(screen.getByRole("alert").textContent).toBe(text);
     expect(link.getAttribute("href")).toBe(LOGIN_URL);
+    expect(yandexLink().getAttribute("href")).toBe(YANDEX_URL);
   });
 
   test.each(["SOMETHING_ELSE", "<b>injected</b>", "toString", ""])(
