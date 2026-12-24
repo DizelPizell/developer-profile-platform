@@ -11,6 +11,7 @@ import { DistributionTerms } from "./distribution-terms";
 import { ProfileContacts } from "./profile-contacts";
 import { CardGitHub, CHIP, RowGitHub } from "./project-github";
 import { AuthorMark, PublicHeader } from "./public-parts";
+import { SaveCandidate } from "./save-candidate";
 
 /** Technology chips on a featured card (DESIGN.md). */
 const FEATURED_TECHNOLOGIES = 3;
@@ -22,6 +23,9 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
   const avatarUrl = profile.avatar_url ? mediaUrl(profile.avatar_url) : null;
   const hasProjects = profile.featured.length > 0 || profile.other.length > 0;
   const hasContacts = profile.contacts.length > 0;
+  const { restrictions } = profile.distribution;
+  // A profile that forbids processing cannot be saved (ADR-0037): nothing is asked.
+  const saveable = !(restrictions.mode === "SET" && restrictions.no_processing);
 
   return (
     <div className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-8 p-6">
@@ -84,6 +88,7 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
                 </Button>
               )}
             </div>
+            {saveable && <SaveCandidate slug={profile.slug} />}
           </div>
         </section>
 
@@ -119,7 +124,7 @@ export function ProfileView({ profile }: { profile: PublicProfile }) {
           </div>
         )}
 
-        <DistributionTerms restrictions={profile.distribution.restrictions} />
+        <DistributionTerms restrictions={restrictions} />
       </main>
     </div>
   );

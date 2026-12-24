@@ -73,6 +73,28 @@ const sentEvents = () =>
     .filter(([url]) => String(url).endsWith("/analytics/events"))
     .map(([, init]) => JSON.parse(init?.body as string));
 
+describe("«Сохранить»", () => {
+  const asked = () =>
+    fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/saved-candidates/ann")).length;
+
+  test("the page asks once whether the profile is saved", () => {
+    renderView({});
+    expect(asked()).toBe(1);
+  });
+
+  test.each([
+    [true, 0],
+    [false, 1],
+  ])("no_processing %s: %i requests", (no_processing, count) => {
+    renderView({
+      distribution: {
+        restrictions: { mode: "SET", no_transfer: true, no_processing, conditions: null },
+      },
+    });
+    expect(asked()).toBe(count);
+  });
+});
+
 describe("analytics", () => {
   test("the page sends PROFILE_VIEW; GitHub links send clicks with the card's project", () => {
     renderView({
