@@ -530,6 +530,11 @@ export async function getCatalog(
     }
     throw error;
   }
+  return readCatalogPage(body);
+}
+
+/** A page of cards, also of the saved candidates; a wrong shape is an ApiError. */
+export function readCatalogPage(body: unknown): CatalogPage {
   const items = isRecord(body) ? toList(body.items, toCatalogCard) : null;
   const next = isRecord(body) ? body.next_page : undefined;
   if (!items || (next !== null && (typeof next !== "number" || !Number.isInteger(next)))) {
@@ -538,7 +543,7 @@ export async function getCatalog(
   return { items, next_page: next };
 }
 
-function invalidResponse(message: string): ApiError {
+export function invalidResponse(message: string): ApiError {
   return new ApiError({ status: 200, code: "INVALID_RESPONSE", message, details: {}, requestId: null });
 }
 
