@@ -22,6 +22,7 @@ ws.addEventListener("message", (e) => { const m = JSON.parse(e.data); pending.ge
 const send = (method, params = {}) => new Promise((r) => { pending.set(++id, r); ws.send(JSON.stringify({ id, method, params })); });
 
 await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 900, deviceScaleFactor: 2, mobile: false });
+await send("Emulation.setScrollbarsHidden", { hidden: true });
 await send("Page.navigate", { url: pathToFileURL(`${here}${name}.html`).href });
 await wait(1500);
 await send("Runtime.evaluate", { expression: "document.fonts.ready", awaitPromise: true });

@@ -1064,6 +1064,10 @@ v2.1 step A.2: saved candidates in the backend — saved_candidates (migration d
 
 
 
+v2.1 step A.3: the mockup recruiter.png (the login with two equal labelled options, «Я разработчик» with GitHub and «Я рекрутер» with Yandex ID, neutral error texts; the terms screen naming the account kind at the first sign-in, so a wrong account is deleted there; /recruiter with the catalog's cards and «Убрать», hidden profiles gone without a trace, empty states and errors, the account deletion; «Сохранить» on the profile shown only after a 200, with its states; «Войти» in the public header; 375 px), drawn as HTML in docs/frontend/mockups/src; the screens in DESIGN.md and step A.4 in FRONTEND_PLAN.md; documents only, no code (ADR-0036, ADR-0037)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1076,7 +1080,7 @@ Current next goal:
 
 
 
-v2.1 step A.3: the mockups of the recruiter's screens (docs/release/v2.1/scope/scope-v2.1.md), then A.4–A.5.
+v2.1 step A.4: the recruiter's screens in the frontend (docs/release/v2.1/scope/scope-v2.1.md, FRONTEND_PLAN.md), then A.5.
 
 Do not start a step before the previous one is merged.
 
