@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { acceptTerms, deleteAccount, getMe, githubLoginUrl, logout } from "./auth";
+import { acceptTerms, deleteAccount, getMe, githubLoginUrl, logout, yandexLoginUrl } from "./auth";
 import { ApiError, NetworkError } from "./errors";
 
 const fetchMock = vi.fn<typeof fetch>();
@@ -120,8 +120,9 @@ describe("logout", () => {
   });
 });
 
-test("githubLoginUrl points at the API sign-in endpoint", () => {
+test("the login URLs point at the API sign-in endpoints", () => {
   expect(githubLoginUrl()).toBe("http://api.test/api/v1/auth/github/login");
+  expect(yandexLoginUrl()).toBe("http://api.test/api/v1/auth/yandex/login");
 });
 
 describe("deleteAccount", () => {

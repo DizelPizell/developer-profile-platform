@@ -15,7 +15,17 @@ export {
   type ProjectCounts,
   type ProjectDay,
 } from "./analytics";
-export { acceptTerms, deleteAccount, getMe, githubLoginUrl, logout, type MeResponse } from "./auth";
+export {
+  acceptTerms,
+  deleteAccount,
+  getMe,
+  githubLoginUrl,
+  HOME,
+  logout,
+  yandexLoginUrl,
+  type AccountKind,
+  type MeResponse,
+} from "./auth";
 export { apiFetch, onTermsRequired, type ApiRequestInit } from "./client";
 export { ApiConfigError, apiUrl, mediaUrl } from "./config";
 export { ApiError, NetworkError } from "./errors";

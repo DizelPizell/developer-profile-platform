@@ -9,7 +9,7 @@ export function PublicHeader() {
     <header className="flex flex-wrap items-center justify-between gap-4">
       <BrandMark />
       <Button asChild>
-        <Link href="/login">Войти через GitHub</Link>
+        <Link href="/login">Войти</Link>
       </Button>
     </header>
   );
