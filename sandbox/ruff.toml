@@ -1,0 +1,6 @@
+line-length = 100
+
+[lint]
+select = ["E", "F", "I", "UP"]
+# sandbox.load_env() has to run before the E2B client reads its keys.
+per-file-ignores = { "tests/*" = ["E402"] }
