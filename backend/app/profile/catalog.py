@@ -2,7 +2,7 @@
 
 import uuid
 
-from sqlalchemy import Row, exists, func, or_, select, true
+from sqlalchemy import Lateral, Row, Select, exists, func, or_, select, true
 from sqlalchemy.orm import Session
 
 from app.consent.service import distribution_of
@@ -17,6 +17,37 @@ PROJECTS_PER_CARD = 3
 MAX_PAGE = 100_000
 
 CardProject = tuple[uuid.UUID, str, list[str]]
+
+
+def cards(distribution: Lateral) -> Select:
+    """The columns of a card for PUBLISHED profiles; the caller's condition on the
+    distribution leaves out a withdrawn consent."""
+    return (
+        select(
+            Profile.user_id,
+            Profile.slug,
+            Profile.display_name,
+            Profile.headline,
+            Profile.location,
+            GitHubAccount.avatar_key,
+            distribution.c.categories,
+        )
+        .select_from(Profile)
+        .join(distribution, true())
+        .outerjoin(GitHubAccount, GitHubAccount.user_id == Profile.user_id)
+        .where(Profile.status == PUBLISHED)
+    )
+
+
+def fetch_page(
+    db: Session, stmt: Select, page: int, technology_ids: list[uuid.UUID] = []
+) -> tuple[list[tuple[Row, list[CardProject]]], bool]:
+    """A page of an ordered cards() query, each row with its card's projects, and
+    whether there is a next page."""
+    rows = db.execute(stmt.offset((page - 1) * PER_PAGE).limit(PER_PAGE + 1)).all()
+    has_next, rows = len(rows) > PER_PAGE, rows[:PER_PAGE]
+    projects = _card_projects(db, [row.user_id for row in rows], technology_ids)
+    return [(row, projects[row.user_id]) for row in rows], has_next
 
 
 def find(
@@ -46,31 +77,16 @@ def find(
         )
         .correlate(Profile)
     )
-    stmt = (
-        select(
-            Profile.user_id,
-            Profile.slug,
-            Profile.display_name,
-            Profile.headline,
-            Profile.location,
-            GitHubAccount.avatar_key,
-            distribution.c.categories,
-        )
-        .select_from(Profile)
-        .join(distribution, true())
-        .outerjoin(GitHubAccount, GitHubAccount.user_id == Profile.user_id)
-        .where(
-            Profile.status == PUBLISHED,
-            distribution.c.categories.contains(["CATALOG", "PROJECTS"]),
-            public_project,
-            *(
-                public_project.where(
-                    ProjectTechnology.project_id == Project.id,
-                    ProjectTechnology.technology_id == technology_id,
-                )
-                for technology_id in technology_ids
-            ),
-        )
+    stmt = cards(distribution).where(
+        distribution.c.categories.contains(["CATALOG", "PROJECTS"]),
+        public_project,
+        *(
+            public_project.where(
+                ProjectTechnology.project_id == Project.id,
+                ProjectTechnology.technology_id == technology_id,
+            )
+            for technology_id in technology_ids
+        ),
     )
     if q is not None:
         # Required categories only: a match on any other field would tell what the
@@ -81,14 +97,8 @@ def find(
                 Profile.headline.icontains(q, autoescape=True),
             )
         )
-    rows = db.execute(
-        stmt.order_by(Profile.created_at.desc(), Profile.id.desc())
-        .offset((page - 1) * PER_PAGE)
-        .limit(PER_PAGE + 1)
-    ).all()
-    has_next, rows = len(rows) > PER_PAGE, rows[:PER_PAGE]
-    projects = _card_projects(db, [row.user_id for row in rows], technology_ids)
-    return [(row, projects[row.user_id]) for row in rows], has_next
+    stmt = stmt.order_by(Profile.created_at.desc(), Profile.id.desc())
+    return fetch_page(db, stmt, page, technology_ids)
 
 
 def _card_projects(

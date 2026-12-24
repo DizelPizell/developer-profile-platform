@@ -2,6 +2,7 @@ from datetime import UTC
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
+from sqlalchemy import Row
 from sqlalchemy.orm import Session
 
 from app.consent import service as consent_service
@@ -14,13 +15,19 @@ from app.consent.public import (
     shown,
 )
 from app.consent.schemas import DistributionGrant, OwnDistribution, PublicDistribution
-from app.dependencies import get_current_user, get_db, require_developer, require_terms
+from app.dependencies import (
+    get_current_user,
+    get_db,
+    require_developer,
+    require_recruiter,
+    require_terms,
+)
 from app.errors import AppError
 from app.github import service as github_service
 from app.media import storage
 from app.models.consent import ConsentEvent
 from app.models.identity import GitHubAccount, Profile, User
-from app.profile import catalog, service
+from app.profile import catalog, saved, service
 from app.profile.contacts import contact_url
 from app.profile.schemas import (
     CatalogCard,
@@ -34,6 +41,7 @@ from app.profile.schemas import (
     PublicContact,
     PublicContactValue,
     PublicProfileResponse,
+    SavedState,
 )
 from app.projects import screenshots
 from app.projects import service as projects_service
@@ -57,6 +65,11 @@ withdrawal_router = APIRouter(
     prefix="/profile", tags=["profile"], dependencies=[Depends(require_developer)]
 )
 public_router = APIRouter(prefix="/public/profiles", tags=["public"])
+saved_router = APIRouter(
+    prefix="/saved-candidates",
+    tags=["saved candidates"],
+    dependencies=[Depends(require_recruiter), Depends(require_terms)],
+)
 
 # Shown publicly only on request, through GET /public/profiles/{slug}/contacts (ADR-020).
 _ON_REQUEST = ("EMAIL", "PHONE")
@@ -105,6 +118,34 @@ def _own_profile_response(db: Session, profile: Profile, user: User) -> OwnProfi
         location=profile.location,
         avatar_url=_avatar(user.github_account),
         github_login=user.github_login,
+    )
+
+
+def _cards_response(
+    rows: list[tuple[Row, list[catalog.CardProject]]], has_next: bool, page: int
+) -> CatalogResponse:
+    return CatalogResponse(
+        items=[
+            CatalogCard(
+                **shown(
+                    row.categories,
+                    CARD_FIELDS,
+                    {
+                        "slug": row.slug,
+                        "display_name": row.display_name,
+                        "headline": row.headline,
+                        "avatar_url": storage.url(row.avatar_key) if row.avatar_key else None,
+                        "location": row.location,
+                        "projects": [
+                            CatalogProject(id=id_, title=title, technologies=names)
+                            for id_, title, names in projects
+                        ],
+                    },
+                )
+            )
+            for row, projects in rows
+        ],
+        next_page=page + 1 if has_next else None,
     )
 
 
@@ -167,30 +208,7 @@ def list_public_profiles(
 ) -> CatalogResponse:
     """The developer catalog (ADR-0035): only profiles whose consent in force has
     CATALOG, newest accounts first."""
-    rows, has_next = catalog.find(db, technology, q, page)
-    return CatalogResponse(
-        items=[
-            CatalogCard(
-                **shown(
-                    row.categories,
-                    CARD_FIELDS,
-                    {
-                        "slug": row.slug,
-                        "display_name": row.display_name,
-                        "headline": row.headline,
-                        "avatar_url": storage.url(row.avatar_key) if row.avatar_key else None,
-                        "location": row.location,
-                        "projects": [
-                            CatalogProject(id=id_, title=title, technologies=names)
-                            for id_, title, names in projects
-                        ],
-                    },
-                )
-            )
-            for row, projects in rows
-        ],
-        next_page=page + 1 if has_next else None,
-    )
+    return _cards_response(*catalog.find(db, technology, q, page), page)
 
 
 @public_router.get("/{slug}")
@@ -315,3 +333,45 @@ def get_public_project(
             )
         ),
     )
+
+
+def _saveable(db: Session, slug: str) -> Profile:
+    """An open profile that did not forbid processing; one 404 for anything else
+    (ADR-0037, п. 3–4)."""
+    profile, _, _, consent = _public(db, slug)
+    if consent.restrictions.get("no_processing"):
+        raise _not_found()
+    return profile
+
+
+@saved_router.get("")
+def list_saved_candidates(
+    page: Annotated[int, Query(ge=1, le=catalog.MAX_PAGE)] = 1,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> CatalogResponse:
+    return _cards_response(*saved.find(db, user.id, page), page)
+
+
+@saved_router.get("/{slug}")
+def get_saved_candidate(
+    slug: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> SavedState:
+    return SavedState(saved=saved.is_saved(db, user.id, _saveable(db, slug).id))
+
+
+@saved_router.put("/{slug}", status_code=204)
+def save_candidate(
+    slug: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> None:
+    saved.save(db, user.id, _saveable(db, slug).id)
+    db.commit()
+
+
+@saved_router.delete("/{slug}", status_code=204)
+def remove_saved_candidate(
+    slug: str, db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> None:
+    """204 whatever the slug: the answer tells nothing about the profile."""
+    saved.remove(db, user.id, slug)
+    db.commit()

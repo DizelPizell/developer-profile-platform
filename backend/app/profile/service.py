@@ -116,10 +116,16 @@ def unpublish(db: Session, profile: Profile) -> None:
     db.flush()
 
 
+def normalized_slug(slug: str) -> str | None:
+    """The slug as stored; None when no profile can have it."""
+    slug = slug.lower()
+    return slug if _SLUG_RE.fullmatch(slug) else None
+
+
 def get_public_profile(db: Session, slug: str) -> tuple[Profile, User, GitHubAccount | None] | None:
     """A PUBLISHED profile by slug (case-insensitive); None for anything else."""
-    slug = slug.lower()
-    if not _SLUG_RE.fullmatch(slug):
+    slug = normalized_slug(slug)
+    if slug is None:
         return None
     row = db.execute(
         select(Profile, User, GitHubAccount)
