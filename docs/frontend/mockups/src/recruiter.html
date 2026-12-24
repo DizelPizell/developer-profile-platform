@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>recruiter</title>
+<link rel="stylesheet" href="mockup.css">
+<style>
+  .page { max-width: 1024px; margin: 0 auto; display: flex; flex-direction: column; gap: 28px; }
+  .top, .wrap { flex-wrap: wrap; }
+  .cards, .prs { list-style: none; display: flex; flex-direction: column; }
+  .cards { gap: 24px; } .prs { gap: 16px; }
+  .card { display: grid; grid-template-columns: 2fr 3fr; gap: 20px 32px; }
+  .person { display: flex; gap: 16px; align-items: flex-start; min-width: 0; overflow-wrap: anywhere; }
+  .name { font-size: 20px; font-weight: 500; line-height: 1.3; }
+  .ava { width: 64px; height: 64px; border-radius: 50%; border: 4px solid var(--accent); background: var(--bg); flex: none; display: flex; align-items: center; justify-content: center; }
+  .ava.gh { background: #6b8f9c; color: var(--outline); font-size: 24px; } .ava.big { width: 128px; height: 128px; font-size: 48px; }
+  .ava i { width: 24px; height: 24px; background: var(--muted); box-shadow: 0 0 0 4px var(--frame); }
+  .pr { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .footer { gap: 8px 24px; }
+  .own { border-top: 4px solid var(--outline); padding-top: 16px; }
+  .login { display: flex; flex-direction: column; align-items: center; gap: 32px; }
+  .lp { max-width: 860px; align-items: center; text-align: center; gap: 24px; padding: 36px 32px; }
+  .face { width: 96px; height: 96px; border-radius: 50%; border: 4px solid var(--accent); background: #4c1d95; display: flex; align-items: center; justify-content: center; }
+  .face i { width: 40px; height: 48px; background: #ead7ff; border-top: 10px solid var(--label); }
+  .who2 { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; width: 100%; }
+  .side { background: var(--bg); border: 4px solid var(--outline); padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .role { color: var(--label); } .lp .alert { width: 100%; }
+  .hero { display: flex; gap: 32px; align-items: center; }
+  .doc { background: var(--bg); border: 2px solid var(--muted); padding: 16px 20px; height: 90px; color: var(--muted); }
+  .wrong { border-left: 4px solid var(--label); padding-left: 12px; }
+  .dialog { max-width: 560px; }
+  .w375 .page { gap: 20px; } .w375 .panel { padding: 16px; }
+  .w375 .card, .w375 .who2 { grid-template-columns: 1fr; }
+  .w375 .lp { padding: 20px 12px; } .w375 .side { padding: 16px 12px; } .w375 .side .btn { font-size: 18px; padding: 16px 12px; width: 100%; }
+  .w375 .hero { flex-direction: column; align-items: stretch; } .w375 .save .btn { width: 100%; }
+  .states .card { grid-template-columns: 1fr; }
+  .w375 .h { overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+<header class="intro panel">
+  <h1 class="h" style="font-size:24px">Рекрутер</h1>
+  <p>Шаг A.3 для A.4 (v2.1). Вход с двумя кнопками, /recruiter со списком сохранённых и кнопка «Сохранить» на профиле (ADR-0036, ADR-0037). API: GET /auth/me (kind, yandex_login), GET /auth/yandex/login, /saved-candidates. Тексты и правила — DESIGN.md. Квадратные скобки — примерные данные.</p>
+</header>
+<div class="sheet-h h" style="font-size:16px;margin-top:0">A · Вход, 1280 px</div>
+<div class="viewport"><div class="login "><span class="brand">■ DEV.PROFILE</span><section class="panel stack lp"><span class="face"><i></i></span><h1 class="h" style="font-size:24px">Новая игра</h1><p style="font-size:20px">Кто вы?</p>
+<div class="who2"><div class="side"><span class="cap role">Я разработчик</span><p>Создать профиль и показать свои проекты.</p><span class="btn accent lg">Войти через GitHub</span><p class="sm muted">Читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и репозитории, которые вы привяжете к проектам. Доступа к приватным репозиториям нет.</p></div>
+<div class="side"><span class="cap role">Я рекрутер</span><p>Сохранять профили разработчиков в свой список.</p><span class="btn accent lg">Войти через Яндекс ID</span><p class="sm muted">Читаем только идентификатор и логин Яндекса. Почту, имя, телефон и фото не читаем.</p></div></div>
+<p class="under">Вид аккаунта потом не меняется. Чтобы смотреть профили, входить не нужно: открыт <a class="link">каталог разработчиков</a>.</p>
+<p class="sm muted">Подробнее — в <a class="link m">политике данных</a> и <a class="link m">пользовательском соглашении</a>.</p></section></div></div>
+<p class="note"><b>A</b>Кнопки равны: ни один вариант не «основной», иначе рекрутер нажмёт яркую. Что даёт вход — над кнопкой, что мы читаем — под ней.</p>
+<div class="sheet-h h" style="font-size:16px">B · Вход: ошибка, проверка сессии, 375 px</div>
+<div class="states"><div class="viewport w375"><div class="login "><span class="brand">■ DEV.PROFILE</span><section class="panel stack lp"><span class="face"><i></i></span><h1 class="h" style="font-size:24px">Новая игра</h1><p style="font-size:20px">Кто вы?</p>
+<div class="who2"><div class="side"><span class="cap role">Я разработчик</span><p>Создать профиль и показать свои проекты.</p><span class="btn accent lg">Войти через GitHub</span><p class="sm muted">Читаем только публичные данные GitHub: логин, аватар, email, если он открыт, и репозитории, которые вы привяжете к проектам. Доступа к приватным репозиториям нет.</p></div>
+<div class="side"><span class="cap role">Я рекрутер</span><p>Сохранять профили разработчиков в свой список.</p><span class="btn accent lg">Войти через Яндекс ID</span><p class="sm muted">Читаем только идентификатор и логин Яндекса. Почту, имя, телефон и фото не читаем.</p></div></div>
+<p class="under">Вид аккаунта потом не меняется. Чтобы смотреть профили, входить не нужно: открыт <a class="link">каталог разработчиков</a>.</p>
+<p class="sm muted">Подробнее — в <a class="link m">политике данных</a> и <a class="link m">пользовательском соглашении</a>.</p></section></div></div><div class="stack" style="gap:28px">
+<div><div class="alert stack" style="gap:8px"><span class="cap err">Вход отменён. Попробуйте ещё раз.</span></div><p class="note"><b>B1</b>Блок ошибки — над обоими вариантами, обе кнопки активны. Код ошибки не говорит, каким способом входили, поэтому общие тексты не называют GitHub.</p></div>
+<div><div class="alert stack" style="gap:8px"><span class="cap err">Яндекс ID сейчас недоступен. Попробуйте позже.</span></div><p class="note"><b>B2</b>YANDEX_UNAVAILABLE. Для GITHUB_UNAVAILABLE — прежний текст про GitHub.</p></div>
+<div><div class="row"><span class="btn accent lg off">Войти через GitHub</span><span class="btn accent lg off">Войти через Яндекс ID</span></div><p class="note"><b>B3</b>Пока GET /auth/me не ответил, обе кнопки неактивны. Уже вошёл: DEVELOPER → /me, RECRUITER → /recruiter.</p></div>
+</div></div>
+<div class="sheet-h h" style="font-size:16px">C · Первый вход: соглашение</div>
+<div class="states">
+<div><section class="panel stack"><div class="stack" style="gap:8px"><span class="h" style="font-size:24px">Соглашение</span><span class="sm muted">Пользовательское соглашение · версия 2</span></div><p>Прежде чем сохранять кандидатов, прочитайте и примите пользовательское соглашение. Без него список нельзя изменить.</p><p class="wrong">Вы вошли как рекрутер, через Яндекс ID. Если вы разработчик, удалите этот аккаунт и войдите через GitHub.</p><div class="doc">[Текст соглашения — как в terms.png]</div><div class="row"><span class="btn accent lg">Принимаю соглашение</span></div><div class="own stack" style="gap:12px"><p class="sm muted">Не согласны — можно выйти или удалить аккаунт. Для этого принимать соглашение не нужно.</p><div class="row"><span class="btn">Выйти</span><span class="btn danger">Удалить аккаунт</span></div></div></section><p class="note"><b>C1</b>Рекрутер на /recruiter. Шапка — как в D. Отзыва согласия нет: публиковать рекрутеру нечего.</p></div>
+<div><section class="panel stack"><div class="stack" style="gap:8px"><span class="h" style="font-size:24px">Соглашение</span><span class="sm muted">Пользовательское соглашение · версия 2</span></div><p>Прежде чем заполнять профиль, прочитайте и примите пользовательское соглашение. Без него в кабинете ничего нельзя изменить.</p><p class="wrong">Вы вошли как разработчик, через GitHub. Если вы рекрутер, удалите этот аккаунт и войдите через Яндекс ID.</p><div class="doc">[Текст соглашения — как в terms.png]</div><div class="row"><span class="btn accent lg">Принимаю соглашение</span></div><div class="own stack" style="gap:12px"><p class="sm muted">Не согласны — можно выйти или удалить аккаунт. Для этого принимать соглашение не нужно.</p><div class="row"><span class="btn">Выйти</span><span class="btn danger">Удалить аккаунт</span></div></div></section><p class="note"><b>C2</b>Разработчик на /me: тот же экран, добавлена строка о виде аккаунта. На экране новой версии её нет: человек уже пользовался кабинетом.</p></div>
+</div>
+<div class="sheet-h h" style="font-size:16px">D · /recruiter, 1280 px</div>
+<div class="viewport"><div class="page"><div class="between top"><span class="brand">■ DEV.PROFILE</span><div class="row"><div class="stack" style="gap:0"><span style="font-size:18px">[anna.hr]</span><span class="sm muted">Источник: Яндекс ID</span></div><span class="btn">Выйти</span></div></div><div class="between wrap"><div class="stack" style="gap:8px;min-width:0;flex:1 1 420px"><h1 class="h" style="font-size:24px">Сохранённые кандидаты</h1>
+<p class="muted">Это ссылки на открытые профили: видно то, что разработчик публикует сейчас. Скрытые профили в списке не показываются.</p></div><span class="btn accent">Каталог разработчиков</span></div><div class="between wrap"><span>Сначала недавно сохранённые</span><span class="sm muted">Тексты — от авторов · Аватары — источник: GitHub</span></div><ul class="cards"><li class="panel card">
+  <div class="stack" style="gap:16px;min-width:0"><div class="person"><span class="ava gh">А</span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Артём К.]</a><span>[Fullstack-разработчик, Python и TypeScript]</span><span class="sm muted">Локация: [Москва]</span></div></div><div class="row"><span class="btn sq">Убрать</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Сервис импорта заказов]</a><div class="chips"><span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">PostgreSQL</span><span class="chip">Docker</span><span class="chip">Redis</span><span class="chip">Nginx</span><span class="sm muted">ещё 4</span></div></li><li class="pr"><a class="link">[Плагин для Next.js]</a><div class="chips"><span class="chip">TypeScript</span><span class="chip">Next.js</span></div></li></ul>
+</li><li class="panel card">
+  <div class="stack" style="gap:16px;min-width:0"><div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Мира]</a><span>[Frontend-разработчик]</span></div></div><div class="row"><span class="btn sq">Убрать</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Библиотека графиков]</a><div class="chips"><span class="chip">TypeScript</span><span class="chip">React</span><span class="chip">D3.js</span></div></li></ul>
+</li><li class="panel card">
+  <div class="stack" style="gap:16px;min-width:0"><div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Константин Константинопольский-Преображенский]</a><span>[Инженер данных: конвейеры, хранилища, отчёты для розничных сетей и маркетплейсов]</span><span class="sm muted">Локация: [Нижний Новгород]</span></div></div><div class="row"><span class="btn sq">Убрать</span></div></div>
+  <ul class="prs"></ul>
+</li></ul><div class="between"><span></span><span class="muted">Страница 1</span><span class="btn">Дальше ›</span></div><div class="stack" style="gap:16px"><div class="sec mutedmark"><span class="h">Удаление аккаунта</span><span class="rule"></span></div><div class="panel stack" style="align-items:flex-start"><p>Удалятся аккаунт и список сохранённых кандидатов. Отменить нельзя.</p><p class="muted">Что мы храним и как долго — в <a class="link">политике данных</a>.</p><span class="btn dangerfill">Удалить аккаунт</span></div></div><div class="row footer sm"><a class="link m">Каталог разработчиков</a><a class="link m">Политика данных</a><a class="link m">Пользовательское соглашение</a></div></div></div>
+<p class="note"><b>D</b>Карточка каталога с кнопкой «Убрать», чипы технологий — текст. У третьего кандидата проекты не показаны: пометки нет, карточка не рассказывает, что человек решил не публиковать. Вкладок нет: экран один.</p>
+<div class="sheet-h h" style="font-size:16px">E · Список: состояния</div>
+<div class="states">
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><span class="cap" style="color:var(--label)">В списке никого нет</span><p>Откройте профиль разработчика и нажмите «Сохранить» — ссылка на него появится здесь.</p><span class="btn accent">Открыть каталог</span></div><p class="note"><b>E1</b>Страница 1 пуста. Текст верен и тогда, когда все сохранённые профили сейчас скрыты.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><span class="cap" style="color:var(--label)">На этой странице никого нет</span><p>Список стал короче.</p><span class="btn">К первой странице</span></div><p class="note"><b>E2</b>page больше 1.</p></div>
+<div><ul class="cards"><li class="panel card">
+  <div class="stack" style="gap:16px;min-width:0"><div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Мира]</a><span>[Frontend-разработчик]</span></div></div><div class="row"><span class="btn sq off">Убираем…</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Библиотека графиков]</a><div class="chips"><span class="chip">TypeScript</span><span class="chip">React</span></div></li></ul>
+</li></ul><p class="note"><b>E3</b>Подтверждения нет: сохранить снова можно на странице профиля. Остальные «Убрать» неактивны. 204 — список перечитывается, фокус на заголовке, скринридер слышит «Убрано из сохранённых: [Мира]».</p></div>
+<div><ul class="cards"><li class="panel card">
+  <div class="stack" style="gap:16px;min-width:0"><div class="person"><span class="ava"><i></i></span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Мира]</a><span>[Frontend-разработчик]</span></div></div><div class="row"><span class="btn sq">Убрать</span></div><div class="alert">Не удалось связаться с сервером.</div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Библиотека графиков]</a><div class="chips"><span class="chip">TypeScript</span><span class="chip">React</span></div></li></ul>
+</li></ul><p class="note"><b>E4</b>Не удалось убрать: ошибка в карточке, она остаётся.</p></div>
+<div><div class="panel">Загрузка…</div><p class="note"><b>E5</b>Заголовок и шапка видны, пока список читается.</p></div>
+<div><div class="panel stack" style="align-items:flex-start"><div class="alert">Что-то пошло не так. Попробуйте ещё раз.<br><span class="sm muted">Код запроса: [3f9c…]</span></div><span class="btn accent">Повторить</span></div><p class="note"><b>E6</b>Список не прочитан. «Удаление аккаунта» и «Выйти» работают.</p></div>
+</div>
+<div class="sheet-h h" style="font-size:16px">F · Удаление аккаунта и 375 px</div>
+<div class="states"><div class="viewport w375"><div class="page"><div class="between top"><span class="brand">■ DEV.PROFILE</span><div class="row"><div class="stack" style="gap:0"><span style="font-size:18px">[anna.hr]</span><span class="sm muted">Источник: Яндекс ID</span></div><span class="btn">Выйти</span></div></div><div class="between wrap"><div class="stack" style="gap:8px;min-width:0;flex:1 1 420px"><h1 class="h" style="font-size:24px">Сохранённые кандидаты</h1>
+<p class="muted">Это ссылки на открытые профили: видно то, что разработчик публикует сейчас. Скрытые профили в списке не показываются.</p></div><span class="btn accent">Каталог разработчиков</span></div><div class="between wrap"><span>Сначала недавно сохранённые</span><span class="sm muted">Тексты — от авторов · Аватары — источник: GitHub</span></div><ul class="cards"><li class="panel card">
+  <div class="stack" style="gap:16px;min-width:0"><div class="person"><span class="ava gh">А</span><div class="stack" style="gap:4px;min-width:0"><a class="link name">[Артём К.]</a><span>[Fullstack-разработчик, Python и TypeScript]</span><span class="sm muted">Локация: [Москва]</span></div></div><div class="row"><span class="btn sq">Убрать</span></div></div>
+  <ul class="prs"><li class="pr"><a class="link">[Сервис импорта заказов]</a><div class="chips"><span class="chip">Python</span><span class="chip">FastAPI</span><span class="chip">PostgreSQL</span><span class="chip">Docker</span><span class="chip">Redis</span><span class="chip">Nginx</span><span class="sm muted">ещё 4</span></div></li><li class="pr"><a class="link">[Плагин для Next.js]</a><div class="chips"><span class="chip">TypeScript</span><span class="chip">Next.js</span></div></li></ul>
+</li></ul><div class="between"><span></span><span class="muted">Страница 1</span><span class="btn">Дальше ›</span></div></div></div><div>
+<div class="panel stack dialog"><span class="cap">Удалить аккаунт?</span><p>Аккаунт и список сохранённых кандидатов удалятся сразу и навсегда. Отменить нельзя.</p><p class="muted">В резервных копиях данные остаются до 30 дней. Записи о принятии соглашения хранятся 3 года после удаления.</p><p class="muted">Доступ приложения к Яндекс ID отзывается отдельно — в <a class="link">настройках Яндекс ID</a>.</p><div class="field"><span>Введите логин «[anna.hr]», чтобы подтвердить</span><span class="input"></span></div><div class="row"><span class="btn dangerfill off">Удалить навсегда</span><span class="btn">Отмена</span></div></div>
+<p class="note"><b>F</b>Тот же диалог, что у разработчика, с логином Яндекса и своими текстами. На 375 px карточка в одну колонку: человек, «Убрать», проекты.</p></div></div>
+<div class="sheet-h h" style="font-size:16px">G · «Сохранить» на профиле, 1280 px</div>
+<div class="viewport"><div class="page"><div class="between top"><span class="brand">■ DEV.PROFILE</span><span class="btn accent">Войти</span></div><section class="panel hero "><div class="stack" style="gap:6px;align-items:center"><span class="ava gh big">А</span><span class="sm muted">Источник: GitHub</span></div><div class="stack" style="gap:14px;min-width:0"><span style="font-size:36px;line-height:1.2">[Артём К.]</span><span class="muted">@[artem-k] <span class="sm">· Источник: GitHub</span></span><div class="row"><span class="badge cap">Класс</span><span>[Fullstack-разработчик]</span></div><div class="row"><span class="btn accent">GitHub</span><span class="btn">Проекты</span><span class="btn">Контакты</span></div><div class="row save"><span class="btn label">Сохранить</span></div></div></section></div></div>
+<p class="note"><b>G</b>Отдельной строкой под кнопками героя и только у рекрутера. Посетитель без входа и разработчик не видят ничего. В верхней полосе «Войти» вместо «Войти через GitHub»: способов входа два.</p>
+<div class="states" style="margin-top:32px">
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><div class="row save"><span class="btn">Убрать из сохранённых</span><a class="link">✓ В сохранённых</a></div></div><p class="note"><b>G1</b>Сохранён. Это та же кнопка, фокус с неё не уходит. «В сохранённых» — ссылка на /recruiter.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><div class="row save"><span class="btn label off">Сохраняем…</span></div></div><p class="note"><b>G2</b>Запрос идёт (или «Убираем…»). Второй клик ничего не отправляет.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><div class="alert stack" style="gap:8px"><span class="cap err">Сначала примите соглашение</span><span>Без него список нельзя изменить.</span><div class=row><span class="btn">Открыть соглашение</span></div></div></div><p class="note"><b>G3</b>403 TERMS_NOT_ACCEPTED. Кнопка ведёт на /recruiter, на профиль человек возвращается сам.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><div class="alert stack" style="gap:8px"><span class="cap err">Сеанс закончился</span><span>Войдите снова, чтобы сохранить профиль.</span><div class=row><span class="btn">Войти</span></div></div></div><p class="note"><b>G4</b>401 на клик. Со страницы профиля не уводим.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><div class="alert stack" style="gap:8px"><span class="cap err">Этот профиль больше нельзя сохранить</span></div></div><p class="note"><b>G5</b>404 на клик: профиль скрыли или запретили обработку, пока страница была открыта. Причину не называем, кнопки больше нет.</p></div>
+<div><div class="panel stack" style="gap:12px;align-items:flex-start"><div class="row save"><span class="btn label">Сохранить</span></div><div class="alert">Не удалось связаться с сервером.</div></div><p class="note"><b>G6</b>Сеть и прочие ошибки: текст под кнопкой, она снова активна.</p></div>
+<div class="viewport w375"><section class="panel hero "><div class="stack" style="gap:6px;align-items:center"><span class="ava gh big">А</span><span class="sm muted">Источник: GitHub</span></div><div class="stack" style="gap:14px;min-width:0"><span style="font-size:36px;line-height:1.2">[Артём К.]</span><span class="muted">@[artem-k] <span class="sm">· Источник: GitHub</span></span><div class="row"><span class="badge cap">Класс</span><span>[Fullstack-разработчик]</span></div><div class="row"><span class="btn accent">GitHub</span><span class="btn">Проекты</span><span class="btn">Контакты</span></div><div class="row save"><span class="btn">Убрать из сохранённых</span><a class="link">✓ В сохранённых</a></div></div></section></div><p class="note"><b>G7</b>375 px: кнопка во всю ширину, ссылка под ней.</p>
+</div>
+<div class="sheet-h h" style="font-size:16px">Правила</div>
+<section class="panel"><dl class="rules"><dt>Вид аккаунта</dt><dd>Рекрутер на /me/* уходит на /recruiter, разработчик на /recruiter — на /me, без сообщения. Решает kind из GET /auth/me.</dd><dt>Кнопка «Сохранить»</dt><dd>Один GET /saved-candidates/{slug} после загрузки страницы. 200 — кнопка, любой другой ответ — ничего, без текста и без места под кнопку. При запрете no_processing запроса нет.</dd><dt>Скрытые профили</dt><dd>Пропадают из списка молча. Строки «кандидат скрыл профиль» и числа скрытых нет; общее правило сказано под заголовком.</dd><dt>Порядок</dt><dd>Один: сначала недавно сохранённые. По 20 на странице, номер — в адресе: /recruiter?page=2.</dd><dt>Чего нет</dt><dd>Заметок, меток, статусов, оценок, выгрузки, числа сохранённых, пометки «проверенный рекрутер». Кнопки «Сохранить» нет в каталоге и на странице проекта.</dd><dt>Разработчик</dt><dd>Не видит, кто и сколько раз его сохранил. О самой возможности говорят соглашение и /privacy.</dd></dl></section>
+</body>
+</html>
