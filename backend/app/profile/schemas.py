@@ -188,3 +188,7 @@ class CatalogCard(BaseModel):
 class CatalogResponse(BaseModel):
     items: list[CatalogCard]
     next_page: int | None
+
+
+class SavedState(BaseModel):
+    saved: bool

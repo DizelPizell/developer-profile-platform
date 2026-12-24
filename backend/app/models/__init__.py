@@ -14,6 +14,7 @@ from app.models.projects import (
     ProjectTechnology,
     Technology,
 )
+from app.models.saved import SavedCandidate
 
 __all__ = [
     "User",
@@ -32,4 +33,5 @@ __all__ = [
     "GitHubSyncCategoryStatus",
     "AnalyticsDailyCount",
     "ConsentEvent",
+    "SavedCandidate",
 ]

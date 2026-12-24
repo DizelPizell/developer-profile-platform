@@ -380,6 +380,81 @@ paths:
             application/json:
               schema: {$ref: "#/components/schemas/Error"}
         "500": {$ref: "#/components/responses/InternalError"}
+  /saved-candidates:
+    get:
+      operationId: listSavedCandidates
+      security: [{cookieAuth: []}]
+      summary: Own saved candidates
+      description: >-
+        Recruiters only (ADR-0037). The saved profiles that are open now: PUBLISHED
+        with a consent in force without no_processing; hidden ones are left out
+        without a trace and come back when published again. The last saved
+        first, 20 per page. Cards are those of the catalog; projects is empty
+        without PROJECTS.
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 100000, default: 1}
+      responses:
+        "200":
+          description: A page of the list
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/CatalogResponse"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
+        "422": {$ref: "#/components/responses/ValidationError"}
+        "500": {$ref: "#/components/responses/InternalError"}
+  /saved-candidates/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        description: The profile's slug, case-insensitive
+        schema: {type: string}
+    get:
+      operationId: getSavedCandidate
+      security: [{cookieAuth: []}]
+      summary: Is the profile saved
+      description: >-
+        Recruiters only (ADR-0037). One 404 for a private, missing or malformed
+        slug and for a profile with no_processing, saved before or not.
+      responses:
+        "200":
+          description: The state of the button
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/SavedState"}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/KindNotAllowed"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "500": {$ref: "#/components/responses/InternalError"}
+    put:
+      operationId: saveCandidate
+      security: [{cookieAuth: []}]
+      summary: Save a profile
+      description: >-
+        Recruiters only (ADR-0037). Any open profile, in the catalog or not.
+        Saving again changes nothing, its place in the list included. The
+        same 404 as GET.
+      responses:
+        "204": {description: Saved}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
+        "404": {$ref: "#/components/responses/NotFound"}
+        "500": {$ref: "#/components/responses/InternalError"}
+    delete:
+      operationId: removeSavedCandidate
+      security: [{cookieAuth: []}]
+      summary: Remove a profile from the list
+      description: >-
+        Recruiters only (ADR-0037). 204 for any slug, whether it was saved,
+        exists or not.
+      responses:
+        "204": {description: Not in the list}
+        "401": {$ref: "#/components/responses/Unauthorized"}
+        "403": {$ref: "#/components/responses/CabinetForbidden"}
+        "500": {$ref: "#/components/responses/InternalError"}
   /projects:
     get:
       security: [{cookieAuth: []}]
@@ -1290,6 +1365,11 @@ components:
           maxItems: 20
           items: {$ref: "#/components/schemas/CatalogCard"}
         next_page: {type: integer, nullable: true}
+    SavedState:
+      type: object
+      required: [saved]
+      properties:
+        saved: {type: boolean}
     CatalogCard:
       type: object
       description: >-
@@ -1778,7 +1858,7 @@ components:
         CSRF_ORIGIN_INVALID — the Origin header is missing or is not the
         frontend origin; or TERMS_NOT_ACCEPTED — the current terms of use are
         not accepted (ADR-0030); or ACCOUNT_KIND_NOT_ALLOWED — the session is
-        a recruiter's (ADR-0036).
+        of the other kind of account (ADR-0036).
       headers:
         X-Request-ID: {$ref: "#/components/headers/X-Request-ID"}
       content:
@@ -1800,7 +1880,7 @@ components:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}
     KindNotAllowed:
-      description: ACCOUNT_KIND_NOT_ALLOWED — the session is a recruiter's (ADR-0036)
+      description: ACCOUNT_KIND_NOT_ALLOWED — the session is of the other kind of account (ADR-0036)
       content:
         application/json:
           schema: {$ref: "#/components/schemas/Error"}

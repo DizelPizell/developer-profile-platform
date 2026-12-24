@@ -81,10 +81,10 @@ def current_distribution(db: Session, user_id: uuid.UUID) -> ConsentEvent | None
 
 
 def distribution_of(user_id: ColumnElement[uuid.UUID]) -> Lateral:
-    """current_distribution as a join: the categories of the user's latest event.
-    A withdrawal has none, so a condition on the categories leaves it out."""
+    """current_distribution as a join: the categories and restrictions of the user's
+    latest event. A withdrawal has neither, so a condition on either leaves it out."""
     return (
-        select(ConsentEvent.categories)
+        select(ConsentEvent.categories, ConsentEvent.restrictions)
         .where(
             ConsentEvent.user_id == user_id,
             ConsentEvent.kind.in_((DISTRIBUTION_GRANTED, DISTRIBUTION_REVOKED)),

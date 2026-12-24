@@ -11,6 +11,7 @@ from app.logging_config import configure_logging
 from app.origin_check import OriginCheckMiddleware, origin_of
 from app.profile.router import public_router as public_profile_router
 from app.profile.router import router as profile_router
+from app.profile.router import saved_router as saved_candidates_router
 from app.profile.router import withdrawal_router as profile_withdrawal_router
 from app.projects.router import featured_router as featured_projects_router
 from app.projects.router import import_router as github_import_router
@@ -34,7 +35,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=[frontend_origin],
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type"],
     expose_headers=[REQUEST_ID_HEADER],
 )
@@ -44,6 +45,7 @@ app.include_router(auth_router, prefix="/api/v1")
 app.include_router(profile_router, prefix="/api/v1")
 app.include_router(profile_withdrawal_router, prefix="/api/v1")
 app.include_router(public_profile_router, prefix="/api/v1")
+app.include_router(saved_candidates_router, prefix="/api/v1")
 app.include_router(projects_router, prefix="/api/v1")
 app.include_router(featured_projects_router, prefix="/api/v1")
 app.include_router(github_router, prefix="/api/v1")
