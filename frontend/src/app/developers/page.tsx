@@ -1,13 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import type { ReactNode } from "react";
 
 import { PublicHeader } from "@/app/u/[slug]/public-parts";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
 import { getCatalog, type CatalogPage, type CatalogQuery } from "@/lib/api";
 
 import { DeveloperCard } from "./developer-card";
+import { LinkButton, ListCaption, Message, PageNav } from "./parts";
 import { catalogHref, parseSearch } from "./search";
 import { SearchForm } from "./search-form";
 
@@ -52,35 +50,19 @@ export default async function DevelopersPage({ searchParams }: PageProps<"/devel
 }
 
 function Results({ catalog, query }: { catalog: CatalogPage; query: CatalogQuery }) {
-  const { page } = query;
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <p>Сначала новые профили</p>
-        <p className="text-sm text-text-muted">
-          Тексты — от авторов · Аватары — источник: GitHub
-        </p>
-      </div>
+      <ListCaption order="Сначала новые профили" />
       <ul aria-label="Разработчики" className="flex flex-col gap-6">
         {catalog.items.map((card) => (
           <DeveloperCard key={card.slug} card={card} query={query} />
         ))}
       </ul>
-      <nav aria-label="Страницы" className="grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-        <span>
-          {page > 1 && (
-            <LinkButton href={catalogHref({ ...query, page: page - 1 })}>‹ Назад</LinkButton>
-          )}
-        </span>
-        <span className="text-text-muted">Страница {page}</span>
-        <span className="text-right">
-          {catalog.next_page !== null && (
-            <LinkButton href={catalogHref({ ...query, page: catalog.next_page })}>
-              Дальше ›
-            </LinkButton>
-          )}
-        </span>
-      </nav>
+      <PageNav
+        page={query.page}
+        nextPage={catalog.next_page}
+        href={(page) => catalogHref({ ...query, page })}
+      />
     </>
   );
 }
@@ -110,25 +92,5 @@ function Empty({ query }: { query: CatalogQuery }) {
     >
       <LinkButton href="/login">Создать свой профиль</LinkButton>
     </Message>
-  );
-}
-
-function Message({ title, text, children }: { title: string; text: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col items-start gap-3 bg-panel p-4 shadow-panel sm:p-6">
-      <h2 className="caps-label text-label">{title}</h2>
-      <p>{text}</p>
-      {children}
-    </section>
-  );
-}
-
-function LinkButton({ href, children }: { href: string; children: ReactNode }) {
-  return (
-    <Button asChild variant="secondary">
-      <Link href={href} prefetch={false}>
-        {children}
-      </Link>
-    </Button>
   );
 }

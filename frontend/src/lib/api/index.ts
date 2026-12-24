@@ -101,6 +101,13 @@ export {
   type RevealedContact,
 } from "./public-profile";
 export {
+  isCandidateSaved,
+  listSavedCandidates,
+  removeCandidate,
+  SAVED_PAGE_MAX,
+  saveCandidate,
+} from "./saved-candidates";
+export {
   archiveProject,
   createProject,
   deleteProject,
