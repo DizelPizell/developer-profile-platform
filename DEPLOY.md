@@ -49,6 +49,8 @@ chmod 600 .env
 | `FRONTEND_URL` | `https://SERVER_NAME` |
 | `GITHUB_CALLBACK_URL` | `https://SERVER_NAME/api/v1/auth/github/callback` |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | из OAuth App продакшна (не из dev-приложения) |
+| `YANDEX_CALLBACK_URL` | `https://SERVER_NAME/api/v1/auth/yandex/callback` |
+| `YANDEX_CLIENT_ID`, `YANDEX_CLIENT_SECRET` | из приложения Яндекс ID для продакшна ([oauth.yandex.ru](https://oauth.yandex.ru), тип «для авторизации пользователей», Redirect URI — как `YANDEX_CALLBACK_URL`; прав не выбирать, а если форма требует — одно, самое узкое) |
 | `POSTGRES_PASSWORD` | `openssl rand -hex 32`; тот же пароль — в `DATABASE_URL` |
 | `INTERNAL_SUBNET`, `NGINX_IP` | оставить, если подсеть `172.30.10.0/24` не занята на хосте; менять вместе |
 | `RESTIC_REPOSITORY` | хранилище бэкапов вне хоста, для S3-совместимого — `s3:https://<endpoint>/<bucket>/<path>` |
@@ -56,13 +58,14 @@ chmod 600 .env
 | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION` | ключ хранилища с доступом только к этому бакету |
 | `WORKER_HEARTBEAT_URL`, `BACKUP_HEARTBEAT_URL`, `DISK_HEARTBEAT_URL` | URL трёх проверок у сервиса мониторинга («Мониторинг» ниже), без `/` на конце |
 
-При `APP_ENV=production` бэкенд, `migrate` и воркер не стартуют, если `FRONTEND_URL` не https, `GITHUB_CALLBACK_URL` не на том же origin с путём `/api/v1/auth/github/callback` или пуст `WORKER_HEARTBEAT_URL`: ошибка видна сразу, а не при входе или при первом сбое.
+При `APP_ENV=production` бэкенд, `migrate` и воркер не стартуют, если `FRONTEND_URL` не https, `GITHUB_CALLBACK_URL` или `YANDEX_CALLBACK_URL` не на том же origin с путём `/api/v1/auth/github/callback` и `/api/v1/auth/yandex/callback` или пуст `WORKER_HEARTBEAT_URL`: ошибка видна сразу, а не при входе или при первом сбое.
 
 `.env` — единственное место секретов: его копия, вместе с `RESTIC_PASSWORD`, хранится в менеджере паролей владельца, отдельно от сервера и репозитория. В бэкап он не входит: в нём пароль от самого бэкапа.
 
 ### Ротация
 
 - `GITHUB_CLIENT_SECRET`: создать новый секрет в OAuth App, заменить в `.env`, `docker compose up -d` (пересоздаст `backend`, `migrate`, `github-worker`), удалить старый секрет в GitHub.
+- `YANDEX_CLIENT_SECRET`: выпустить новый пароль приложения на oauth.yandex.ru, заменить в `.env`, `docker compose up -d`. Пока не заменён, рекрутеры не входят; открытые сессии работают.
 - `POSTGRES_PASSWORD`: переменная задаёт пароль только при первой инициализации тома, поэтому сначала меняется пароль в базе, потом `.env`:
 
   ```sh
@@ -248,10 +251,10 @@ docker compose run --rm backup restic snapshots
 - [ ] Юрист ответил на вопросы 9.7 ([ADR-0020](docs/release/v1/adr/0020-contacts-separate-table.md), [ADR-0028](docs/release/v1/adr/0028-account-deletion-hard-and-immediate.md)): нужно ли согласие и его дата, кто оператор, где должны храниться данные. Что он потребовал, сделано. Если нужно согласие с датой или хранение в другой стране — это код и, может быть, другой хост, запуск сдвигается.
 - [ ] На `/privacy` вместо заглушек «[… — заполнить до запуска]» — оператор и адрес для обращений (`frontend/src/app/privacy/page.tsx`), текст проверен юристом.
 - [ ] Сервер и хранилище резервных копий — в России, у российских провайдеров ([ADR-0031](docs/release/v1/adr/0031-data-in-russia-short-retention.md), п. 1): это обещает `/privacy`.
-- [ ] В действующих текстах соглашения и согласия (`frontend/src/legal/terms-v1.md`, `distribution-v2.md` — версии из `versions.ts`) нет заглушек «[… — заполнить до запуска]», тексты проверены юристом. До запуска их правят на месте, после — только новый файл и новая версия ([ADR-0030](docs/release/v1/adr/0030-consent-to-distribution.md), п. 5).
+- [ ] В действующих текстах соглашения и согласия (`frontend/src/legal/terms-v2.md`, `distribution-v2.md` — версии из `versions.ts`) нет заглушек «[… — заполнить до запуска]», тексты проверены юристом. До запуска их правят на месте, после — только новый файл и новая версия ([ADR-0030](docs/release/v1/adr/0030-consent-to-distribution.md), п. 5).
 - [ ] Юрист ответил, можно ли разработчикам входить через GitHub: ч. 10 ст. 8 149-ФЗ ограничивает способы авторизации на российских сайтах, за нарушение есть штрафы ([ADR-0036](docs/release/v2.1/adr/0036-recruiter-sign-in-yandex-id.md), «Последствия»). Если нельзя, нужен другой вход — это отдельное решение и код.
 - [ ] Защита `main` включена («Защита `main`»).
-- [ ] OAuth App продакшна заведён («Сервер»).
+- [ ] OAuth App продакшна и приложение Яндекс ID заведены («Секреты и `.env`»).
 - [ ] `restic init` сделан, восстановление настоящего бэкапа на отдельной машине прошло («Восстановление»).
 - [ ] Мониторинг заведён, тестовый алерт дошёл («Мониторинг»).
 

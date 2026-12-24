@@ -46,9 +46,9 @@ V1 хранит только метаданные и языки репозито
 ## Связи
 
 ```text
-users 1:1 profiles
+users 1:0/1 profiles        (у рекрутера нет; ADR-0036)
 users 1:N auth_sessions
-users 1:1 github_accounts
+users 1:0/1 github_accounts (у рекрутера нет)
 users 1:N projects (owner)
 users 0:N consent_events   (ON DELETE SET NULL: события переживают аккаунт)
 
@@ -75,12 +75,17 @@ github_repositories 1:N github_commits         (отложено)
 | Поле | Тип | Описание |
 |---|---|---|
 | `id` | UUID PK | |
-| `github_user_id` | BIGINT UNIQUE NOT NULL | Числовой ID GitHub — основной идентификатор |
-| `github_login` | TEXT NOT NULL | Login GitHub |
+| `kind` | VARCHAR(20) NOT NULL, по умолчанию `DEVELOPER` | `DEVELOPER` / `RECRUITER`; не меняется ([ADR-0036](../release/v2.1/adr/0036-recruiter-sign-in-yandex-id.md)) |
+| `github_user_id` | BIGINT UNIQUE | Числовой ID GitHub — идентификатор разработчика |
+| `github_login` | VARCHAR(255) | Login GitHub |
+| `yandex_user_id` | VARCHAR(64) UNIQUE | `id` Яндекса строкой — идентификатор рекрутера (`uq_users_yandex_user_id`) |
+| `yandex_login` | VARCHAR(255) | Логин Яндекса, обновляется при каждом входе |
 | `email` | TEXT | Nullable, не уникальный |
 | `created_at` | TIMESTAMPTZ NOT NULL | |
 
-Первичный идентификатор — `github_user_id` (стабилен, не меняется при переименовании). Подробнее: ADR-0012.
+CHECK `ck_users_kind`: у `DEVELOPER` заполнена только пара GitHub, у `RECRUITER` — только пара Яндекса. У рекрутера нет строк в `profiles` и `github_accounts`.
+
+Оба id стабильны, не меняются при переименовании. Подробнее: ADR-0012.
 
 ---
 
@@ -375,21 +380,21 @@ UNIQUE `(github_repository_id, category)`. `last_error` и `last_error_at` ус�
 |---|---|---|
 | `id` | UUID PK | |
 | `user_id` | UUID FK → users | Nullable, ON DELETE SET NULL: после удаления аккаунта строки остаются без пользователя |
-| `github_user_id` | BIGINT NOT NULL | На момент события: связывает запись с человеком после удаления аккаунта |
-| `github_login` | VARCHAR(255) NOT NULL | На момент события |
+| `github_user_id`, `github_login` | BIGINT, VARCHAR(255) | Пара разработчика на момент события: связывает запись с человеком после удаления аккаунта |
+| `yandex_user_id`, `yandex_login` | VARCHAR(64), VARCHAR(255) | То же для рекрутера; заполнена ровно одна пара (`ck_consent_events_identity`, ADR-0036) |
 | `kind` | VARCHAR(30) NOT NULL | `TERMS_ACCEPTED` / `DISTRIBUTION_GRANTED` / `DISTRIBUTION_REVOKED` / `ACCOUNT_DELETED` (`ck_consent_events_kind`) |
 | `text_version` | VARCHAR(20) | Только и обязательно у `TERMS_ACCEPTED` и `DISTRIBUTION_GRANTED` (`ck_consent_events_text_version`) |
 | `categories` | VARCHAR(30)[] | Только и обязательно у `DISTRIBUTION_GRANTED`, в порядке категорий ADR-0030, последняя — `CATALOG` (ADR-0035) (`ck_consent_events_distribution`) |
 | `restrictions` | JSONB | Только и обязательно у `DISTRIBUTION_GRANTED`: `{"mode": "NONE"}` или `{"mode": "SET", "no_transfer", "no_processing", "conditions"}` |
 | `created_at` | TIMESTAMP NOT NULL | UTC без зоны, как остальные метки схемы; пишет приложение |
 
-- Индексы: `ix_consent_events_user_kind (user_id, kind, created_at)` — текущее состояние, последнее событие вида; `ix_consent_events_github_user_id` — очистка по сроку.
-- `UPDATE` и `DELETE` из приложения нет, кроме `SET NULL` каскада и очистки: при каждом входе удаляются строки без `user_id`, у которых есть `ACCOUNT_DELETED` того же `github_user_id` не раньше них и старше 3 лет.
+- Индексы: `ix_consent_events_user_kind (user_id, kind, created_at)` — текущее состояние, последнее событие вида; `ix_consent_events_github_user_id` и `ix_consent_events_yandex_user_id` — очистка по сроку.
+- `UPDATE` и `DELETE` из приложения нет, кроме `SET NULL` каскада и очистки: при каждом входе удаляются строки без `user_id`, у которых есть `ACCOUNT_DELETED` того же `github_user_id` или `yandex_user_id` не раньше них и старше 3 лет.
 - Состояние «опубликован без согласия» схема не запрещает; публичные ручки отвечают на него 404.
 
 ## Приоритеты индексов
 
-- `users.github_user_id` UNIQUE
+- `users.github_user_id` UNIQUE; `users.yandex_user_id` UNIQUE
 - `auth_sessions.token_hash` UNIQUE
 - `auth_sessions.user_id`
 - `profiles.slug` UNIQUE
