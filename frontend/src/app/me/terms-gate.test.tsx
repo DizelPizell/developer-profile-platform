@@ -1,7 +1,7 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { updateProfile } from "@/lib/api";
+import { updateProfile, type AccountKind } from "@/lib/api";
 
 import { TermsGate } from "./terms-gate";
 
@@ -24,9 +24,22 @@ let answers: Record<string, () => Response | Promise<Response>>;
 const me = (accepted: boolean) => () =>
   Response.json({
     id: "u",
+    kind: "DEVELOPER",
     github_login: "ann-gh",
+    yandex_login: null,
     email: null,
     profile_slug: "ann",
+    terms_accepted: accepted,
+  });
+
+const recruiter = (accepted: boolean) => () =>
+  Response.json({
+    id: "r",
+    kind: "RECRUITER",
+    github_login: null,
+    yandex_login: "anna.hr",
+    email: null,
+    profile_slug: null,
     terms_accepted: accepted,
   });
 
@@ -69,9 +82,9 @@ afterEach(() => {
   replace.mockReset();
 });
 
-function renderGate() {
+function renderGate(kind: AccountKind = "DEVELOPER") {
   render(
-    <TermsGate version="1" text={<p>Текст версии 1</p>}>
+    <TermsGate kind={kind} version="1" text={<p>Текст версии 1</p>}>
       <p>Страница кабинета</p>
     </TermsGate>,
   );
@@ -129,6 +142,7 @@ describe("the first sign-in", () => {
     expect(screen.queryByRole("navigation", { name: "Кабинет" })).toBeNull();
     expect(screen.getByText("Пользовательское соглашение · версия 1")).toBeTruthy();
     expect(screen.getByText(/^Прежде чем заполнять профиль/)).toBeTruthy();
+    expect(screen.getByText(/^Вы вошли как разработчик, через GitHub/)).toBeTruthy();
     const text = screen.getByRole("region", { name: "Текст соглашения" });
     expect(text.textContent).toBe("Текст версии 1");
     expect(text.tabIndex).toBe(0);
@@ -191,6 +205,41 @@ describe("the first sign-in", () => {
   });
 });
 
+describe("the two kinds of account", () => {
+  test.each([
+    ["RECRUITER", "DEVELOPER", recruiter, "/recruiter"],
+    ["DEVELOPER", "RECRUITER", me, "/me"],
+  ] as const)("a %s on the pages of a %s goes home", async (_own, pages, answer, home) => {
+    for (const accepted of [true, false]) {
+      replace.mockReset();
+      fetchMock.mockClear();
+      answers[ME] = answer(accepted);
+      renderGate(pages);
+
+      await waitFor(() => expect(replace).toHaveBeenCalledWith(home));
+      expect(page()).toBeNull();
+      expect(requests()).toEqual([ME]);
+      cleanup();
+    }
+  });
+
+  test("a recruiter accepts the terms without a profile", async () => {
+    answers[ME] = recruiter(false);
+    renderGate("RECRUITER");
+    const accept = await findAccept();
+
+    expect(screen.getByText(/^Прежде чем сохранять кандидатов/)).toBeTruthy();
+    expect(screen.getByText(/^Вы вошли как рекрутер, через Яндекс ID/)).toBeTruthy();
+    expect(screen.getByText("anna.hr")).toBeTruthy();
+    expect(screen.getByText("Источник: Яндекс ID")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Отозвать/ })).toBeNull();
+    fireEvent.click(accept);
+
+    expect(await screen.findByText("Страница кабинета")).toBeTruthy();
+    expect(requests()).toEqual([ME, ACCEPT]);
+  });
+});
+
 describe("leaving without the terms", () => {
   test("signs out", async () => {
     answers["POST /auth/logout"] = noContent;
@@ -234,6 +283,7 @@ describe("a new version for a published profile", () => {
     await findAccept();
 
     expect(screen.getByText(/^Мы изменили пользовательское соглашение/)).toBeTruthy();
+    expect(screen.queryByText(/^Вы вошли как/)).toBeNull();
     expect(screen.getByText(/^Опубликованный профиль остаётся на странице/)).toBeTruthy();
     expect(screen.getByText(/можно скрыть профиль, выйти или удалить аккаунт/)).toBeTruthy();
   });

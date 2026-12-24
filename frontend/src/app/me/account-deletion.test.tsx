@@ -32,7 +32,7 @@ function apiError(status: number, code: string, requestId: string) {
 }
 
 async function openDialog() {
-  render(<AccountDeletion githubLogin="Ann-GH" />);
+  render(<AccountDeletion kind="DEVELOPER" login="Ann-GH" />);
   fireEvent.click(screen.getByRole("button", { name: "Удалить аккаунт" }));
   return screen.findByRole("alertdialog", { name: "Удалить аккаунт?" });
 }
@@ -46,7 +46,7 @@ function typeLogin(dialog: HTMLElement, value: string) {
 
 describe("the section", () => {
   test("says what goes and links the data policy", () => {
-    render(<AccountDeletion githubLogin="ann-gh" />);
+    render(<AccountDeletion kind="DEVELOPER" login="ann-gh" />);
 
     const section = screen.getByRole("region", { name: "Удаление аккаунта" });
     expect(section.textContent).toContain("Отменить нельзя.");
@@ -67,6 +67,18 @@ describe("the dialog", () => {
     expect(dialog.textContent).toContain("В резервных копиях данные остаются до 30 дней.");
     expect(dialog.textContent).toContain("хранятся 3 года после удаления, без данных профиля");
     expect(confirmButton(dialog).disabled).toBe(true);
+  });
+
+  test("of a recruiter names the list, the Yandex login and settings, no profile", async () => {
+    render(<AccountDeletion kind="RECRUITER" login="anna.hr" />);
+    expect(screen.getByText(/^Удалятся аккаунт и список сохранённых кандидатов/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Удалить аккаунт" }));
+    const dialog = await screen.findByRole("alertdialog", { name: "Удалить аккаунт?" });
+
+    expect(within(dialog).getByLabelText("Введите логин «anna.hr», чтобы подтвердить")).toBeTruthy();
+    const settings = within(dialog).getByRole("link", { name: "настройках Яндекс ID" });
+    expect(settings.getAttribute("href")).toBe("https://id.yandex.ru/personal/data-access");
+    expect(dialog.textContent).not.toMatch(/GitHub|профил/i);
   });
 
   test("stays disabled for another login and sends nothing on Enter", async () => {
