@@ -11,6 +11,7 @@
 ## Решение
 
 - `python -m app.identity.e2e_session <github_user_id> <github_login>` создаёт пользователя через `get_or_create_user` (как первый вход) и сессию через `create_session`, коммитит и печатает JSON `{"token", "slug"}`. Аватара нет: копирование при входе ([0032](0032-avatar-on-own-server.md)) не выполняется.
+  _Правка 2026-12-25: с v2.1 команда с флагом `--recruiter <yandex_user_id> <yandex_login>` создаёт рекрутера через `upsert_recruiter` и печатает `{"token"}` — профиля и slug у него нет ([0036](../../v2.1/adr/0036-recruiter-sign-in-yandex-id.md))._
 - Команда отказывается работать при `APP_ENV=production` (код выхода 1). Ни одной HTTP-ручки ради тестов не появляется.
 - Playwright вызывает её через `docker compose exec -T backend …`, ставит cookie `SESSION_COOKIE_NAME` на `localhost` и в конце теста удаляет аккаунт через `DELETE /api/v1/auth/me`, так что локальная база разработчика не копит тестовых пользователей.
 - e2e не обращаются к GitHub: экраны репозиториев и синхронизация остаются на тестах Vitest и бэкенда; `github-worker` в прогоне e2e не запускается.
