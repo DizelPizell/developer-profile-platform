@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 
-import { test as base, type APIRequestContext } from "@playwright/test";
+import { test as base, type APIRequestContext, type BrowserContext, type Page } from "@playwright/test";
 
 import { DISTRIBUTION_VERSION, TERMS_VERSION } from "../src/legal/versions";
 
@@ -15,23 +15,38 @@ export const ORIGIN = { Origin: "http://localhost:3000" };
 
 export type E2EUser = { login: string; slug: string };
 
-/** A fresh user signed in through `app.identity.e2e_session` (ADR-0033); deleted after the test. */
-export const test = base.extend<{ user: E2EUser }>({
+/** Signs a fresh user in through `app.identity.e2e_session` (ADR-0033). */
+async function signIn(context: BrowserContext, ...flags: string[]): Promise<E2EUser> {
+  const login = `e2e-${randomInt(1e9)}`;
+  const out = execFileSync(
+    "docker",
+    ["compose", "exec", "-T", "backend", "python", "-m", "app.identity.e2e_session",
+      ...flags, String(randomInt(9e8, 2e9)), login],
+    { encoding: "utf8" },
+  );
+  const { token, slug } = JSON.parse(out) as { token: string; slug: string };
+  await context.addCookies([
+    { name: COOKIE, value: token, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" },
+  ]);
+  return { login, slug };
+}
+
+/** 401 when the test deleted the account itself. */
+const deleteAccount = (context: BrowserContext) =>
+  context.request.delete(`${API}/api/v1/auth/me`, { headers: ORIGIN });
+
+/** Fresh users, deleted after the test: a developer in `page`, a recruiter in a page of their own. */
+export const test = base.extend<{ user: E2EUser; recruiterPage: Page }>({
   user: async ({ context }, provide) => {
-    const login = `e2e-${randomInt(1e9)}`;
-    const out = execFileSync(
-      "docker",
-      ["compose", "exec", "-T", "backend", "python", "-m", "app.identity.e2e_session",
-        String(randomInt(9e8, 2e9)), login],
-      { encoding: "utf8" },
-    );
-    const { token, slug } = JSON.parse(out) as { token: string; slug: string };
-    await context.addCookies([
-      { name: COOKIE, value: token, domain: "localhost", path: "/", httpOnly: true, sameSite: "Lax" },
-    ]);
-    await provide({ login, slug });
-    // 401 when the test deleted the account itself.
-    await context.request.delete(`${API}/api/v1/auth/me`, { headers: ORIGIN });
+    await provide(await signIn(context));
+    await deleteAccount(context);
+  },
+  recruiterPage: async ({ browser }, provide) => {
+    const context = await browser.newContext();
+    await signIn(context, "--recruiter");
+    await provide(await context.newPage());
+    await deleteAccount(context);
+    await context.close();
   },
 });
 
