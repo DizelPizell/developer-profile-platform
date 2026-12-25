@@ -1072,6 +1072,10 @@ v2.1 step A.4: the recruiter's screens in the frontend — two equal ways of sig
 
 
 
+v2.1 step A.5: e2e of the recruiter (frontend/e2e/recruiter.spec.ts: /me leads to /recruiter, the terms, an open profile outside the catalog saved, gone from the list after the withdrawal); python -m app.identity.e2e_session --recruiter; ADR-0036 and ADR-0037 accepted, the v2.1 scope closed without a launch; the sign-in with the real Yandex still not checked (ADR-0036, ADR-0037)
+
+
+
 Not to be done unless the owner decides again:
 
 
@@ -1084,7 +1088,7 @@ Current next goal:
 
 
 
-v2.1 step A.5: e2e of the recruiter, a recruiter session in app.identity.e2e_session, ADR-0036 and ADR-0037 accepted, v2.1 closed (docs/release/v2.1/scope/scope-v2.1.md).
+to be chosen by the owner: v2.2 (vacancies and responses) needs its own scope and ADRs first; the sandbox is a separate track (docs/release/sandbox/scope/scope-sandbox.md).
 
 Do not start a step before the previous one is merged.
 
